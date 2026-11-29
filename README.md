@@ -462,3 +462,7 @@ dependencies, and it builds for WebAssembly. Each target language is its own cra
 `crates/flowapi-ts`. The rules are in [AGENTS.md](AGENTS.md).
 
 MIT. Made by [Localix Lab](https://localix.ai).
+
+## Support
+
+flowapi is free and made by a small lab without investors. If it saves you time, you can [buy us a coffee](https://buymeacoffee.com/localix).
