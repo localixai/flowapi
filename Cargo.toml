@@ -3,15 +3,17 @@
 # the CLI is the shell (crates/flowapi-cli). YAML is read into JSON for the core by a crate of its
 # own (crates/flowapi-yaml), which the CLI and the WebAssembly module share. The SDK layer
 # (crates/flowapi-sdk) sits above the targets: what a client needs beside a target's SDK. The
+# JSON-RPC layer (crates/flowapi-rpc) sits above the core: a protocol's methods by side, read into
+# a model whose types the core's pipeline builds. The
 # bench and the conformance harness are crates of their own, outside this workspace: the tools
 # compared with and the suites never reach a build.
 [workspace]
 resolver = "3"
-members = ["crates/flowapi", "crates/flowapi-ts", "crates/flowapi-cli", "crates/flowapi-rust", "crates/flowapi-wasm", "crates/flowapi-wasm-sdk", "crates/flowapi-yaml", "crates/flowapi-sdk"]
+members = ["crates/flowapi", "crates/flowapi-ts", "crates/flowapi-cli", "crates/flowapi-rust", "crates/flowapi-wasm", "crates/flowapi-wasm-sdk", "crates/flowapi-yaml", "crates/flowapi-sdk", "crates/flowapi-rpc", "crates/flowapi-rpc-ts", "crates/flowapi-wasm-rpc", "crates/flowapi-decode"]
 exclude = ["bench", "conformance"]
 
 [workspace.package]
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 rust-version = "1.89"
 license = "MIT"

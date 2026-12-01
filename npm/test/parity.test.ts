@@ -273,3 +273,60 @@ describe('the commands about an SDK\'s config print what the Rust command prints
     }
   })
 })
+
+describe('`rpc` writes what the Rust command writes', () => {
+  /** Every file under a folder, by its path in it, with its text. */
+  const files = (dir: string): Record<string, string> =>
+    Object.fromEntries(
+      (readdirSync(dir, { recursive: true }) as string[])
+        .filter((p) => p.endsWith('.ts'))
+        .sort()
+        .map((p) => [p, readFileSync(join(dir, p), 'utf8')]),
+    )
+  const mini = join('crates', 'flowapi-rpc-ts', 'tests', 'cases', 'mini')
+
+  test('a protocol and its extension: the same module, the same messages', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'flowapi-rpc-'))
+    const args = (out: string) => ['rpc', `./${mini}/base.json`, '--extend', `${mini}/ext.json`, '-o', join(dir, out)]
+    const expected = run(rust, args('rust'), root)
+    const actual = run('node', [js, ...args('js')], root)
+    expect(actual).toEqual(expected)
+    expect(expected.status).toBe(0)
+    expect(Object.keys(files(join(dir, 'js'))).length).toBeGreaterThan(5)
+    expect(files(join(dir, 'js'))).toEqual(files(join(dir, 'rust')))
+  })
+
+  test('`--as client`: the same module for the client alone; a side the protocol has not, the same error', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'flowapi-rpc-'))
+    const args = (out: string) => ['rpc', `${mini}/base.json`, '--extend', `${mini}/ext.json`, '-o', join(dir, out), '--as', 'client']
+    const expected = run(rust, args('rust'), root)
+    const actual = run('node', [js, ...args('js')], root)
+    expect(actual).toEqual(expected)
+    expect(expected.status).toBe(0)
+    expect(files(join(dir, 'js'))).toEqual(files(join(dir, 'rust')))
+    expect(files(join(dir, 'js'))['decoders.ts']).toBe(readFileSync(join(root, 'crates', 'flowapi-rpc-ts', 'tests', 'out', 'mini-client', 'decoders.ts'), 'utf8'))
+    const robot = ['rpc', `${mini}/base.json`, '-o', join(dir, 'none'), '--as', 'robot']
+    const { rust: refused, js: also } = both(robot)
+    expect(also).toEqual(refused)
+    expect(refused.status).toBe(1)
+  })
+
+  test('an extension that names a side the protocol has not: the same error, nothing written', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'flowapi-rpc-'))
+    const robot = join(dir, 'robot.json')
+    writeFileSync(robot, '{"$schema": "https://json-schema.org/draft/2020-12/schema",\n"x-methods": {"robot": {"beep": {"notification": "#/$defs/Beep"}}},\n"$defs": {"Beep": {"type": "object"}}}')
+    const args = ['rpc', `${mini}/base.json`, '--extend', robot, '-o', join(dir, 'out')]
+    const { rust: expected, js: actual } = both(args)
+    expect(actual).toEqual(expected)
+    expect(expected.status).toBe(1)
+  })
+
+  test('a bad command line: the same first line and exit code', () => {
+    for (const args of [['rpc'], ['rpc', 'a.json'], ['rpc', 'a.json', 'b.json', '-o', 'x'], ['rpc', 'a.json', '--extend'], ['rpc', 'a.json', '-o', 'x', '--as'], ['rpc', 'a.json', '--nope']]) {
+      const { rust: expected, js: actual } = both(args)
+      const first = (r: Run) => ({ status: r.status, line: r.stderr.split('\n')[0] })
+      expect({ args, ...first(actual) }).toEqual({ args, ...first(expected) })
+      expect(expected.status).toBe(2)
+    }
+  })
+})

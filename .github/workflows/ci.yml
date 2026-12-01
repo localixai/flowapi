@@ -13,9 +13,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # scripts/check as it runs locally: formatting, the lints, the tests, the wasm build and the
-  # oracles (O3 for both targets, O5, O2, O8 for both SDKs, the ledger's report) and the agent
-  # plugin's tests (plugins/flowapi); then the npm
+  # scripts/check as it runs locally: formatting, the lints, the tests, the wasm builds (three
+  # modules), the JSON-RPC direction's TypeScript (the peer, the decoders; node and the compiler
+  # below) and the oracles (O3 for both targets, O3d, O5, O5d, O2, O8 for both SDKs, the ledger's
+  # report) and the agent plugin's tests (plugins/flowapi); then the npm
   # package, built and held to the Rust command byte for byte. The benchmarks are not run here.
   check:
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON('["self-hosted", "docker"]') }}
@@ -34,7 +35,9 @@ jobs:
             . -> target
             conformance/suite -> target
             conformance/suite-rust -> target
+            conformance/suite-decode -> target
             conformance/props -> target
+            conformance/props-decode -> target
             conformance/ledger -> target
             conformance/sdk-rust -> target
           cache-directories: |

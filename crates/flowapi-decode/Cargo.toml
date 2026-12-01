@@ -1,0 +1,26 @@
+[package]
+name = "flowapi-decode"
+description = "flowapi's decoders: TypeScript functions that accept exactly what a JSON Schema accepts, compiled from the schemas themselves, with a JSON-RPC protocol's tolerance rules on top"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish = false
+
+[dependencies]
+# The core: the documents, each keyword in its dialect, where a schema holds schemas, and the index
+# that resolves a reference. Decoders are compiled from the schemas, not from the lowered types,
+# which are wider than their schemas on purpose.
+flowapi = { path = "../flowapi" }
+# The protocol model: its named types, methods by side and tolerance rules, and the names the
+# TypeScript target gave its types, which the decoders import.
+flowapi-rpc = { path = "../flowapi-rpc" }
+
+[dev-dependencies]
+# The types file the decoders import, printed for the same program.
+flowapi-ts = { path = "../flowapi-ts" }
+
+[lints]
+workspace = true

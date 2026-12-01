@@ -1,7 +1,8 @@
 //! flowapi compiled to WebAssembly, for the npm package `@localix-ai/flowapi`: the core and the
 //! TypeScript target, the same code the `flowapi` command runs, behind an ABI of four exports
 //! (`abi`). With the `sdk` feature, which `crates/flowapi-wasm-sdk` builds as the package's second
-//! module, also the SDK layer's commands about a config (`sdk`), a fifth export. A request and its answer are JSON text in linear memory; the host reads the files
+//! module, also the SDK layer's commands about a config (`sdk`), a fifth export; with `rpc`, which
+//! `crates/flowapi-wasm-rpc` builds as the third, a JSON-RPC protocol's module (`rpc`) instead. A request and its answer are JSON text in linear memory; the host reads the files
 //! and writes the output, as the CLI does (G5). A document's text is JSON or YAML, told apart and
 //! read into JSON by `flowapi_yaml`, the crate the command reads its files with.
 //!
@@ -27,9 +28,13 @@ mod answer;
 #[cfg(feature = "sdk")]
 mod repo;
 mod request;
+#[cfg(feature = "rpc")]
+mod rpc;
 #[cfg(feature = "sdk")]
 mod sdk;
 
+#[cfg(feature = "rpc")]
+pub use rpc::rpc;
 #[cfg(feature = "sdk")]
 pub use sdk::sdk;
 

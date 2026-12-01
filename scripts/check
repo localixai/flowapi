@@ -2,40 +2,83 @@
 # The repository's checks from one entry point: formatting, the lints, the tests (the
 # repository's rules, the JSON reader on JSONTestSuite, the TypeScript kept for each case), a
 # WebAssembly build of the core and the TypeScript target (which proves they hold no I/O) and of
-# the npm package's second module (the SDK layer's config commands), the agent plugin's tests
-# (plugins/flowapi), and the oracles: O3 on the JSON Schema Test Suite (soundness 100%, precision never lower) and the
-# requirements ledger's report (never stale). The benchmarks are not among them: bench/run.sh.
+# the npm package's second and third modules (the SDK layer's config commands, the JSON-RPC
+# printer and decoders), the JSON-RPC direction's TypeScript (the peer, the decoders), the agent
+# plugin's tests (plugins/flowapi), and the oracles: O3 on the JSON Schema Test Suite (soundness
+# 100%, precision never lower) and O3d, the same suite through the decoders, O5 and O5d, random
+# schemas through flowschema and through the decoders, and the requirements ledger's report (never
+# stale). The benchmarks are not among them: bench/run.sh.
 #
-#   scripts/check          every check, in order; stops at the first failure
+#   scripts/check               every check, in order; stops at the first failure
+#   scripts/check --only NAME   one check, by the name `scripts/check --list` prints
+#
+# Some checks read what an earlier one left: `decode` the decoders `test` writes into target/tmp,
+# and `o2`, `o8*` and the `sdk-*` checks the command `cli` builds. A check run alone after those
+# is as the whole run would run it.
 set -eu
 cd "$(dirname "$0")/.."
+
+names='fmt clippy test wasm fmt-oracles rpc-tsc decode o3 o3-rust o3d o5 o5d cli plugin o2 o8 o8-extract sdk-tsc sdk-client sdk-texts o8-rust ledger'
+only=
+case "${1:-}" in
+    --list) printf '%s\n' "$names" | tr ' ' '\n'; exit 0 ;;
+    --only)
+        only=${2:-}
+        case " $names " in
+            *" $only "*) ;;
+            *) printf 'usage: scripts/check [--list | --only NAME]; NAME is one of: %s\n' "$names" >&2; exit 2 ;;
+        esac ;;
+    '') ;;
+    *) printf 'usage: scripts/check [--list | --only NAME]\n' >&2; exit 2 ;;
+esac
+
+# Whether a check is wanted: all of them, or the one named.
+want() { [ -z "$only" ] || [ "$only" = "$1" ]; }
 step() { printf '\n== %s\n' "$*"; "$@"; }
-step cargo fmt --check
-step cargo clippy --locked --all-targets -- -D warnings
-step cargo test --locked
-step cargo build --locked --release -p flowapi -p flowapi-ts -p flowapi-wasm --target wasm32-unknown-unknown
-# The second module apart: built in one run with the first, it would turn on flowapi-wasm's `sdk`.
-step cargo build --locked --release -p flowapi-wasm-sdk --target wasm32-unknown-unknown
-for crate in bench conformance/suite conformance/suite-rust conformance/ledger conformance/props; do
-    step cargo fmt --check --manifest-path "$crate/Cargo.toml"
-done
-if [ ! -x conformance/ts/node_modules/.bin/tsc ]; then
-    printf '\nO3 needs the TypeScript compiler: run `npm ci` in conformance/ts first\n'
+# The TypeScript compiler the oracles and the TypeScript tests check with (conformance/ts).
+needs_tsc() {
+    [ -x conformance/ts/node_modules/.bin/tsc ] && return 0
+    printf '\n%s needs the TypeScript compiler: run `npm ci` in conformance/ts first\n' "$1"
     exit 1
+}
+
+want fmt && step cargo fmt --check
+want clippy && step cargo clippy --locked --all-targets -- -D warnings
+want test && step cargo test --locked
+if want wasm; then
+    step cargo build --locked --release -p flowapi -p flowapi-ts -p flowapi-wasm --target wasm32-unknown-unknown
+    # The other modules apart: built in one run with the first, each would turn on flowapi-wasm's
+    # `sdk` or `rpc`.
+    step cargo build --locked --release -p flowapi-wasm-sdk --target wasm32-unknown-unknown
+    step cargo build --locked --release -p flowapi-wasm-rpc --target wasm32-unknown-unknown
 fi
-(cd conformance/suite && step cargo run --locked --release --quiet)
-(cd conformance/suite-rust && step cargo run --locked --release --quiet -j 1 --bin suite-rust)
-(cd conformance/props && step cargo run --locked --release --quiet)
-step cargo build --locked --release --quiet -p flowapi-cli
+if want fmt-oracles; then
+    for crate in bench conformance/suite conformance/suite-rust conformance/suite-decode conformance/ledger conformance/props conformance/props-decode; do
+        step cargo fmt --check --manifest-path "$crate/Cargo.toml"
+    done
+fi
+# The JSON-RPC direction's TypeScript: the printed protocol type-checked under strict, the
+# compile-fail cases and the peer's tests; the decoders type-checked and each tolerance rule run.
+want rpc-tsc && needs_tsc rpc-tsc && step node crates/flowapi-rpc-ts/tests/tsc.mjs
+want decode && needs_tsc decode && step node crates/flowapi-decode/tests/decode.mjs
+want o3 && needs_tsc O3 && (cd conformance/suite && step cargo run --locked --release --quiet)
+want o3-rust && (cd conformance/suite-rust && step cargo run --locked --release --quiet -j 1 --bin suite-rust)
+# O3d and O5d write their results files only for a whole run (as O3 and O5 do), so this is it.
+want o3d && (cd conformance/suite-decode && step cargo run --locked --release --quiet)
+want o5 && needs_tsc O5 && (cd conformance/props && step cargo run --locked --release --quiet)
+want o5d && (cd conformance/props-decode && step cargo run --locked --release --quiet)
+want cli && step cargo build --locked --release --quiet -p flowapi-cli
 # The agent plugin: its guard, manifests, references and judge, and the SDK pipeline end to end
 # on the command just built (judge step 0 only; no network).
-step node --test plugins/flowapi/test/*.test.mjs
-step node conformance/oai/run.mjs
-step node conformance/sdk/run.mjs
-step node conformance/sdk/extract.mjs --check
-step node crates/flowapi-sdk/tests/tsc.mjs
-step node crates/flowapi-sdk/tests/client.mjs
-step node crates/flowapi-sdk/tests/texts.mjs
-(cd conformance/sdk-rust && step cargo run --locked --release --quiet -j 1 --bin sdk-rust)
-(cd conformance/ledger && step cargo run --locked --release --quiet --bin report -- --check)
+want plugin && step node --test plugins/flowapi/test/*.test.mjs
+want o2 && needs_tsc O2 && step node conformance/oai/run.mjs
+# Without --corpus, O8 checks and prints and leaves conformance/results/sdk.md as it is: only a
+# run with the corpus writes that file whole.
+want o8 && needs_tsc O8 && step node conformance/sdk/run.mjs
+want o8-extract && step node conformance/sdk/extract.mjs --check
+want sdk-tsc && needs_tsc sdk-tsc && step node crates/flowapi-sdk/tests/tsc.mjs
+want sdk-client && needs_tsc sdk-client && step node crates/flowapi-sdk/tests/client.mjs
+want sdk-texts && needs_tsc sdk-texts && step node crates/flowapi-sdk/tests/texts.mjs
+want o8-rust && (cd conformance/sdk-rust && step cargo run --locked --release --quiet -j 1 --bin sdk-rust)
+want ledger && (cd conformance/ledger && step cargo run --locked --release --quiet --bin report -- --check)
 printf '\nall checks passed\n'

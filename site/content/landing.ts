@@ -108,6 +108,30 @@ const CARDS: Card[] = [
     ),
   },
   {
+    tag: 'JSON-RPC',
+    title: 'Both sides of a protocol, typed',
+    text: '`flowapi rpc` reads a JSON-RPC protocol in the ACP convention and writes each side’s methods as tables, a peer for either role that delivers in the wire’s order, and decoders that accept exactly what each schema accepts. A handler left out does not compile.',
+    links: [{ href: `${DOCS}/json-rpc`, label: 'JSON-RPC protocols' }],
+    media: terminal(
+      [
+        {
+          grid: [
+            [['dim', 'decoders, both ways'], ['dim', 'result']],
+            ['suite cases as marked', ['hi', '1314 of 1314']],
+            ['random values, same verdict', ['hi', '7200 of 7200']],
+          ],
+          align: 'lr',
+        },
+        ui(
+          GAP,
+          [['dim', 'A valid value refused or an invalid one accepted fails.']],
+          [['dim', 'Random values: flowschema’s verdict against the decoder’s.']],
+        ),
+      ],
+      'The decoders on the JSON Schema Test Suite: 1314 of 1314 cases decoded as the suite marks them, valid and invalid; on random schemas, the same verdict as flowschema on 7200 of 7200 values',
+    ),
+  },
+  {
     tag: 'Two targets',
     title: 'TypeScript or Rust, from Rust or npm',
     text: 'The Rust target prints serde types and an SDK of its own, sound on the same suite. The npm package is the generator compiled to WebAssembly, with no runtime dependency, and prints the Rust command’s output byte for byte.',
@@ -150,9 +174,9 @@ const landing: LandingContent = {
     title: 'Generate your types',
     aside: 'Free · MIT license',
     steps: [
-      { title: 'Run it', text: '`npx @localix-ai/flowapi openapi.json -o types.ts`, JSON or YAML. The Rust command is the same: `cargo install --locked --git https://github.com/localixai/flowapi --tag v0.2.0 flowapi-cli`.' },
+      { title: 'Run it', text: '`npx @localix-ai/flowapi openapi.json -o types.ts`, JSON or YAML. The Rust command is the same: `cargo install --locked --git https://github.com/localixai/flowapi --tag v0.4.0 flowapi-cli`.' },
       { title: 'Import the types', text: 'Each component schema is a type of its own name, each operation one with its parameters and responses, and `Paths` maps every path to them.' },
-      { title: 'Add the SDK if you want it', text: '`--sdk` prints the request and response functions after the types. `flowapi generate flowapi-sdk.yml --out sdk` writes a whole client package: resources, retries, errors, pagination, tests. `--target rust` prints serde types instead.' },
+      { title: 'Add the SDK if you want it', text: '`--sdk` prints the request and response functions after the types. `flowapi generate flowapi-sdk.yml --out sdk` writes a whole client package: resources, retries, errors, pagination, tests. `--target rust` prints serde types instead. For a JSON-RPC protocol, `flowapi rpc` writes the module for either side.' },
     ],
     links: [
       { label: 'Getting started', href: `${DOCS}/getting-started` },

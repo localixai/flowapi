@@ -1,5 +1,5 @@
 // The requests the module reads and the answers it gives, as JSON text (crates/flowapi-wasm's
-// `request.rs`, `answer.rs`, `sdk.rs` and `repo.rs` say what each holds).
+// `request.rs`, `answer.rs`, `sdk.rs`, `repo.rs` and `rpc.rs` say what each holds).
 
 import type {
   Check,
@@ -128,4 +128,19 @@ export function planAnswer(json: string): Plan {
     summary: summary ?? '',
     diagnostics,
   }
+}
+
+/**
+ * `flowapi_rpc`: every document read, the protocol's layers among them by URI, base first, and the
+ * side the module is for, when it is for one.
+ */
+export function rpcRequest(documents: readonly Document[], layers: readonly string[], options?: { readonly as?: string | undefined }): string {
+  const side = options?.as
+  return JSON.stringify(side === undefined ? { documents: documents.map(document), layers } : { documents: documents.map(document), layers, as: side })
+}
+
+/** An `rpc` answer: `generate`'s, files and diagnostics. */
+export function rpcAnswer(json: string): Result {
+  const { files, diagnostics } = JSON.parse(json) as Partial<Result> & Pick<Result, 'diagnostics'>
+  return { files: files ?? [], diagnostics }
 }

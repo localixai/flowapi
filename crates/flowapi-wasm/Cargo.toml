@@ -27,11 +27,20 @@ flowapi-yaml = { path = "../flowapi-yaml" }
 # Only with `sdk`, which `flowapi-wasm-sdk` turns on: the module `generate` alone loads stays
 # without it, and its size budget with it.
 flowapi-sdk = { path = "../flowapi-sdk", optional = true }
+# A JSON-RPC protocol written as a TypeScript module (`rpc`), as the command writes it (G11): an
+# agent with only `npx` generates a protocol's types, tables, decoders and peer. Only with `rpc`,
+# which `flowapi-wasm-rpc` turns on: a module of its own, so neither the generator's module nor the
+# SDK's carries it.
+flowapi-rpc = { path = "../flowapi-rpc", optional = true }
+flowapi-rpc-ts = { path = "../flowapi-rpc-ts", optional = true }
 
 [features]
 # The `flowapi_sdk` export and `sdk::sdk` (`src/sdk.rs`): the second module's, built by
 # `crates/flowapi-wasm-sdk`.
 sdk = ["dep:flowapi-sdk"]
+# The `flowapi_rpc` export and `rpc::rpc` (`src/rpc.rs`): the third module's, built by
+# `crates/flowapi-wasm-rpc`.
+rpc = ["dep:flowapi-rpc", "dep:flowapi-rpc-ts"]
 
 # The workspace's lints, copied because one differs: an exported function is `#[no_mangle]` and
 # a buffer handed back from JavaScript is rebuilt from its pointer, which `unsafe_code = "forbid"`

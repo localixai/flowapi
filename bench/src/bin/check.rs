@@ -82,9 +82,25 @@ fn ratio(speed: &Value, rule: &Value, key: &str, faster: bool) -> (bool, String)
     (holds, found.join(", "))
 }
 
+/// The decoders against the zod validator of ACP's own SDK, as `decode/run.mjs` measured them
+/// (`results/decode.json`): how many times faster flowapi's decoder alone is, at least the rule's.
+fn decode_vs_zod(decode: &Value, rule: &Value) -> (bool, String) {
+    let min = rule["minRatio"].as_f64().unwrap_or(f64::NAN);
+    let Some(x) = decode["zodOverFlowapi"].as_f64() else {
+        return (
+            false,
+            "results/decode.json holds no zodOverFlowapi".to_owned(),
+        );
+    };
+    (x >= min, format!("session/update {x:.1}x (>= {min})"))
+}
+
 /// Whether `rule` holds, and what was found; `None` when its results are missing.
 fn judge(rule: &Value) -> Option<(bool, String)> {
     let id = rule["id"].as_str().unwrap_or("");
+    if id == "decode-vs-zod" {
+        return Some(decode_vs_zod(&read(&results("decode.json"))?, rule));
+    }
     let speed = read(&results("speed.json"))?;
     Some(match id {
         "flowapi-type-checks" => type_checks(&speed),
@@ -108,7 +124,7 @@ fn main() -> ExitCode {
             }
             None => {
                 broken = true;
-                println!("MISSING {id}: no results/speed.json; run `speed` (run.sh)");
+                println!("MISSING {id}: no results for it; run run.sh");
             }
         }
     }

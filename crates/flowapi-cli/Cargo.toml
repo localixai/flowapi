@@ -22,6 +22,10 @@ flowapi-rust = { path = "../flowapi-rust" }
 flowapi-yaml = { path = "../flowapi-yaml" }
 # The SDK layer, for the commands about an SDK's config: `summary`, `config draft|schema|check`.
 flowapi-sdk = { path = "../flowapi-sdk" }
+# The JSON-RPC layer and its TypeScript, for `rpc`: a protocol read into its model, then printed as
+# a module with its method tables and a peer.
+flowapi-rpc = { path = "../flowapi-rpc" }
+flowapi-rpc-ts = { path = "../flowapi-rpc-ts" }
 
 [lints]
 workspace = true

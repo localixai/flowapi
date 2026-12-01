@@ -66,7 +66,7 @@ fn external_refs(tree: &Tree<'_>) -> Vec<String> {
 
 /// A path with its `.` and `..` taken out, as written (no file is read): `a/../c.json` is
 /// `c.json`, so a file reached two ways is one document under one URI.
-fn normal(path: &Path) -> PathBuf {
+pub(crate) fn normal(path: &Path) -> PathBuf {
     let mut out = PathBuf::new();
     for part in path.components() {
         match part {

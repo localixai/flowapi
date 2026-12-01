@@ -1,11 +1,13 @@
 <h1 align="center">flowapi</h1>
 
 <p align="center"><b>Types from API descriptions that follow the specification.</b><br>
-Swagger 2.0, OpenAPI 3.0, 3.1 and 3.2 and JSON Schema in, TypeScript or Rust out. Every value a schema
-accepts, its type accepts: checked on the official JSON Schema Test Suite.</p>
+Swagger 2.0, OpenAPI 3.0, 3.1 and 3.2 and JSON Schema in, TypeScript or Rust out; a JSON-RPC
+protocol in, a typed TypeScript client or server out. Every value a schema accepts, its type
+accepts: checked on the official JSON Schema Test Suite.</p>
 
 <p align="center"><a href="#how-it-holds-to-the-specification">Conformance</a> ·
-<a href="#speed">Speed</a> · <a href="#use">Use</a> · <a href="#how-it-works">How it works</a></p>
+<a href="#speed">Speed</a> · <a href="#use">Use</a> ·
+<a href="#a-json-rpc-protocol-for-either-side">JSON-RPC</a> · <a href="#how-it-works">How it works</a></p>
 
 <p align="center">
   <img src="assets/output-dark.png" alt="An OpenAPI description beside the TypeScript flowapi prints for it: Pet with its described id, the kind as a union of literals, tags as a non-empty tuple, owner as a string or null, x- extensions as a template literal index signature; GetPet's path parameter and 200 response; and Paths" width="860">
@@ -61,6 +63,28 @@ One TypeScript limit shows in rare cases: an object literal with a key named lik
 every object inherits (`constructor`, `toString`) is checked against `Object`'s member when the
 key is not declared, so `{ constructor: [0] }` can be refused by a type that allows it.
 
+A type may be wider than its schema. The decoders `flowapi rpc` prints for a JSON-RPC protocol
+([below](#a-json-rpc-protocol-for-either-side)) may not: each must accept exactly what its schema
+accepts, and the same suite holds them to that both ways. Every group that applies to 2020-12
+becomes a decoder, every case's data is decoded under Node, and a valid case refused or an
+invalid one accepted is a failure, with no list of exceptions
+([conformance/results/suite-decode.md](conformance/results/suite-decode.md)):
+
+| Draft 2020-12, decoders | Result |
+| --- | --- |
+| Cases decoded as the suite marks them, valid and invalid | **1314 of 1314** |
+| Groups run | 407 of 409 (the other two name a meta-schema the decoders do not read) |
+
+O5's random schemas go through the decoders too: on 600 schemas with 12 values each, flowschema
+and the decoders agree on all 7200 values
+([conformance/results/props-decode.md](conformance/results/props-decode.md)).
+
+On ACP's `session/update`, 215 bytes a message on average, the decoder takes 86 ns, so
+`JSON.parse` and the decoder together take 25% longer than `JSON.parse` alone. The zod validator
+ACP's own TypeScript SDK 2.9.1 checks the same notification with, from the same schema, takes
+15,344 ns: the decoder is 178 times faster
+([bench/results/decode.md](bench/results/decode.md)).
+
 ## Speed
 
 Each tool ran as a fresh process on real descriptions, five rounds each, on an Intel N150. The
@@ -88,12 +112,13 @@ npx @localix-ai/flowapi openapi.json -o types.ts
 ```
 
 It has the commands for an SDK's config too (`summary`, `config draft|schema|check`, below), with
-the Rust command's output byte for byte, and `generate` (below) the same files, lock included.
+the Rust command's output byte for byte, `generate` (below) the same files, lock included, and
+`rpc` (below) a JSON-RPC protocol's module.
 
 The Rust command, built from a release tag:
 
 ```sh
-cargo install --locked --git https://github.com/localixai/flowapi --tag v0.3.0 flowapi-cli
+cargo install --locked --git https://github.com/localixai/flowapi --tag v0.4.0 flowapi-cli
 flowapi openapi.json -o types.ts
 ```
 
@@ -101,8 +126,8 @@ The crates are not on crates.io. A program takes them from the repository at a t
 
 ```toml
 [dependencies]
-flowapi = { git = "https://github.com/localixai/flowapi", tag = "v0.3.0" }
-flowapi-ts = { git = "https://github.com/localixai/flowapi", tag = "v0.3.0" }
+flowapi = { git = "https://github.com/localixai/flowapi", tag = "v0.4.0" }
+flowapi-ts = { git = "https://github.com/localixai/flowapi", tag = "v0.4.0" }
 ```
 
 In a checkout, `cargo run --release -p flowapi-cli -- openapi.json -o types.ts` does the same.
@@ -428,6 +453,110 @@ written and it exits 1; `src/lib/` and `examples/` are the user's, `CHANGELOG.md
 and a file the lock does not list is never touched. A file no longer generated is deleted unless
 changed. Every write is staged first, so a refusal leaves the folder as it was.
 
+### A JSON-RPC protocol, for either side
+
+`flowapi rpc` reads a JSON-RPC protocol written in the ACP convention and writes a TypeScript
+module for a client or a server of it. The protocol is a JSON Schema 2020-12 document: its
+`$defs` are the types, `x-methods` names for each side the requests it handles (params and
+result) and the notifications it takes, `x-meta` the `_meta` keys and the types that carry them,
+`x-errors` the error codes and the type of each one's `data`, and `x-deserialize-*` marks how
+leniently a property is read. A document without `x-methods` (ACP v1) has its methods read from
+its message unions. Each `--extend` is read over the documents before it: an extension adds
+methods, `_meta` keys and error codes, and may not redefine one or add a side. An `x-` mark
+flowapi does not know is a warning. The command is in flowapi 0.4.0 and later.
+
+```sh
+flowapi rpc schema.json --extend ext.json -o src/acp              # both sides
+flowapi rpc schema.json --extend ext.json --as client -o src/acp  # the client alone
+```
+
+The module has five parts. `types.ts` is the types, as the TypeScript target prints a JSON
+Schema's. `protocol.ts` has each side's requests (`<Side>Requests`: each method to
+`{ params, result }`, `params?` where the protocol lets them be left out) and notifications
+(`<Side>Notifications`), the `_meta` keys (`MetaKeys`) with the types that carry them
+(`MetaCarriers`), the error codes with their `data` (`ProtocolErrorData`, `ProtocolError`), and
+`@experimental` or `@deprecated` where the protocol marks a method so. An open union, one whose
+last branch takes the tags a later version adds by excluding the others' with `not` (ACP's
+`SessionUpdate`), gets `Known<Name>`, its named variants, which a `switch` narrows by tag, and the
+guard `isKnown<Name>`. `decoders.ts` has a decoder per type. `runtime/` is the peer, and
+`index.ts` exports it all.
+
+```ts
+import { createPeer, isKnownSessionUpdate } from './acp/index.js'
+
+const client = createPeer({
+  as: 'client',
+  to: 'agent',
+  handlers: {   // every request the client handles: leave one out and this does not compile
+    'session/request_permission': async () => ({ outcome: { outcome: 'cancelled' } }),
+    'elicitation/create': async () => ({ action: 'cancel' }),
+    'mcp/message': async () => ({ result: null }),
+  },
+  notifications: {
+    'session/update': ({ update }) => {
+      if (isKnownSessionUpdate(update) && update.sessionUpdate === 'tool_call_update') show(update.toolCallId)
+    },
+  },
+})
+client.subscribe((frame) => socket.send(frame))   // frames out
+socket.onmessage = (e) => client.receive(e.data)  // frames in
+socket.onclose = () => client.end()
+
+const answer = await client.request('session/prompt', { sessionId, prompt: [{ type: 'text', text: 'hi' }] })
+// answer: PromptResponse
+```
+
+`createPeer` takes a handler for every request its side handles; `createPartialPeer` takes any of
+them and answers the rest "method not found". The peer does no I/O. `receive(frame)` takes a
+frame of JSON text (a message or a batch), `receiveValue(message)` one already parsed (a
+webview's `postMessage`), and `drain()` or `subscribe(send)` give the frames to send. It uses the
+platform's timers unless given others (`timers`). What arrives reaches code in the wire's order,
+across frames. After a response settles a request, the next message waits for a turn of the
+event loop (`turn`; the platform's `setImmediate`, `MessageChannel` or `setTimeout` when not
+given), so the code awaiting the request runs first, however many `await`s deep, and a
+`session/update` cannot reach its handler before the `session/new` answer that came ahead of it.
+Code that waits on I/O or a timer in between is not waited for, and handlers that await are not
+serialized.
+
+`request(method, params, { signal, timeoutMs, onProgress })` returns the method's result type.
+Cancellation is the protocol's own, read from the document: in ACP, aborting the `signal` sends
+`$/cancel_request` with the `requestId`, a `$/cancel_request` from the other side aborts the
+handler's `ctx.signal`, and a handler that gives up is answered with -32800, the code ACP's error
+object lists. Where a protocol names no code, the host gives one (`cancelled`); where it names
+one, `createPeer` refuses another at compile time. A protocol without progress notifications
+(ACP has none) takes the host's convention (`progress`). `end(reason)` is for a transport that
+ended: nothing more is sent, what was already received is still delivered in order, then the
+requests in flight are rejected as closed and the handlers still working aborted. `close(reason)`
+stops the peer at once and drops what waits.
+
+`createPeer` applies the decoders to everything that arrives before any handler or caller sees
+it: a request's params, a notification's, and the result of each request the peer sent. Params
+that do not decode are answered with -32602 and the JSON Pointer where the value did not fit, a
+result that does not decode rejects its request with a `PeerError`, and a notification that does
+not decode goes to `onIssue`. `decoders: false` hands code the values as they arrived; other
+decoders can be passed instead. A decoder, `decode<Name>`, accepts exactly what the type's JSON
+Schema 2020-12 accepts, every asserting keyword included (`unevaluatedProperties`,
+`unevaluatedItems` and `$dynamicRef` among them), and refuses the rest with a JSON Pointer and a
+reason; `format` is an annotation, as 2020-12 reads it. A `pattern` is checked when the module is
+written: one that is not an ECMAScript regular expression under the `u` flag is an error. The
+protocol's tolerance rules apply on top. Under `x-deserialize-default-on-error` a property that
+does not fit becomes its `default`, is left out when it is optional, or becomes its type's empty
+value; `x-deserialize-skip-invalid-items` drops the items of an array that do not fit;
+`x-deserialize-default-on-null` reads `null` as the `default` or the empty value. The value
+received is never changed: a rule that fires works on a copy. The decoders import nothing, and
+how they are proven exact is [above](#how-it-holds-to-the-specification).
+
+`--as <side>` writes the module for that side alone: decoders only for what it receives (the
+params of what it handles, the results of what it sends, every error code's `data`, the `_meta`
+values on those), and constructors of its own peer. Its `protocol.ts` also gives
+`ReceivedCarriers`, the carriers of `_meta` keys that side receives.
+
+The npm package has the same command, `npx @localix-ai/flowapi rpc schema.json -o src/acp`, and
+the API `rpc(documents, layers, { as })`, with `readProtocol(path, extensions)` from
+`@localix-ai/flowapi/node` to read the files. It writes the Rust command's files byte for byte,
+from a third WebAssembly module that only `rpc` loads ([npm/README.md](npm/README.md)).
+Diagnostics print as they do for a description, and an error writes nothing.
+
 ## Use it from an agent
 
 This repository is also a plugin marketplace. Its plugin, `flowapi`, gives a coding agent
@@ -441,7 +570,8 @@ claude plugin install flowapi@flowapi
 In Claude Code 2.1.275 or later, one step does both: `/plugin install flowapi --marketplace localixai/flowapi`.
 
 - The `flowapi` skill says which output fits which need (types, `--sdk` functions, a whole SDK
-  repository) and carries this README's usage, the npm package's API and the commands' help.
+  repository, a JSON-RPC protocol's module) and carries this README's usage, the npm package's
+  API and the commands' help.
 - The `sdk` skill, `/flowapi:sdk <description> [folder]`, makes an SDK repository: summary, a
   drafted `flowapi-sdk.yml` the agent edits, `config check`, `generate`, then a judge
   (determinism, typecheck, lint, build, the built types, the package, the tests against the mock
@@ -459,7 +589,10 @@ language. It keeps the byte offset of every JSON node for error messages, resolv
 `$id` and `$anchor`, and builds schemas from a work queue, so a long chain of references cannot
 overflow the stack. Names are chosen in one pass at the end. The core reads no files and has no
 dependencies, and it builds for WebAssembly. Each target language is its own crate; TypeScript is
-`crates/flowapi-ts`. The rules are in [AGENTS.md](AGENTS.md).
+`crates/flowapi-ts`. A JSON-RPC protocol is read by `crates/flowapi-rpc` into a model of its
+methods by side, whose types go through the same core; `crates/flowapi-rpc-ts` prints the module
+and its peer, and `crates/flowapi-decode` compiles the decoders from the schemas' own text. None
+of them does I/O. The rules are in [AGENTS.md](AGENTS.md).
 
 MIT. Made by [Localix Lab](https://localix.ai).
 

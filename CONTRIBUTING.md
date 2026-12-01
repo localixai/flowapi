@@ -1,7 +1,7 @@
 # Contributing
 
 ```sh
-scripts/check        # formatting, lints, tests, the WebAssembly build, the oracles
+scripts/check        # formatting, lints, tests, the WebAssembly builds, the oracles; --only NAME one check
 bench/run.sh         # the benchmarks, then the run held to bench/budgets.json
 ```
 
@@ -11,6 +11,11 @@ bench/run.sh         # the benchmarks, then the run held to bench/budgets.json
   valid cases of the official JSON Schema Test Suite type-check against the types printed for
   them, under `strict` and `exactOptionalPropertyTypes` (`conformance/`, O3). Where a type cannot
   narrow as far as its schema, it is wider and says so; it is never narrower.
+- **Decoders exact.** A decoder that `flowapi rpc` prints accepts every value its schema accepts
+  and refuses every other: no failure on the suite's cases either way (O3d) and agreement with
+  flowschema on every random value (O5d). A keyword the decoders do not check yet is an error when
+  the module is written, never a decoder that lets it through. `scripts/check` runs both
+  (`--only o3d`, `--only o5d`) and the decoders' own tests (`--only decode`).
 - **Nothing dropped in silence.** Every keyword of every dialect is read: given a type, recorded
   as one the type does not check, or named an annotation.
 - **Precise where the language allows.** The share of the suite's invalid cases the types reject

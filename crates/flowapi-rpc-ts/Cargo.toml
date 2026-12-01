@@ -1,0 +1,24 @@
+[package]
+name = "flowapi-rpc-ts"
+description = "flowapi's JSON-RPC protocols in TypeScript: the types, each side's method tables, `_meta` keys and error codes, and a peer with no I/O for either role"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish = false
+
+[dependencies]
+# The core: the documents, the program a protocol's types are built into, and its graph, read to
+# find the protocol's cancel notification by the shape of its params.
+flowapi = { path = "../flowapi" }
+# The protocol's model and the program of its named types.
+flowapi-rpc = { path = "../flowapi-rpc" }
+# The TypeScript target, which prints the named types: the tables name them as it declares them.
+flowapi-ts = { path = "../flowapi-ts" }
+# The protocol's decoders (`decoders.ts`), printed beside the types for the peer to apply.
+flowapi-decode = { path = "../flowapi-decode" }
+
+[lints]
+workspace = true

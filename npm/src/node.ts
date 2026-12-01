@@ -39,6 +39,27 @@ export async function readDescription(path: string, source?: Source): Promise<Do
   return out
 }
 
+/**
+ * A JSON-RPC protocol and its extensions as `flowapi rpc` reads them: each path normalized as the
+ * command normalizes it, each file and every file its references reach read once, and the layers'
+ * URIs in order, the protocol's first.
+ */
+export async function readProtocol(
+  path: string,
+  extensions: readonly string[] = [],
+  source?: Source,
+): Promise<{ documents: Document[]; layers: string[] }> {
+  const documents: Document[] = []
+  const layers: string[] = []
+  for (const layer of [path, ...extensions].map((p) => normalize(p))) {
+    for (const d of await readDescription(layer, source)) {
+      if (!documents.some((o) => o.uri === d.uri)) documents.push(d)
+    }
+    layers.push(layer)
+  }
+  return { documents, layers }
+}
+
 /** Generates TypeScript from the description at `path` and the files its references reach. */
 export async function generateFile(path: string, options?: Options): Promise<Result> {
   const flowapi = await load()

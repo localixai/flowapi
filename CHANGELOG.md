@@ -2,6 +2,58 @@
 
 ## Unreleased
 
+## 0.4.0 — 2026-12-01
+
+- `flowapi rpc <protocol.json> [--extend <extension.json>]… -o <dir> [--as <side>]`: a JSON-RPC
+  protocol in the ACP convention (`x-methods` by side, `x-meta`, `x-errors`, `x-deserialize-*`; an
+  ACP v1 document's methods read from its message unions), each extension read over it in order,
+  written as a TypeScript module for a client or a server of it. `types.ts` holds the types.
+  `protocol.ts` holds each side's requests (method to `{ params, result }`, `params?` where the
+  protocol lets them be left out) and notifications, the `_meta` keys with the types that carry
+  them, the error codes with the type of their `data`, `@experimental` and `@deprecated` where the
+  protocol marks a method, and `createPeer` / `createPartialPeer`, typed by those tables: a call's
+  result is inferred, and a peer without a handler for a request its side handles does not
+  compile. `decoders.ts`, the peer in `runtime/` and `index.ts` complete it. An extension may add
+  methods, `_meta` keys and error codes, never redefine one or add a side.
+- The peer has no I/O: frames in through `receive` (JSON text, a message or a batch) or
+  `receiveValue` (a message already parsed), out through `drain` or `subscribe`. It hands code
+  what arrives in the wire's order, across frames and batches; after a response settles a
+  request, the next message waits a turn of the event loop (`turn`, else the platform's
+  `setImmediate`, `MessageChannel` or `setTimeout`), so the code awaiting the request runs before
+  the next handler. Handlers that await are not serialized. A request takes an `AbortSignal`, a
+  `timeoutMs` and `onProgress`; a handler gets a `signal` of its own. Cancellation is the
+  protocol's, read from the document (ACP's `$/cancel_request`, `requestId` and -32800); a host
+  gives a code only where the protocol names none. `end(reason?)` is for a transport that ended:
+  what was received is still delivered in order, then the requests in flight are rejected as
+  closed and the handlers aborted. `close(reason?)` stops the peer at once. Either way the peer
+  sends nothing more.
+- `decoders.ts`: `decode<Name>` for every type, with no dependency, accepting exactly what its
+  JSON Schema 2020-12 accepts, every asserting keyword (`unevaluatedProperties`,
+  `unevaluatedItems` and `$dynamicRef` among them), and refusing the rest with a JSON Pointer and a
+  reason; `format` is an annotation. The protocol's `x-deserialize-default-on-error`,
+  `-skip-invalid-items` and `-default-on-null` apply on top, on a copy, never on the value
+  received. A `pattern` that is not an ECMAScript regular expression under the `u` flag is an
+  error when the module is written. `createPeer` applies the decoders to every request's params,
+  notification and result unless given others or `decoders: false`: params that do not decode are
+  answered with -32602 and the path, a result that does not decode rejects its request. The
+  module holds each shape's check once, prints no check a value from `JSON.parse` cannot fail,
+  and keeps only the functions and helpers its exported decoders reach, so it compiles under
+  `noUnusedLocals`.
+- `--as <side>` (npm: `{ as }`) writes the module for one side: decoders only for what it
+  receives (the params of what it handles, the results of what it sends, every error code's
+  `data`, the `_meta` values on those) and that side's peer alone. `protocol.ts` also gives
+  `ReceivedCarriers`, the carriers of `_meta` keys that side receives.
+- An open union, one whose catch-all branch excludes the other branches' tags with `not` (ACP's
+  `SessionUpdate` among them), gets `Known<Name>`, the union of its named variants, which narrows
+  by tag, and the guard `isKnown<Name>(value)`. The open union stays the type of what arrives.
+- Two oracles hold the decoders to the specification both ways. O3d decodes the JSON Schema Test
+  Suite's cases: 1314 of 1314 as the suite marks them, in 407 of its 409 groups
+  (`conformance/results/suite-decode.md`). O5d decodes O5's random schemas' values: flowschema and
+  the decoders agree on 7200 of 7200 (`conformance/results/props-decode.md`).
+- npm: the command `flowapi rpc`, and `rpc(documents, layers, { as })` (or `loadRpc(source)`)
+  with `readProtocol(path, extensions)` from `@localix-ai/flowapi/node`, write the Rust command's
+  files byte for byte. They run in a third module, `flowapi-rpc.wasm`, which nothing else loads.
+
 ## 0.3.0 — 2026-11-26
 
 - `flowapi generate` prints the description's warnings as `flowapi <description>` does, not only

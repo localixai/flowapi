@@ -88,6 +88,13 @@ cargo run --release --bin check                # results/ held to budgets.json a
 cargo run --release --bin phases -- data/github.json        # where flowapi's time goes
 ```
 
+The decoders of a JSON-RPC protocol are timed by `decode/run.mjs`, which `run.sh` runs after
+`speed`: decoding ACP's `session/update` beside `JSON.parse` and beside the zod validator ACP's
+own TypeScript SDK checks it with (`@agentclientprotocol/sdk` and `zod`, pinned in
+`competitors/`, the SDK at the release whose schema flowapi's tests hold). It writes
+`results/decode.md` and `results/decode.json`. Alone, from the repository root, after
+`cargo test -p flowapi-decode --test protocol`, which writes the decoders it loads.
+
 `./run.sh` builds flowapi's release first (`cargo build --release` at the workspace root). The
 competitors are installed with `npm ci` in `competitors/` when `node_modules` is missing; Node.js
 22.18 or later.
@@ -99,6 +106,7 @@ competitors are installed with `npm ci` in `competitors/` when `node_modules` is
 | `flowapi-type-checks` | flowapi's output type-checks, strictly, on every description |
 | `faster` | flowapi is at least 10x faster than the fastest other generator on every description |
 | `memory` | flowapi's peak memory is no more than the leanest other generator's on every description |
+| `decode-vs-zod` | flowapi's decoder for ACP's `session/update` is at least 50x faster than the ACP SDK's zod validator |
 
 A number changes only together with its reason, in the change that moves it.
 

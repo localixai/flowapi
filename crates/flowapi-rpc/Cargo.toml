@@ -1,0 +1,23 @@
+[package]
+name = "flowapi-rpc"
+description = "flowapi's JSON-RPC layer, above the core: a protocol's methods by the side that handles them, their errors, `_meta` keys and tolerance rules, read into one model whose types the core's pipeline builds"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish = false
+
+[dependencies]
+# The core: the documents, the index that resolves a reference, and the pipeline (graph, lower,
+# names) that makes the protocol's named types a Program. This layer adds no reader of its own.
+flowapi = { path = "../flowapi" }
+
+[dev-dependencies]
+# A real target, so the tests see the protocol's types declared under their names in a Program
+# as a target is given it, not only as ids.
+flowapi-ts = { path = "../flowapi-ts" }
+
+[lints]
+workspace = true

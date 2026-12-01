@@ -14,6 +14,11 @@
       "id": "memory",
       "about": "flowapi's peak resident memory is no more than the leanest other generator's on every description.",
       "maxRatio": 1.0
+    },
+    {
+      "id": "decode-vs-zod",
+      "about": "flowapi's decoder for ACP v2's session/update, on values already parsed, is at least 50x faster than the zod validator ACP's own TypeScript SDK checks it with (results/decode.json). Measured 172x on 2026-12-01; the floor leaves room for machines and Node releases.",
+      "minRatio": 50.0
     }
   ]
 }

@@ -7,7 +7,7 @@ const GITHUB = 'https://github.com/localixai/flowapi';
 const NPM = 'https://www.npmjs.com/package/@localix-ai/flowapi';
 const URL = 'https://flowapi.localix.ai';
 const DESCRIPTION =
-  'Types from API descriptions that follow the specification: Swagger 2.0, OpenAPI 3.0 to 3.2 and JSON Schema in, TypeScript or Rust out.';
+  'Types from API descriptions that follow the specification: Swagger 2.0, OpenAPI 3.0 to 3.2 and JSON Schema in, TypeScript or Rust out; a JSON-RPC protocol in, a typed TypeScript client or server out.';
 
 const site: SiteConfig = {
   name: 'flowapi',
@@ -20,7 +20,7 @@ const site: SiteConfig = {
   sourceDir: 'site',
   install: [
     ['npm', 'npx @localix-ai/flowapi openapi.json -o types.ts'],
-    ['Cargo', `cargo install --locked --git ${GITHUB} --tag v0.3.0 flowapi-cli`],
+    ['Cargo', `cargo install --locked --git ${GITHUB} --tag v0.4.0 flowapi-cli`],
   ],
   image: {
     path: '/og.png',

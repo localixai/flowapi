@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unions: a union discriminated by a const tag with a catch-all, oneOf, not, if/then/else, a recursive reference",
+  "$defs": {
+    "Text": { "type": "object", "properties": { "type": { "const": "text" }, "text": { "type": "string" } }, "required": ["type", "text"] },
+    "Image": { "type": "object", "properties": { "type": { "const": "image" }, "data": { "type": "string" } }, "required": ["type", "data"] },
+    "Other": {
+      "type": "object",
+      "properties": { "type": { "type": "string", "pattern": "^_" } },
+      "required": ["type"],
+      "not": { "anyOf": [{ "properties": { "type": { "const": "text" } }, "required": ["type"] }, { "properties": { "type": { "const": "image" } }, "required": ["type"] }] }
+    },
+    "Tree": { "type": "object", "properties": { "children": { "type": "array", "items": { "$ref": "#/$defs/Tree" } } } }
+  },
+  "type": "object",
+  "properties": {
+    "block": { "anyOf": [{ "$ref": "#/$defs/Text" }, { "$ref": "#/$defs/Image" }, { "$ref": "#/$defs/Other" }] },
+    "id": { "oneOf": [{ "type": "integer" }, { "type": "string" }, { "type": "number", "minimum": 0 }] },
+    "code": { "type": "integer" },
+    "tree": { "$ref": "#/$defs/Tree" }
+  },
+  "if": { "properties": { "code": { "const": -32022 } }, "required": ["code"] },
+  "then": { "required": ["data"] },
+  "else": { "not": { "required": ["data"] } }
+}

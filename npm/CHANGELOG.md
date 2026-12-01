@@ -1,5 +1,11 @@
 # @localix-ai/flowapi
 
+## 0.4.0
+
+### Minor Changes
+
+- `flowapi rpc <protocol.json> [--extend <extension.json>]… -o <dir> [--as <side>]` and `rpc(documents, layers, { as })` (or `loadRpc()`, with `readProtocol` from `./node`) write a JSON-RPC protocol in the ACP convention as a TypeScript module, the Rust command's files byte for byte: the types, each side's method tables, the `_meta` keys and error codes, `Known<Name>` and `isKnown<Name>` for each open union, decoders that accept exactly what each schema accepts, and a peer with no I/O, typed by the tables, that applies them by default and hands code what arrives in the wire's order. With `as` the module is for one side alone, with decoders only for what it receives. `rpc` runs in a third module, `flowapi-rpc.wasm`, which nothing else loads.
+
 ## 0.3.0
 
 ### Minor Changes

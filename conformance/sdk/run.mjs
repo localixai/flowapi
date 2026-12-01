@@ -7,7 +7,8 @@
 // Stripe's and Cloudflare's descriptions (bench/data, bench/corpus/fetch.sh) and type-checks it.
 // Run from the repository root after `cargo build --release`:
 //   node conformance/sdk/run.mjs [--corpus] [path/to/flowapi]
-// Writes conformance/results/sdk.md; exits 1 when anything differs.
+// Writes conformance/results/sdk.md with `--corpus` only (the file holds the corpus table); exits 1
+// when anything differs.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -258,7 +259,11 @@ if (corpusRows.length) {
   lines.push('')
 }
 lines.push('## Differences', '', ...(failures.length ? failures.map((f) => `- ${f}`) : ['None.']), '')
-mkdirSync('conformance/results', { recursive: true })
-writeFileSync('conformance/results/sdk.md', lines.join('\n'))
+// The results file is the whole run's, corpus included: a run without `--corpus` (scripts/check's)
+// checks and prints, and leaves the file as the last whole run wrote it.
+if (corpus) {
+  mkdirSync('conformance/results', { recursive: true })
+  writeFileSync('conformance/results/sdk.md', lines.join('\n'))
+}
 console.log(lines.join('\n'))
 process.exit(failures.length ? 1 : 0)

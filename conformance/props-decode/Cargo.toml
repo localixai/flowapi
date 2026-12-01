@@ -1,0 +1,17 @@
+# Oracle O5d: O5's random schemas and values through flowapi's decoders. flowschema (which passes
+# the whole official suite) says which values are valid; the decoder must say the same, both ways.
+# A crate of its own, outside the workspace, sharing O5's generator and O3d's Node runner.
+[package]
+name = "flowapi-props-decode"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+flowapi = { path = "../../crates/flowapi" }
+flowapi-decode = { path = "../../crates/flowapi-decode" }
+# flowschema is not on crates.io: the revision O5 takes.
+flowschema = { git = "https://github.com/localixai/flowschema", rev = "90cc34d4e3c841eb364d401c80f505db2a7337ef" }
+serde_json = "1.0.154"

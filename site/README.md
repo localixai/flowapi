@@ -34,7 +34,10 @@ benchmark wrote. After a run that moves one, change it here in the same commit.
 | The Rust target's soundness and precision (787 of 787, 330 of 543) | `landing.ts` (Two targets), `docs/conformance.md` | `../conformance/results/suite-rust.md` |
 | Random schemas (600 schemas, 4,319 of 4,319 valid values) | `landing.ts`, `docs/conformance.md` | `../conformance/results/props.md` |
 | The OAI's examples (78 of 78) | `landing.ts`, `docs/conformance.md` | `../conformance/results/oai.md` |
-| The SDK's style examples and cases (51, 234, none differ) | `landing.ts` (Two targets), `docs/sdk.md` | `../conformance/results/sdk.md` |
+| The SDK's style examples and cases (51, 64 cases in 489 runs, none differ) | `landing.ts` (Two targets), `docs/sdk.md` | `../conformance/results/sdk.md` |
+| The decoders on the JSON Schema Test Suite (1314 of 1314 cases, 407 of 409 groups) | `landing.ts` (JSON-RPC), `docs/json-rpc.md` | `../conformance/results/suite-decode.md` |
+| The decoders on random schemas (600 schemas, 12 values each, 7200 of 7200) | `landing.ts` (JSON-RPC), `docs/json-rpc.md` | `../conformance/results/props-decode.md` |
+| The decoders' time on ACP's `session/update` (86 ns a message, +25% over `JSON.parse`, 178x the ACP SDK's zod) | `docs/json-rpc.md` | `../bench/results/decode.md` |
 | Times, sizes, peak memory, which outputs type-check, the machine and versions | `landing.ts` (Speed), `docs/speed.md` | `../bench/results/speed.md` |
 
 - **The pictures** `public/output-dark.png` and `public/compare-dark.png` are copies of

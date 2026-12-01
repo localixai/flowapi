@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "An extension of the small protocol",
+  "description": "Methods named `_ext/*` and `_meta` keys `ext/*` over base.json, with two error codes of its own.",
+  "x-methods": {
+    "server": {
+      "_ext/echo": { "request": "#/$defs/EchoParams", "result": "#/$defs/EchoResult", "description": "Answers with what it was sent." }
+    },
+    "client": {
+      "_ext/notice": { "notification": "#/$defs/Notice" }
+    }
+  },
+  "x-meta": {
+    "ext/trace": [
+      { "on": "an add and a confirmation", "schema": { "type": "string" }, "in": ["AddParams", "ConfirmParams"] }
+    ],
+    "ext/version": [
+      { "on": "an add's result", "schema": { "$ref": "#/$defs/Version" }, "in": ["AddResult"] }
+    ]
+  },
+  "x-errors": {
+    "-32001": { "message": "over the limit", "data": { "$ref": "#/$defs/Limit" } },
+    "-32002": { "message": "busy" }
+  },
+  "$defs": {
+    "EchoParams": {
+      "description": "**UNSTABLE**\n\nAnything to send back.",
+      "type": "object",
+      "properties": { "text": { "type": "string" }, "id": { "$ref": "base.json#/$defs/RequestId" } },
+      "required": ["text"]
+    },
+    "EchoResult": { "type": "object", "properties": { "text": { "type": "string" } }, "required": ["text"] },
+    "Notice": { "type": "object", "properties": { "text": { "type": "string" } }, "required": ["text"] },
+    "Version": { "type": "integer", "minimum": 1 },
+    "Limit": { "type": "object", "properties": { "max": { "type": "number" } }, "required": ["max"] }
+  }
+}

@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // The `flowapi` command of the npm package: the Rust command's flags, output and exit codes
 // (crates/flowapi-cli/src/main.rs), over the WebAssembly module; JSON and YAML, read alike. The
-// commands about an SDK's config, `summary` and `config`, are in `sdk-cli.ts`, and `generate`, an
-// SDK's whole repository, in `generate-cli.ts`.
+// commands about an SDK's config, `summary` and `config`, are in `sdk-cli.ts`, `generate`, an
+// SDK's whole repository, in `generate-cli.ts`, and `rpc`, a JSON-RPC protocol's module, in
+// `rpc-cli.ts`.
 
 import { readFileSync, writeFileSync } from 'node:fs'
 import { formatDiagnostic, load } from './index.ts'
 import { readDescription } from './node.ts'
 import { parseGenerate, runGenerate, type Generate as Repo } from './generate-cli.ts'
+import { parseRpc, runRpc, type Rpc } from './rpc-cli.ts'
 import { parseConfig, parseSummary, run, Usage, type Sdk } from './sdk-cli.ts'
 
 const HELP = `flowapi: types from an OpenAPI description or a JSON Schema
@@ -18,6 +20,7 @@ Usage: flowapi <description> [-o <types.ts>] [--sdk] [--quiet]
        flowapi config schema
        flowapi config check <flowapi-sdk.yml> [--spec <description>] [--json]
        flowapi generate <flowapi-sdk.yml> --out <dir> [--check]
+       flowapi rpc <protocol.json> [--extend <extension.json>]... -o <dir> [--as <side>] [--quiet]
 
   -o, --output <file>   where to write the types (standard output by default)
       --sdk             also a function per operation that writes its request and one that
@@ -45,7 +48,15 @@ For an SDK's config, flowapi-sdk.yml, which an agent writes:
                   no longer generated is deleted unless changed; one the lock does not list is
                   never touched. --check writes nothing and exits 1 when the output differs
 
-A description named \`summary\`, \`config\` or \`generate\` is read by its path: \`flowapi ./summary\`.`
+For a JSON-RPC protocol in the ACP convention (\`x-methods\` by side, \`x-meta\`, \`x-errors\`):
+  rpc             a TypeScript module into -o: types.ts, protocol.ts (each side's requests and
+                  notifications by method, the \`_meta\` keys, the error codes, createPeer typed
+                  by them), decoders.ts (a decoder per type, accepting what its schema accepts),
+                  the peer in runtime/ (frames in and out, no I/O) and index.ts. Each --extend is
+                  an extension read over the protocol, in order. --as <side> writes it for that
+                  side alone: decoders only for what it receives, its peer alone
+
+A description named \`summary\`, \`config\`, \`generate\` or \`rpc\` is read by its path: \`flowapi ./summary\`.`
 
 interface Generate {
   readonly input: string
@@ -54,12 +65,13 @@ interface Generate {
   readonly sdk: boolean
 }
 
-type Command = 'help' | 'version' | Generate | Sdk | Repo
+type Command = 'help' | 'version' | Generate | Sdk | Repo | Rpc
 
 function parse(args: readonly string[]): Command {
   if (args[0] === 'summary') return parseSummary(args.slice(1))
   if (args[0] === 'config') return parseConfig(args.slice(1))
   if (args[0] === 'generate') return parseGenerate(args.slice(1))
+  if (args[0] === 'rpc') return parseRpc(args.slice(1))
   let input: string | undefined
   let output: string | undefined
   let quiet = false
@@ -103,7 +115,10 @@ async function main(args: readonly string[]): Promise<number> {
     process.stdout.write(`flowapi ${version()}\n`)
     return 0
   }
-  if ('kind' in command) return command.kind === 'generate' ? runGenerate(command) : run(command)
+  if ('kind' in command) {
+    if (command.kind === 'generate') return runGenerate(command)
+    return command.kind === 'rpc' ? runRpc(command) : run(command)
+  }
   let documents
   try {
     documents = await readDescription(command.input)

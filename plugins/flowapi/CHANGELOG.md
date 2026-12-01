@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.4.0 — 2026-12-01
+
+- The `flowapi` skill knows `flowapi rpc`: when a JSON-RPC protocol's module fits, `--extend` and
+  `--as`, and how the person's code uses the peer. `bin/flowapi` runs flowapi 0.4.0, the first
+  with `rpc`. Its references carry the README's JSON-RPC section, the
+  decoders' conformance and the npm package's `rpc`. The `sdk` skill sends a JSON-RPC protocol to
+  it.
+
 ## 0.3.0 — 2026-11-26
 
 - The plugin, on flowapi 0.3.0, as a Claude Code plugin and an Agent Plugins 1.1.0 core package

@@ -5,6 +5,7 @@
 mod args;
 mod generate;
 mod load;
+mod rpc;
 mod sdk;
 mod source;
 
@@ -28,6 +29,7 @@ fn main() -> ExitCode {
         }
         Ok(args::Command::Generate(a)) => a,
         Ok(args::Command::Sdk(command)) => return sdk::run(command),
+        Ok(args::Command::Rpc(command)) => return rpc::run(&command),
         Err(message) => {
             eprintln!("flowapi: {message}\n\n{}", args::HELP);
             return ExitCode::from(2);

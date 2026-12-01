@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "An extension to ACP v2",
+  "description": "Methods named `_ai.localix/*` and `_meta` keys `ai.localix/*` over ACP v2, in the form of ACP's own schema.",
+  "x-methods": {
+    "agent": {
+      "_ai.localix/files/read": {
+        "request": "#/$defs/FilesReadParams",
+        "result": "#/$defs/FilesReadResult",
+        "description": "One file: its text when it is text and small enough, and always its size and hash."
+      },
+      "_ai.localix/sessions/watch": {
+        "request": "#/$defs/SessionsWatchParams",
+        "result": "#/$defs/SessionsWatchResult"
+      }
+    },
+    "client": {
+      "_ai.localix/access/ask": {
+        "request": "#/$defs/AccessAskParams",
+        "result": "#/$defs/AccessAskResult",
+        "description": "Asks a device that manages devices whether another device may do what its grant says."
+      },
+      "_ai.localix/files/changed": {
+        "notification": "#/$defs/FilesChangedNotification",
+        "description": "Folders under a watched root changed."
+      }
+    }
+  },
+  "x-meta": {
+    "ai.localix/daemon": [
+      {
+        "on": "the initialize result",
+        "schema": { "$ref": "#/$defs/DaemonMeta" },
+        "in": ["InitializeResponse"]
+      }
+    ],
+    "ai.localix/protocol": [
+      {
+        "on": "capabilities._meta of the initialize result and of a client's initialize params",
+        "schema": { "type": "integer", "minimum": 1 },
+        "in": ["AgentCapabilities", "ClientCapabilities"]
+      }
+    ]
+  },
+  "x-errors": {
+    "-32003": {
+      "message": "refused for want of a capability",
+      "data": { "$ref": "#/$defs/AccessRefusal" }
+    },
+    "-32011": { "message": "git refused the change" }
+  },
+  "$defs": {
+    "FilesReadParams": {
+      "description": "A file to read, by its root and its path in it.",
+      "type": "object",
+      "properties": {
+        "root": { "type": "string" },
+        "path": { "type": "string" }
+      },
+      "required": ["root", "path"],
+      "x-side": "agent",
+      "x-method": "_ai.localix/files/read"
+    },
+    "FilesReadResult": {
+      "type": "object",
+      "properties": {
+        "text": { "type": ["string", "null"], "x-deserialize-default-on-null": true },
+        "size": { "type": "integer" },
+        "hash": { "type": "string" }
+      },
+      "required": ["size", "hash"],
+      "x-side": "agent",
+      "x-method": "_ai.localix/files/read"
+    },
+    "SessionsWatchParams": {
+      "description": "**UNSTABLE**\n\nWatches every session from a cursor.",
+      "type": "object",
+      "properties": {
+        "sessionId": { "$ref": "../acp/v2.unstable.json#/$defs/SessionId" },
+        "cursor": { "type": "integer" }
+      },
+      "x-side": "agent",
+      "x-method": "_ai.localix/sessions/watch"
+    },
+    "SessionsWatchResult": {
+      "type": "object",
+      "properties": {
+        "cursor": { "type": "integer" }
+      },
+      "x-side": "agent",
+      "x-method": "_ai.localix/sessions/watch"
+    },
+    "AccessAskParams": {
+      "type": "object",
+      "properties": {
+        "device": { "type": "string" },
+        "asks": {
+          "type": "array",
+          "items": { "type": "string" },
+          "x-deserialize-skip-invalid-items": true
+        }
+      },
+      "required": ["device", "asks"],
+      "x-side": "client",
+      "x-method": "_ai.localix/access/ask"
+    },
+    "AccessAskResult": {
+      "type": "object",
+      "properties": {
+        "allow": { "type": "boolean", "x-deserialize-default-on-error": true }
+      },
+      "required": ["allow"],
+      "x-side": "client",
+      "x-method": "_ai.localix/access/ask"
+    },
+    "FilesChangedNotification": {
+      "type": "object",
+      "properties": {
+        "root": { "type": "string" },
+        "folders": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["root", "folders"],
+      "x-side": "client",
+      "x-method": "_ai.localix/files/changed"
+    },
+    "DaemonMeta": {
+      "type": "object",
+      "properties": { "version": { "type": "string" } },
+      "required": ["version"]
+    },
+    "AccessRefusal": {
+      "type": "object",
+      "properties": { "capability": { "type": "string" } },
+      "required": ["capability"]
+    }
+  }
+}

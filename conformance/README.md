@@ -61,6 +61,33 @@ a diff of `results/`. Commit them with the change that moved them.
 
 Percentages are rounded down, so 100.0 means every case.
 
+## O3d and O5d: the decoders, both ways
+
+A type may accept more than its schema; the decoders `flowapi rpc` prints for a JSON-RPC
+protocol (`crates/flowapi-decode`) may not. Their oracles hold them to exactly what the schema
+accepts, valid and invalid alike, with no list of exceptions.
+
+[`suite-decode/`](suite-decode/) (O3d) takes every group of the same suite that O3 runs, compiles
+its schema into a decoder (`decodeRoot`, with its `externalSchemas` as O3 adds them) and decodes
+every case's data under Node in one run ([`suite-decode/src/run.mjs`](suite-decode/src/run.mjs)).
+A valid case refused or an invalid case accepted is a failure. Groups tagged `format-assertion`
+are left out as in O3, and the `format-*` files run, since the decoders read `format` as the
+annotation 2020-12 makes it. A group whose schema uses a keyword the decoders do not check yet, or
+names a meta-schema other than 2020-12's, is out of scope: counted and named by the generator's
+own error. Any other error is a failure.
+
+[`props-decode/`](props-decode/) (O5d) takes O5's random schemas from the same seed, 600 of them
+with 12 values each, and compares flowschema's verdict on each value with the decoder's. A value
+one accepts and the other refuses is a failure; a schema with a keyword flowschema does not check,
+or the decoders do not check yet, is left out and counted.
+
+    cd conformance/ts && npm ci              # once, as for O3
+    cd conformance/suite-decode && cargo run --release     # `-- <file>…`: those files, nothing written
+    cd conformance/props-decode && cargo run --release     # `-- <seed> [schemas]`: another sample
+
+They write `results/suite-decode.md` and `results/props-decode.md` and exit 1 on any failure.
+`scripts/check` does not run them yet; a change to the decoders runs both.
+
 ## O8: the SDK, run
 
 `flowapi --sdk` prints functions, so its oracle runs them. [`sdk/run.mjs`](sdk/run.mjs) turns
@@ -84,7 +111,8 @@ generates the SDK of GitHub's, Stripe's and Cloudflare's descriptions (`bench/da
 
     cargo build --release && node conformance/sdk/run.mjs --corpus
 
-It writes `results/sdk.md` and exits 1 on any difference.
+It writes `results/sdk.md` and exits 1 on any difference. Without `--corpus` (as `scripts/check`
+runs it) it checks and prints and leaves the file as the last whole run wrote it.
 
 The Rust SDK (`flowapi --target rust --sdk`) has its own run, [`sdk-rust/`](sdk-rust/), a crate
 outside the workspace. It makes the same descriptions from the same table and cases, plus its own

@@ -45,3 +45,25 @@ state ([conformance/REPORT.md](https://github.com/localixai/flowapi/blob/main/co
 One TypeScript limit shows in rare cases: an object literal with a key named like a member
 every object inherits (`constructor`, `toString`) is checked against `Object`'s member when the
 key is not declared, so `{ constructor: [0] }` can be refused by a type that allows it.
+
+A type may be wider than its schema. The decoders `flowapi rpc` prints for a JSON-RPC protocol
+([below](https://github.com/localixai/flowapi/blob/main/README.md#a-json-rpc-protocol-for-either-side)) may not: each must accept exactly what its schema
+accepts, and the same suite holds them to that both ways. Every group that applies to 2020-12
+becomes a decoder, every case's data is decoded under Node, and a valid case refused or an
+invalid one accepted is a failure, with no list of exceptions
+([conformance/results/suite-decode.md](https://github.com/localixai/flowapi/blob/main/conformance/results/suite-decode.md)):
+
+| Draft 2020-12, decoders | Result |
+| --- | --- |
+| Cases decoded as the suite marks them, valid and invalid | **1314 of 1314** |
+| Groups run | 407 of 409 (the other two name a meta-schema the decoders do not read) |
+
+O5's random schemas go through the decoders too: on 600 schemas with 12 values each, flowschema
+and the decoders agree on all 7200 values
+([conformance/results/props-decode.md](https://github.com/localixai/flowapi/blob/main/conformance/results/props-decode.md)).
+
+On ACP's `session/update`, 215 bytes a message on average, the decoder takes 86 ns, so
+`JSON.parse` and the decoder together take 25% longer than `JSON.parse` alone. The zod validator
+ACP's own TypeScript SDK 2.9.1 checks the same notification with, from the same schema, takes
+15,344 ns: the decoder is 178 times faster
+([bench/results/decode.md](https://github.com/localixai/flowapi/blob/main/bench/results/decode.md)).

@@ -13,6 +13,9 @@ flowapi writes every file of the SDK from two inputs: the API's description and
 with; where that variable is not filled in, it is `bin/flowapi` at the root of this plugin, two
 folders above this file. The judge is `node ${CLAUDE_PLUGIN_ROOT}/bin/judge.mjs`, beside it.
 
+This pipeline is for an OpenAPI or Swagger description. A JSON-RPC protocol (ACP, or one in its
+convention) has no config: `flowapi rpc` writes its module, as the `flowapi` skill says.
+
 When the person ran `/flowapi:sdk`, the arguments are the description (a path or a URL), then the
 SDK's folder (`sdk` when not given).
 

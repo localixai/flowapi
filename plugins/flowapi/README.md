@@ -12,7 +12,7 @@ It is one package in two forms: a Claude Code plugin (`.claude-plugin/plugin.jso
 `hooks/hooks.json`) and an Agent Plugins 1.1.0 core package (`plugin.json`, `hooks.json`). The
 skills and the guard are shared. The commands and the reviewer agent are Claude Code's alone.
 
-It runs flowapi 0.3.0 through `npx` (`bin/flowapi`), so nothing else needs installing.
+It runs flowapi 0.4.0 through `npx` (`bin/flowapi`), so nothing else needs installing.
 
 ## Install
 
@@ -26,7 +26,7 @@ Node 20 or newer must be on `PATH`.
 ## What it does
 
 - The `flowapi` skill: what flowapi does, which output fits which need (types, `--sdk`
-  functions, a whole SDK repository), the commands, diagnostics, and flowapi's own docs as its
+  functions, a whole SDK repository, a JSON-RPC protocol's module from `flowapi rpc`), the commands, diagnostics, and flowapi's own docs as its
   references: the CLI's help, the README's usage, the npm package's API, and how the types follow
   the specification.
 - The `sdk` skill, `/flowapi:sdk <description> [folder]`: summary, draft config, edits, check,

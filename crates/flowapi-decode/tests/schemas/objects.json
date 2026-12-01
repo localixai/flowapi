@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "An object's checks: required, additional and pattern properties, names, counts, dependencies",
+  "type": "object",
+  "properties": { "kind": { "type": "string" }, "toString": { "type": "boolean" } },
+  "required": ["kind"],
+  "patternProperties": { "^x-": { "type": "string" } },
+  "additionalProperties": false,
+  "propertyNames": { "maxLength": 20 },
+  "minProperties": 1,
+  "maxProperties": 10,
+  "dependentRequired": { "kind": ["toString"] },
+  "dependentSchemas": { "toString": { "properties": { "kind": { "const": "named" } } } }
+}

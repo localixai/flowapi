@@ -1,5 +1,6 @@
 //! The module's exports: the host asks for a buffer, writes its request into it, and calls
-//! `flowapi_generate`, `flowapi_references` or, in the second module (`sdk`), `flowapi_sdk`,
+//! `flowapi_generate`, `flowapi_references` or, in the second module (`sdk`), `flowapi_sdk`, in
+//! the third (`rpc`), `flowapi_rpc`,
 //! which take the buffer back and return a new one,
 //! the answer: four bytes of its length (little-endian), then its UTF-8 JSON. The host reads it
 //! and gives it back with `flowapi_free`. Every buffer is a boxed slice, freed with the length
@@ -76,6 +77,19 @@ pub unsafe extern "C" fn flowapi_references(ptr: *mut u8, len: usize) -> *mut u8
 pub unsafe extern "C" fn flowapi_sdk(ptr: *mut u8, len: usize) -> *mut u8 {
     let request = unsafe { take(ptr, len) };
     give(&crate::sdk(&request))
+}
+
+/// Writes a JSON-RPC protocol's module from the request in a buffer (`crate::rpc`) and returns
+/// the answer's buffer. Only in the third module (the `rpc` feature).
+///
+/// # Safety
+///
+/// As `flowapi_free`: the buffer is taken back and freed.
+#[cfg(feature = "rpc")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn flowapi_rpc(ptr: *mut u8, len: usize) -> *mut u8 {
+    let request = unsafe { take(ptr, len) };
+    give(&crate::rpc(&request))
 }
 
 /// A buffer this module made, taken back.

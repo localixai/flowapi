@@ -1,0 +1,24 @@
+[
+  { "sessionId": "sess_01", "update": { "sessionUpdate": "agent_thought_chunk", "messageId": "m1", "content": { "type": "text", "text": "The user wants the failing test fixed. Let me read the test first." } } },
+  { "sessionId": "sess_01", "update": { "sessionUpdate": "plan_update", "plan": { "type": "items", "planId": "plan_1", "entries": [
+    { "content": "Read the failing test", "priority": "high", "status": "in_progress" },
+    { "content": "Find the cause in src/parse.rs", "priority": "high", "status": "pending" },
+    { "content": "Fix it and run the suite", "priority": "medium", "status": "pending" } ] } } },
+  { "sessionId": "sess_01", "update": { "sessionUpdate": "tool_call_update", "toolCallId": "call_1", "name": "read", "title": "Read tests/parse.rs", "kind": "read", "status": "in_progress", "locations": [{ "path": "/work/repo/tests/parse.rs", "line": 42 }], "rawInput": { "path": "/work/repo/tests/parse.rs" } } },
+  { "sessionId": "sess_01", "update": { "sessionUpdate": "tool_call_update", "toolCallId": "call_1", "status": "completed", "content": [{ "type": "content", "content": { "type": "text", "text": "fn parses_nested() {\n    let tree = parse(\"[[1]]\").unwrap();\n    assert_eq!(tree.depth(), 2);\n}" } }] } },
+  { "sessionId": "sess_01", "update": { "sessionUpdate": "agent_message_chunk", "messageId": "m2", "content": { "type": "text", "text": "The test " } } },
+  { "sessionId": "sess_01", "update": { "sessionUpdate": "agent_message_chunk", "messageId": "m2", "content": { "type": "text", "text": "expects a depth of 2, " } } },
+  { "sessionId": "sess_01", "update": { "sessionUpdate": "agent_message_chunk", "messageId": "m2", "content": { "type": "text", "text": "but the parser counts " } } },
+  { "sessionId": "sess_01", "update": { "sessionUpdate": "agent_message_chunk", "messageId": "m2", "content": { "type": "text", "text": "the root as a level." } } },
+  { "sessionId": "sess_01", "update": { "sessionUpdate": "tool_call_update", "toolCallId": "call_2", "name": "edit", "title": "Edit src/parse.rs", "kind": "edit", "status": "pending", "content": [{ "type": "diff", "changes": [{ "operation": "modify", "path": "/work/repo/src/parse.rs" }], "patch": { "format": "git_patch", "text": "@@ -10,7 +10,7 @@\n-    depth + 1\n+    depth\n" } }], "locations": [{ "path": "/work/repo/src/parse.rs", "line": 10 }] } },
+  { "sessionId": "sess_01", "update": { "sessionUpdate": "tool_call_update", "toolCallId": "call_2", "status": "completed" } },
+  { "sessionId": "sess_01", "update": { "sessionUpdate": "tool_call_update", "toolCallId": "call_3", "name": "bash", "title": "cargo test parse", "kind": "execute", "status": "in_progress", "rawInput": { "command": "cargo test parse" } } },
+  { "sessionId": "sess_01", "update": { "sessionUpdate": "tool_call_update", "toolCallId": "call_3", "status": "completed", "content": [{ "type": "content", "content": { "type": "text", "text": "running 12 tests\ntest result: ok. 12 passed; 0 failed" } }], "rawOutput": { "exitCode": 0 } } },
+  { "sessionId": "sess_01", "update": { "sessionUpdate": "usage_update", "used": 48211, "size": 200000 } },
+  { "sessionId": "sess_01", "update": { "sessionUpdate": "agent_message_chunk", "messageId": "m3", "content": { "type": "text", "text": "Fixed: the parser no longer counts the root. " } } },
+  { "sessionId": "sess_01", "update": { "sessionUpdate": "agent_message_chunk", "messageId": "m3", "content": { "type": "text", "text": "All 12 parse tests pass." } } },
+  { "sessionId": "sess_01", "update": { "sessionUpdate": "plan_update", "plan": { "type": "items", "planId": "plan_1", "entries": [
+    { "content": "Read the failing test", "priority": "high", "status": "completed" },
+    { "content": "Find the cause in src/parse.rs", "priority": "high", "status": "completed" },
+    { "content": "Fix it and run the suite", "priority": "medium", "status": "completed" } ] } } }
+]

@@ -2,7 +2,8 @@
 // target compiled to WebAssembly, the same bytes out for the same description. It reads no file
 // and fetches nothing but its own modules: the host gives it the documents' text (`./node` reads
 // them from disk, as the command does). The commands about an SDK's config are a second module,
-// `flowapi-sdk.wasm`, compiled the first time one of them is called: `generate` never loads it.
+// `flowapi-sdk.wasm`, and `rpc` a third, `flowapi-rpc.wasm`, each compiled the first time it is
+// called: `generate` loads neither.
 
 import { call, type Call } from './wasm.ts'
 import * as req from './request.ts'
@@ -50,7 +51,8 @@ export const LOCK_PATH = '.flowapi/lock.json'
  * it is `flowapi.wasm` beside this file, which bundlers that follow
  * `new URL('…', import.meta.url)` (Vite, webpack, Parcel, Rollup's plugin) copy for you; with
  * another, serve `@localix-ai/flowapi/flowapi.wasm` and give its URL. The same holds for the
- * second module, `flowapi-sdk.wasm`, given to `loadSdk`.
+ * second module, `flowapi-sdk.wasm`, given to `loadSdk`, and the third, `flowapi-rpc.wasm`, given
+ * to `loadRpc`.
  */
 export type Source =
   | WebAssembly.Module
@@ -118,6 +120,29 @@ export interface FlowapiSdk {
   repoPlan(input: PlanInput): Plan
 }
 
+/**
+ * A JSON-RPC protocol's module, loaded: the third module, `flowapi-rpc.wasm`, which only `rpc`
+ * loads. Its call is synchronous.
+ */
+export interface FlowapiRpc {
+  /**
+   * A JSON-RPC protocol in the ACP convention written as a TypeScript module, as `flowapi rpc`
+   * writes it: `documents` every file read (each layer and what its references reach), `layers`
+   * the protocol's URI and then each extension's, in order. Paths are relative to the folder the
+   * module is written to; none when a diagnostic is an error.
+   */
+  rpc(documents: readonly Document[], layers: readonly string[], options?: RpcOptions): Result
+}
+
+/** How `rpc` writes a protocol's module. */
+export interface RpcOptions {
+  /**
+   * The side the module is for alone (`flowapi rpc --as`): decoders only for what that side
+   * receives, and only its peer. Every side's when left out.
+   */
+  readonly as?: string | undefined
+}
+
 /** A module compiled once, from its `source` or its default URL; a failed load is tried again
  * on the next call. */
 function cached(url: () => URL): (source?: Source) => Promise<WebAssembly.Module> {
@@ -136,6 +161,7 @@ function cached(url: () => URL): (source?: Source) => Promise<WebAssembly.Module
 // Each URL written out whole, as bundlers find a module to copy.
 const generator = cached(() => new URL('./flowapi.wasm', import.meta.url))
 const sdkModule = cached(() => new URL('./flowapi-sdk.wasm', import.meta.url))
+const rpcModule = cached(() => new URL('./flowapi-rpc.wasm', import.meta.url))
 
 /**
  * Loads the module, once: later calls return the same generator whatever their `source`. Each
@@ -152,6 +178,17 @@ export async function load(source?: Source): Promise<Flowapi> {
  */
 export async function loadSdk(source?: Source): Promise<FlowapiSdk> {
   return loadedSdk(await sdkModule(source))
+}
+
+/**
+ * Loads the third module, `flowapi-rpc.wasm`, once, as `load` loads the first (with another
+ * bundler, serve `@localix-ai/flowapi/flowapi-rpc.wasm` and give its URL). Nothing else loads it.
+ */
+export async function loadRpc(source?: Source): Promise<FlowapiRpc> {
+  const run = runner(await rpcModule(source))
+  return {
+    rpc: (documents, layers, options) => req.rpcAnswer(run('flowapi_rpc', req.rpcRequest(documents, layers, options))),
+  }
 }
 
 /**
@@ -182,6 +219,11 @@ export async function configSchema(): Promise<string> {
 export async function configCheck(config: Document, input?: Input): Promise<Check> {
   const request = req.checkRequest(config, input)
   return req.checkAnswer(await once(sdkModule, 'flowapi_sdk', request))
+}
+
+/** `FlowapiRpc.rpc`, loading the third module first if need be. */
+export async function rpc(documents: readonly Document[], layers: readonly string[], options?: RpcOptions): Promise<Result> {
+  return req.rpcAnswer(await once(rpcModule, 'flowapi_rpc', req.rpcRequest(documents, layers, options)))
 }
 
 /** One call in an instance made asynchronously, as a browser's main thread needs. */

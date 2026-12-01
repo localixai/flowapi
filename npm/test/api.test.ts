@@ -145,6 +145,18 @@ describe('the commands about an SDK\'s config', () => {
     expect(exports('flowapi.wasm')).not.toContain('flowapi_sdk')
     expect(exports('flowapi-sdk.wasm')).toContain('flowapi_sdk')
     expect(exports('flowapi-sdk.wasm')).toEqual(expect.arrayContaining(exports('flowapi.wasm')))
+    expect(exports('flowapi-sdk.wasm')).not.toContain('flowapi_rpc')
+  })
+
+  test('only the third module has rpc', () => {
+    const exports = (file: string) =>
+      WebAssembly.Module.exports(new WebAssembly.Module(readFileSync(join(dist, file)))).map(
+        (e) => e.name,
+      )
+    expect(exports('flowapi.wasm')).not.toContain('flowapi_rpc')
+    expect(exports('flowapi-rpc.wasm')).toContain('flowapi_rpc')
+    expect(exports('flowapi-rpc.wasm')).not.toContain('flowapi_sdk')
+    expect(exports('flowapi-rpc.wasm')).toEqual(expect.arrayContaining(exports('flowapi.wasm')))
   })
 
   test('summary: compact JSON, filtered; null for what is not a description', async () => {

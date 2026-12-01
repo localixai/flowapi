@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "An array's checks: a tuple, the items after it, contains with bounds, unique items",
+  "type": "array",
+  "prefixItems": [{ "type": "string" }, { "type": "integer" }],
+  "items": { "type": "boolean" },
+  "contains": { "const": true },
+  "minContains": 1,
+  "maxContains": 3,
+  "minItems": 2,
+  "maxItems": 8,
+  "uniqueItems": true
+}

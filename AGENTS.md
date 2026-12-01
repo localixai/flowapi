@@ -86,11 +86,74 @@ work here.
   `tests/repo/<case>/` the repository of each client case but its `src/`, kept (`--test repo`);
   `tests/texts.mjs` compiles their README examples and `api.md` signatures against the client
   and refuses a placeholder in their texts.
+- `crates/flowapi-rpc`: the JSON-RPC layer, above the core: a protocol read into one model
+  (`model.rs`, `protocol.rs`) of its methods by the side that handles them (a request with its
+  result, or a notification), error codes with the type of their `data`, `_meta` keys with the
+  types they ride on, tolerance rules on the property they govern and state hints, each naming a
+  type the protocol holds. `read.rs` reads the ACP convention, one document over the ones before
+  it (an extension over its base), references resolved by the core's index: `read/types.rs` the
+  `$defs` as named types, `read/scan.rs` the `x-*` marks (an unknown one is a warning),
+  `read/methods.rs` `x-methods`, `read/derive.rs` the methods of a document without it from its
+  message unions (ACP v1), `read/places.rs` `x-meta` and `x-errors`, `read/cancel.rs` ACP's
+  documented cancellation (`$/cancel_request`, `requestId`, -32800 kept where the document's own
+  error object lists it) as the model's `Cancellation`. `program.rs` builds the
+  named types with the core's pipeline (each a root of `graph::build`), so the core names only a
+  JSON Schema's root and needs no change. No I/O (G5). `tests/data/` the ACP schemas, their
+  licence and hashes, and an extension written here; `tests/acp.rs`, `tests/extension.rs`,
+  `tests/diagnostics.rs` (each finding's code and place).
+- `crates/flowapi-rpc-ts`: a protocol in TypeScript, for a client or a server of it, either role
+  (`generate`): `types.ts` by the TypeScript target, its routing unions only where a type refers
+  to them (`flowapi_rpc::program_keeping`) and never in the index; `protocol.ts`, each side's
+  `<Side>Requests` and `<Side>Notifications` by exact method name (`tables.rs`, the doc tags of a
+  method's stability), the `_meta` keys and carriers and the error codes (`places.rs`), the
+  model's cancellation, and `createPeer` / `createPartialPeer` typed by the tables, which apply
+  `decoders.ts` (by `flowapi-decode`) unless given others or `false` (LS-TS-3), and take a host's
+  code for a cancelled request only where the protocol names none; `open.rs` each open union
+  (a catch-all branch reserving the others' tags by `not`) as `Known<Name>` and `isKnown<Name>`;
+  `index.ts` (`index.rs`); `text.rs` what the printers share (a type's name as `protocol.ts`
+  writes it, doc comments). With a role (`--as <side>`) the decoders are that side's alone and the
+  constructors make its peer alone. `src/runtime/*.ts`
+  the peer, kept as TypeScript and printed as it is: frames in (`receive`, `receiveValue`) and out
+  (`drain`, `subscribe`), no I/O, timers and the turn given or the platform's; `runtime/queue.ts`
+  the wire's order (one queue; after a response a turn passes before the next delivery, so the
+  awaiting code runs first; handlers are not serialized) and how a peer stops (`end`: the other
+  side is gone, what was received is delivered first; `close`: now), `runtime/inbound.ts` one delivery;
+  `runtime/decode.ts` the decoder shape the
+  peer applies, by side (`decoders[as]` what arrives, `decoders[to]` results). No I/O (G5). `tests/out/<case>/` the files kept (`--test print`, FLOWAPI_BLESS=1;
+  `mini-client` the mini case `--as client`),
+  `tests/cases/mini/` a small protocol and extension, `tests/compile/<case>/` what must compile
+  and what must not (`fail-*.ts`, the error each names); `tests/tsc.mjs` type-checks the kept
+  files under `strict`, compiles them and runs `tests/peer.mjs`, the peer (P<n>).
+- `crates/flowapi-decode`: decoders in TypeScript with no dependency, `decode<Name>` per named
+  type, that accept exactly what the JSON Schema accepts (not the wider type): compiled from the
+  schemas through the core's schema layer (`compile.rs`, `compile/role.rs` every keyword's part,
+  matched without `_`, `compile/keywords.rs`, `compile/dynamic.rs` resources and `$dynamicRef`, `compile/literal.rs` a
+  schema's JSON value as a JavaScript literal (`__proto__` a computed key),
+  `compile/regex.rs` each `pattern` checked as an ECMAScript `u` expression (`regex/class.rs` its
+  classes and escapes) with
+  `compile/unicode.rs` the property names the engine knows) into `ir.rs`, made smaller by
+  `reduce.rs` (`reduce/trivial.rs` the checks no parsed value can fail, each rule's reason there;
+  `reduce/merge.rs` schemas that would print the same merged into one, compared by
+  `reduce/key.rs`), printed by `print.rs`
+  (`print/leaf.rs` a value's own checks, `print/object.rs`, `print/array.rs`, `print/apply.rs`
+  the in-place applicators, `print/seen.rs` `unevaluated*`, `print/flow.rs` which schemas change
+  a value, collect annotations, or dispatch a union by a `const` tag, `print/consts.rs`,
+  `print/helpers.rs` the helpers of `print/runtime.ts` a module calls, and only those; only the
+  functions the exported decoders reach are printed, `print_tests.rs`). A
+  protocol's `x-deserialize-*` rules on top (`tolerance.rs`, each rule's meaning and its source)
+  and its table by side and method (`methods.rs`), as `decoders.ts` beside `types.ts`; for one
+  side, only what it receives (`side.rs`: its payloads, the `_meta` values on what they reach). JSON
+  Schema 2020-12, every asserting keyword; `format` an annotation (`lib.rs` says why, and why a
+  property is read as it is). No I/O (G5). `tests/schemas/*.json` and `tests/protocols/` with the
+  `.ts` kept beside each (FLOWAPI_BLESS=1), ACP v2's every rule counted by its marker in memory,
+  `tests/patterns.json` a corpus of patterns; `tests/decode.mjs` type-checks the modules
+  (`noUnusedLocals` too), runs each rule (D<n>) and holds the patterns to the engine.
 - `crates/flowapi-cli`: the `flowapi` command, all of flowapi's I/O. `src/sdk.rs` the subcommands
   put before the path (`summary`, `config draft|schema|check`; `tests/sdk_cli.rs`);
   `src/generate.rs` `generate`, `generate/disk.rs` what is on disk for the SDK layer's `plan`,
   `generate/apply.rs` the writes, staged first (`tests/generate_cli.rs`; its warnings, the core's
-  and the SDK layer's, each once: `tests/generate_warnings_cli.rs`).
+  and the SDK layer's, each once: `tests/generate_warnings_cli.rs`); `src/rpc.rs` `rpc`, a
+  protocol and its extensions written as a TypeScript module (`tests/rpc_cli.rs`).
 - `crates/flowapi-yaml`: a description's text as the core reads it, shared by the command and the
   WebAssembly module: which document is YAML (`is_yaml`), YAML 1.2 read into JSON with each node's
   YAML place (`reader.rs`, `saphyr-parser`), and the line and column of an offset. No I/O (G5).
@@ -98,27 +161,34 @@ work here.
   module for the npm package, behind four exports of its own (`src/abi.rs`: JSON in and out
   through linear memory, no wasm-bindgen); the one crate with `unsafe` (`deny`, not `forbid`;
   `tests/lints.rs`). Its `sdk` feature adds the SDK layer's config commands (`src/sdk.rs`, the
-  export `flowapi_sdk`) and `generate`'s two halves, `repo` and `plan` (`src/repo.rs`).
+  export `flowapi_sdk`) and `generate`'s two halves, `repo` and `plan` (`src/repo.rs`). Its `rpc`
+  feature adds `flowapi rpc` as the export `flowapi_rpc` (`src/rpc.rs`).
 - `crates/flowapi-wasm-sdk`: the package's second module, `flowapi-wasm` with `sdk` linked into
   a module of its own (no code, no `unsafe`; `tests/sdk.rs`), so the generator's module stays
   without it. Built in a cargo run of its own: with `-p flowapi-wasm` it would turn `sdk` on.
+- `crates/flowapi-wasm-rpc`: the package's third module, `flowapi-wasm` with `rpc` linked the same
+  way (`tests/rpc.rs`), so neither of the others carries a protocol's printer and its decoders'.
 - `npm/`: `@localix-ai/flowapi`, the modules with a typed API (`src/index.ts`, its requests in
   `src/request.ts`), the files a description reaches read from disk (`src/node.ts`) and the
   `flowapi` command (`src/cli.ts`; `summary` and `config` in `src/sdk-cli.ts`, `generate` in
-  `src/generate-cli.ts` with the disk it reads and writes in `src/generate-disk.ts`; paths joined
+  `src/generate-cli.ts` with the disk it reads and writes in `src/generate-disk.ts`, `rpc` in
+  `src/rpc-cli.ts` over the third module with `readProtocol` in `src/node.ts`; paths joined
   as Rust's in `src/paths.ts`); JSON and YAML.
   `bun run check` in `npm/` builds it and holds it to the Rust command byte for byte.
 - `conformance/`: the oracles that hold flowapi to the specifications
   ([conformance/README.md](conformance/README.md)): the official suites' pinned copies
   (`suites/`), the suite oracle (`suite/`, O3; `suite-rust/` for the Rust target), the same
   oracle run on the other generators (`compare/`; `suite-rust/own/` our own cases in the suite's
-  format, run beside it), random schemas against flowschema (`props/`, O5),
+  format, run beside it), random schemas against flowschema (`props/`, O5), the same two for the
+  decoders (`suite-decode/`, O3d: each case's `valid` both ways; `props-decode/`, O5d),
   the OAI's example descriptions (`oai/`, O2), the SDK run under Node (`sdk/`, O8; `sdk-rust/` for
   the Rust SDK, its own cases in `sdk-rust/cases.json`), the
   requirements ledger (`ledger/`, O1), the
   TypeScript compiler they check with (`ts/`), and their results (`results/`, `REPORT.md`).
 - `bench/`: the benchmarks against the other generators, their budgets and results
-  ([bench/README.md](bench/README.md)); `bench/competitors/` the other tools, pinned.
+  ([bench/README.md](bench/README.md)); `bench/competitors/` the other tools, pinned;
+  `bench/decode/` decoding ACP's `session/update` beside `JSON.parse` and the zod validator of
+  ACP's own SDK, written to `bench/results/decode.md` and `decode.json` (budget `decode-vs-zod`).
 - `plugins/flowapi/`: the agent plugin `flowapi`, a Claude Code plugin and an Agent Plugins
   1.1.0 core package in one folder ([plugins/flowapi/AGENTS.md](plugins/flowapi/AGENTS.md) is
   its guide): the `flowapi` skill (how to use flowapi), the `sdk` skill (`/flowapi:sdk`, an SDK
@@ -133,7 +203,8 @@ work here.
 ## Commands
 
 ```sh
-scripts/check                         # fmt, clippy, the tests, the wasm build, the oracles
+scripts/check                         # fmt, clippy, the tests, the wasm builds, the JSON-RPC TypeScript, the oracles
+scripts/check --only NAME             # one check; --list names them (o3d, o5d, decode, rpc-tsc, wasm…)
 cargo test -p flowapi --test repo     # the repository's rules; also --test json, --lib
 cargo test -p flowapi-ts --test print # the TypeScript kept for each case
 FLOWAPI_BLESS=1 cargo test -p flowapi-ts --test print   # write the kept TypeScript anew
@@ -155,6 +226,16 @@ cargo test -p flowapi-sdk --test config                # also --test schema, dra
 cargo test -p flowapi-sdk --test client                # the clients kept in tests/client/ (FLOWAPI_BLESS=1)
 node crates/flowapi-sdk/tests/client.mjs               # them type-checked and run against a stub fetch
 cargo test -p flowapi-cli --test sdk_cli               # summary and config as the command runs them
+cargo test -p flowapi-rpc                              # the JSON-RPC model: ACP v1, v2, an extension, each finding
+cargo test -p flowapi-rpc-ts --test print              # the TypeScript of a protocol, kept (FLOWAPI_BLESS=1)
+node crates/flowapi-rpc-ts/tests/tsc.mjs               # it type-checked, the compile-fail cases, the peer run
+cargo test -p flowapi-decode --test schemas            # the decoders kept for each schema (FLOWAPI_BLESS=1)
+cargo test -p flowapi-decode --test protocol           # a protocol's, ACP v2's with every rule (FLOWAPI_BLESS=1)
+node crates/flowapi-decode/tests/decode.mjs            # them type-checked, each tolerance rule run; after the above
+(cd conformance/suite-decode && cargo run --release)   # O3d, the suite through the decoders; `-- <file>…` a few
+(cd conformance/props-decode && cargo run --release)   # O5d, random schemas through the decoders
+node bench/decode/run.mjs                              # decoding session/update beside JSON.parse and ACP's zod; after --test protocol
+cargo test -p flowapi-cli --test rpc_cli               # `flowapi rpc` as the command runs it, `--as` too
 cargo test -p flowapi-sdk --test repo                  # the repositories kept in tests/repo/ (FLOWAPI_BLESS=1)
 cargo test -p flowapi-cli --test generate_cli          # generate's writing rules as the command runs them
 node crates/flowapi-sdk/tests/tsc.mjs                  # them type-checked after --sdk; after cargo build --release
@@ -206,4 +287,13 @@ fails the checks when broken.
 - `scripts/check` passes; for a change to the graph or a target, O3's soundness is still 100%
   and its precision did not fall (`conformance/results/suite.md` in the diff says so).
 - The kept TypeScript of a changed case is read like code (`git diff crates/flowapi-ts/tests`).
+- For a change to the decoders, or to the JSON-RPC reader or printer they are written from:
+  `node crates/flowapi-decode/tests/decode.mjs`, and O3d with no failure and O5d agreeing on every
+  value (`conformance/results/suite-decode.md` and `props-decode.md` in the diff say so). For a
+  change to the peer: `node crates/flowapi-rpc-ts/tests/tsc.mjs`. For a change to either that the
+  npm package carries: the third module built (`cargo build --release -p flowapi-wasm-rpc --target
+  wasm32-unknown-unknown`, a run of its own) and `bun run check` in `npm/`. `scripts/check` runs
+  all of these but `bun run check` (CI runs that after it), each as a check of its own: `wasm`
+  (the three modules), `rpc-tsc`, `decode`, `o3d`, `o5d`; `scripts/check --only NAME` runs one
+  (`--list` names them all), `decode` after `test`, which writes what it reads.
 - A user-visible change has a line under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md).

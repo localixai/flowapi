@@ -1,0 +1,37 @@
+# Oracle O3d: the official JSON-Schema-Test-Suite through flowapi's decoders. Each group's schema
+# is compiled into a decoder, each case's data is decoded under Node, and the decoder's verdict
+# must equal the case's `valid`, both ways. A crate of its own, outside the workspace, like O3.
+[package]
+name = "flowapi-suite-decode"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "suite-decode"
+path = "src/main.rs"
+
+[workspace]
+
+[dependencies]
+flowapi = { path = "../../crates/flowapi" }
+flowapi-decode = { path = "../../crates/flowapi-decode" }
+# Key order kept and numbers as written: a case's data is handed to the decoder as the JSON text
+# the suite holds, read by `JSON.parse` as a peer's message would be.
+serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_qualifications = "deny"
+
+[lints.clippy]
+dbg_macro = "deny"
+wildcard_imports = "deny"
+redundant_clone = "deny"
+format_push_string = "deny"
+iter_over_hash_type = "deny"
+too_many_lines = "deny"
+
+[profile.release]
+codegen-units = 1
+opt-level = 3

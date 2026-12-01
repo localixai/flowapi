@@ -9,6 +9,7 @@ Usage: flowapi <description> [-o <types.ts>] [--target ts|rust] [--sdk] [--quiet
        flowapi config schema
        flowapi config check <flowapi-sdk.yml> [--spec <description>] [--json]
        flowapi generate <flowapi-sdk.yml> --out <dir> [--check]
+       flowapi rpc <protocol.json> [--extend <extension.json>]... -o <dir> [--as <side>] [--quiet]
 
   -o, --output <file>   where to write the types (standard output by default)
   -t, --target <lang>   the language of the types: ts (the default) or rust (serde)
@@ -38,7 +39,15 @@ For an SDK's config, flowapi-sdk.yml, which an agent writes:
                   no longer generated is deleted unless changed; one the lock does not list is
                   never touched. --check writes nothing and exits 1 when the output differs
 
-A description named `summary`, `config` or `generate` is read by its path: `flowapi ./summary`.";
+For a JSON-RPC protocol in the ACP convention (`x-methods` by side, `x-meta`, `x-errors`):
+  rpc             a TypeScript module into -o: types.ts, protocol.ts (each side's requests and
+                  notifications by method, the `_meta` keys, the error codes, createPeer typed
+                  by them), decoders.ts (a decoder per type, accepting what its schema accepts),
+                  the peer in runtime/ (frames in and out, no I/O) and index.ts. Each --extend is
+                  an extension read over the protocol, in order. --as <side> writes it for that
+                  side alone: decoders only for what it receives, its peer alone
+
+A description named `summary`, `config`, `generate` or `rpc` is read by its path: `flowapi ./summary`.";
 
 pub(crate) struct Generate {
     pub(crate) input: String,
@@ -79,6 +88,8 @@ pub(crate) enum Command {
     Version,
     Generate(Generate),
     Sdk(Sdk),
+    /// `rpc <protocol> [--extend <extension>]… -o <dir>` (`rpc.rs`).
+    Rpc(crate::rpc::Rpc),
 }
 
 pub(crate) fn parse(args: impl Iterator<Item = String>) -> Result<Command, String> {
@@ -95,6 +106,10 @@ pub(crate) fn parse(args: impl Iterator<Item = String>) -> Result<Command, Strin
         Some("generate") => {
             args.next();
             return generate(args);
+        }
+        Some("rpc") => {
+            args.next();
+            return crate::rpc::parse(args);
         }
         Some(_) | None => {}
     }

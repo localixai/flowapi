@@ -6,13 +6,13 @@ const docs: DocsConfig = {
   index: {
     title: 'flowapi docs',
     description:
-      'How to make TypeScript or Rust types from an OpenAPI or JSON Schema description with flowapi, how they are checked against the specification, and how fast it is.',
+      'How to make TypeScript or Rust types from an OpenAPI or JSON Schema description with flowapi, a typed client or server from a JSON-RPC protocol, how both are checked against the specification, and how fast it is.',
   },
   groups: [
     {
       title: 'Start',
-      blurb: 'From the install to a file of types, and the request and response functions.',
-      pages: ['getting-started', 'sdk'],
+      blurb: 'From the install to a file of types, the request and response functions, and a JSON-RPC protocol’s module.',
+      pages: ['getting-started', 'sdk', 'json-rpc'],
     },
     {
       title: 'Proof',

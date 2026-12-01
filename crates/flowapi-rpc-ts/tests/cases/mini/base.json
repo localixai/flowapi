@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A small protocol in the ACP convention",
+  "description": "A calculator on the server side and a person on the client side: requests each way, params that may be left out, a deprecated and an unstable method, a tolerance rule, an open union, ACP's cancellation with the code its error object lists, a routing union kept out of the documentation.",
+  "x-methods": {
+    "server": {
+      "math/add": { "request": "#/$defs/AddParams", "result": "#/$defs/AddResult", "description": "Adds two numbers." },
+      "math/stats": { "request": "#/$defs/StatsParams", "result": "#/$defs/StatsResult" },
+      "math/old": { "request": "#/$defs/OldParams", "result": "#/$defs/AddResult" },
+      "math/reset": { "notification": "#/$defs/ResetNotification" }
+    },
+    "client": {
+      "ui/confirm": { "request": "#/$defs/ConfirmParams", "result": "#/$defs/ConfirmResult" },
+      "log/line": { "notification": "#/$defs/LogLine" }
+    },
+    "protocol": {
+      "$/cancel_request": { "notification": "#/$defs/CancelParams" }
+    }
+  },
+  "$defs": {
+    "RequestId": { "description": "A request's id.", "anyOf": [{ "type": "integer" }, { "type": "string" }] },
+    "AddParams": {
+      "type": "object",
+      "properties": { "a": { "type": "number" }, "b": { "type": "number" }, "_meta": { "type": "object" } },
+      "required": ["a", "b"],
+      "x-side": "server",
+      "x-method": "math/add"
+    },
+    "AddResult": {
+      "type": "object",
+      "properties": { "sum": { "type": "number" }, "detail": { "$ref": "#/$defs/Detail" }, "_meta": { "type": "object" } },
+      "required": ["sum"]
+    },
+    "Detail": {
+      "description": "How the sum was reached: a type of the server's own that another refers to.",
+      "type": "object",
+      "properties": { "steps": { "type": "array", "items": { "type": "string" } } },
+      "required": ["steps"],
+      "x-docs-ignore": true
+    },
+    "StatsParams": {
+      "description": "**UNSTABLE**\n\nThe calls made so far, all of them when no `since` is given.",
+      "type": "object",
+      "properties": { "since": { "type": "integer", "default": 0, "x-deserialize-default-on-null": true } }
+    },
+    "StatsResult": { "type": "object", "properties": { "calls": { "type": "integer" }, "last": { "$ref": "#/$defs/Detail" } }, "required": ["calls"] },
+    "OldParams": {
+      "description": "Adds a list of numbers: `math/add` replaces it.",
+      "type": "object",
+      "properties": { "numbers": { "type": "array", "items": { "type": "number" } } },
+      "required": ["numbers"],
+      "deprecated": true
+    },
+    "ResetNotification": { "type": "object", "properties": { "to": { "type": "number" } }, "required": ["to"] },
+    "ConfirmParams": {
+      "type": "object",
+      "properties": { "question": { "type": "string" }, "_meta": { "type": "object" } },
+      "required": ["question"]
+    },
+    "ConfirmResult": { "type": "object", "properties": { "yes": { "type": "boolean" } }, "required": ["yes"] },
+    "LogLine": {
+      "description": "A line of the server's log.",
+      "type": "object",
+      "properties": { "text": { "type": "string" }, "mood": { "$ref": "#/$defs/Mood" } },
+      "required": ["text"]
+    },
+    "Mood": {
+      "description": "How the server feels: an open union, its catch-all reserving the known tags by `not`.",
+      "anyOf": [
+        { "type": "object", "properties": { "kind": { "type": "string", "const": "calm" } }, "required": ["kind"] },
+        { "type": "object", "properties": { "kind": { "type": "string", "const": "busy" }, "load": { "type": "integer" } }, "required": ["kind", "load"] },
+        {
+          "title": "other",
+          "description": "A mood a later version adds.",
+          "type": "object",
+          "properties": { "kind": { "type": "string" } },
+          "required": ["kind"],
+          "not": {
+            "anyOf": [
+              { "type": "object", "properties": { "kind": { "type": "string", "const": "calm" } }, "required": ["kind"] },
+              { "type": "object", "properties": { "kind": { "type": "string", "const": "busy" } }, "required": ["kind"] }
+            ]
+          }
+        }
+      ]
+    },
+    "CancelParams": {
+      "description": "Cancels a request the sender made.",
+      "type": "object",
+      "properties": { "requestId": { "$ref": "#/$defs/RequestId" }, "_meta": { "type": "object" } },
+      "required": ["requestId"]
+    },
+    "ErrorResponse": {
+      "description": "An answer with an error.",
+      "type": "object",
+      "properties": { "id": { "$ref": "#/$defs/RequestId" }, "error": { "$ref": "#/$defs/Error" } },
+      "required": ["id", "error"],
+      "x-docs-ignore": true
+    },
+    "Error": {
+      "type": "object",
+      "properties": { "code": { "allOf": [{ "$ref": "#/$defs/ErrorCode" }] }, "message": { "type": "string" } },
+      "required": ["code", "message"]
+    },
+    "ErrorCode": {
+      "anyOf": [
+        { "title": "Invalid params", "type": "integer", "const": -32602 },
+        { "title": "Request cancelled", "type": "integer", "const": -32800 },
+        { "title": "Other", "type": "integer" }
+      ]
+    },
+    "ServerRequest": {
+      "description": "Every request the server handles: a routing union the method tables replace.",
+      "anyOf": [{ "$ref": "#/$defs/AddParams" }, { "$ref": "#/$defs/StatsParams" }],
+      "x-docs-ignore": true
+    }
+  }
+}

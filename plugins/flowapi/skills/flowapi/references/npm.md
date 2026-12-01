@@ -3,7 +3,9 @@
 # @localix-ai/flowapi
 
 TypeScript types from OpenAPI 3.0, 3.1 and 3.2 and JSON Schema that follow the specification:
-every value a schema accepts, its type accepts. This is flowapi's Rust generator compiled to
+every value a schema accepts, its type accepts. It also writes a JSON-RPC protocol as a typed
+TypeScript module for a client or a server of it ([below](https://github.com/localixai/flowapi/blob/main/npm/README.md#a-json-rpc-protocol)). This is
+flowapi's Rust generator compiled to
 WebAssembly (about 208 KB gzipped), so it runs in Node 20+, Bun, Deno and browsers and has no
 runtime dependency. Its output is the `flowapi` command's, byte for byte. What it promises, how
 that is checked and how fast it is: [the main README](https://github.com/localixai/flowapi#readme).
@@ -91,5 +93,39 @@ one of them is called; the types' `generate` never loads it. `loadSdk(source)` l
 synchronous, with `configSpec(config)`: the `spec` a config names, for the host to read before
 `configCheck`, and `repoFiles` and `repoPlan`. A config or a document that cannot be read gives no text and one diagnostic, as
 `generate` does.
+
+## A JSON-RPC protocol
+
+`flowapi rpc` writes a JSON-RPC protocol in the ACP convention, with its extensions read over it
+in order, as a TypeScript module, the Rust command's files byte for byte:
+
+```sh
+npx -y @localix-ai/flowapi rpc schema.json --extend ext.json -o src/acp              # both sides
+npx -y @localix-ai/flowapi rpc schema.json --extend ext.json --as client -o src/acp  # one side
+```
+
+```ts
+import { rpc } from '@localix-ai/flowapi'
+import { readProtocol } from '@localix-ai/flowapi/node'
+
+// The protocol, its extensions and every file their references reach.
+const { documents, layers } = await readProtocol('schema.json', ['ext.json'])
+const { files, diagnostics } = await rpc(documents, layers, { as: 'client' })
+```
+
+The files are `types.ts`, `protocol.ts` (each side's method tables, the `_meta` keys, the error
+codes, `Known<Name>` and `isKnown<Name>` for each open union, `createPeer` typed by the tables),
+`decoders.ts`, the peer in `runtime/` (no I/O, frames in and out) and `index.ts`. The peer
+decodes what arrives by default, with decoders that accept exactly what each type's JSON Schema
+accepts, and hands it to code in the wire's order; `receiveValue(message)` takes a message
+already parsed (a webview's `postMessage`). With `as`, a side's name (`--as client`), the module
+is for that side alone: decoders only for what it receives, and only its peer. The main README's
+[JSON-RPC section](https://github.com/localixai/flowapi#a-json-rpc-protocol-for-either-side)
+has the rest.
+
+`rpc` is a third module, `flowapi-rpc.wasm`, compiled the first time it is called;
+`loadRpc(source)` loads it as `loadSdk` loads the second (serve
+`@localix-ai/flowapi/flowapi-rpc.wasm` with a bundler that does not copy it). Neither `generate`
+nor the SDK commands load it.
 
 MIT

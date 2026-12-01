@@ -1,6 +1,6 @@
 # Conformance
 
-How flowapi is held to the specifications: the official JSON Schema Test Suite through the TypeScript compiler, random schemas and the OAI's examples.
+How flowapi is held to the specifications: the official JSON Schema Test Suite through the TypeScript compiler, random schemas and the OAI's examples. The decoders of a JSON-RPC protocol are held to the same suite both ways, on [their own page](json-rpc.md#how-they-are-checked).
 
 ## The JSON Schema Test Suite
 

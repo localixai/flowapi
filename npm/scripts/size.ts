@@ -30,9 +30,18 @@ const GENERATOR = { raw: 580_000, gzip: 224_000 }
  * `generate`, the command without a subcommand) never loads it: only the SDK commands do. */
 const SDK = { raw: 1_439_000, gzip: 514_000 }
 
+/** `flowapi-rpc.wasm`, the third module: the first with `rpc`, a JSON-RPC protocol written as a
+ * TypeScript module (its reader, the tables' printer, the peer's runtime held as text, and the
+ * decoders' compiler and printer, with its ECMAScript pattern checker), as built on 2026-12-01
+ * (949,392 bytes raw, 356,914 gzipped), and the same room the second module's budget keeps: 5%
+ * (1,439,000 over its 1,370 KB above), rounded up to the next thousand. A module of its own so
+ * that neither the generator nor the SDK commands load the decoders' printer. */
+const RPC = { raw: 997_000, gzip: 375_000 }
+
 const modules = [
   ['flowapi.wasm', GENERATOR],
   ['flowapi-sdk.wasm', SDK],
+  ['flowapi-rpc.wasm', RPC],
 ] as const
 const kb = (n: number): string => `${(n / 1024).toFixed(1)} KiB`
 let over = false
