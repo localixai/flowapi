@@ -119,7 +119,9 @@ test('D14 every pattern flowapi takes compiles under the `u` flag, and every one
     } catch {
       engine = false
     }
-    return engine !== ok
+    // "later": valid, but refused because Node.js 20, the decoders' oldest engine, does not
+    // compile it; a newer engine may or may not.
+    return ok === 'later' ? false : engine !== ok
   })
   assert.deepEqual(wrong, [])
 })

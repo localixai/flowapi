@@ -12,8 +12,9 @@
 //! that asserts: `unevaluatedProperties` and `unevaluatedItems` by the annotations of the schemas
 //! applied in place (collected only by the functions under one), `$dynamicRef` through the
 //! dynamic scope. Another dialect or meta-schema is an error at generation, as is a `pattern` that
-//! is not an ECMAScript regular expression under the `u` flag (checked here, so a module never
-//! throws where it loads). A module holds only the runtime helpers it calls (`noUnusedLocals`).
+//! is not an ECMAScript regular expression under the `u` flag, or that the oldest engine the
+//! decoders target, Node.js 20 (ECMAScript 2024, Unicode 15), would not compile (checked here,
+//! so a module never throws where it loads). A module holds only the runtime helpers it calls (`noUnusedLocals`).
 //!
 //! Two deliberate choices about values, for speed on the hot path, both exact on what
 //! `JSON.parse` gives: a property is read as `v[key]` and is there when that is not `undefined`;

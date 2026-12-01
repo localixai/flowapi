@@ -40,6 +40,11 @@ struct Parser {
 
 type Step = Result<(), &'static str>;
 
+/// Why a valid modifier group is refused; the corpus test (`tests/schemas.rs`) tells such a refusal
+/// from an invalid pattern by the words "ECMAScript 2025".
+pub(crate) const LATER_MODIFIERS: &str =
+    "a modifier group, which ECMAScript 2025 added and Node.js 20 and 22 do not compile";
+
 /// A character of a class, or a class escape (`\d`, `\p{…}`), which cannot end a range.
 enum ClassAtom {
     Char(u32),
@@ -127,14 +132,17 @@ impl Parser {
                 self.names.push(name);
                 self.captures += 1;
             }
-            Some(_) => self.modifiers()?,
+            Some(_) => return Err(self.modifiers()),
             None => return Err("a group left open"),
         }
         Ok(false)
     }
 
-    /// `(?ims-ims:`: each flag once, and something on either side of `-`.
-    fn modifiers(&mut self) -> Step {
+    /// After `(?` with no other group's mark: `(?ims-ims:` is a modifier group, which ECMAScript
+    /// 2025 added. The decoders target the engines of Node.js 20 and later and of the browsers
+    /// of the same years (ECMAScript 2024), where such a pattern throws as its module loads, so a
+    /// valid one is refused for that, and anything else as an invalid group.
+    fn modifiers(&mut self) -> &'static str {
         let mut seen = String::new();
         let mut minus = false;
         let mut count = [0usize; 2];
@@ -145,11 +153,8 @@ impl Parser {
                     count[usize::from(minus)] += 1;
                 }
                 Some('-') if !minus => minus = true,
-                Some(':') if !minus || count != [0, 0] => {
-                    self.at += 1;
-                    return Ok(());
-                }
-                Some(_) | None => return Err("an invalid group"),
+                Some(':') if !minus || count != [0, 0] => return LATER_MODIFIERS,
+                Some(_) | None => return "an invalid group",
             }
             self.at += 1;
         }

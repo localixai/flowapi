@@ -70,14 +70,16 @@ fn an_invalid_pattern_is_an_error() {
         "properties": { "a": { "pattern": "\\-[" } }, "patternProperties": { "x{2,1}": true } }"#;
     let printed = generate("https://example.com/x.json", text);
     assert!(
-        printed.contains("error[decode.pattern]: `\\-[` is not an ECMAScript"),
+        printed.contains("error[decode.pattern]: `\\-[` is not a regular expression"),
         "{printed}"
     );
     assert!(printed.contains("`x{2,1}` is not"), "{printed}");
 }
 
 /// Each pattern of the corpus with whether flowapi takes it, for tests/decode.mjs to hold
-/// against the engine's `new RegExp(pattern, 'u')`.
+/// against the engine's `new RegExp(pattern, 'u')`: `true`, `false`, or `"later"` for a valid
+/// pattern refused because the decoders' oldest engine (Node.js 20) does not compile it, which a
+/// newer engine may.
 #[test]
 fn patterns_for_the_engine() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests");
@@ -95,7 +97,14 @@ fn patterns_for_the_engine() {
         let schema = format!(
             r#"{{ "$schema": "https://json-schema.org/draft/2020-12/schema", "pattern": "{p}" }}"#
         );
-        let ok = !generate("https://example.com/p.json", &schema).contains("decode.pattern");
+        let printed = generate("https://example.com/p.json", &schema);
+        let ok = if !printed.contains("decode.pattern") {
+            "true"
+        } else if printed.contains("ECMAScript 2025") || printed.contains("Unicode 16") {
+            "\"later\""
+        } else {
+            "false"
+        };
         let comma = if i + 1 < list.len() { "," } else { "" };
         let _ = writeln!(out, "  [\"{p}\", {ok}]{comma}");
     }

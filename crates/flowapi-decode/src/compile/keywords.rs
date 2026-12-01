@@ -239,11 +239,12 @@ impl Compiler<'_, '_> {
         }
     }
 
-    /// An error where a pattern is not a regular expression the `u` flag reads.
+    /// An error where a pattern is not a regular expression the `u` flag reads on every engine the
+    /// decoders target (Node.js 20 and later, ECMAScript 2024).
     fn regex(&mut self, scope: &Resource, at: NodeId, pattern: &str) {
         if let Some(why) = super::regex::check(pattern) {
             let message = format!(
-                "`{pattern}` is not an ECMAScript regular expression with the `u` flag: {why}"
+                "`{pattern}` is not a regular expression the decoders' engines compile with the `u` flag: {why}"
             );
             self.error(scope.doc, at, "decode.pattern", message);
         }

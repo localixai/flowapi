@@ -436,7 +436,10 @@ decoders can be passed instead. A decoder, `decode<Name>`, accepts exactly what 
 Schema 2020-12 accepts, every asserting keyword included (`unevaluatedProperties`,
 `unevaluatedItems` and `$dynamicRef` among them), and refuses the rest with a JSON Pointer and a
 reason; `format` is an annotation, as 2020-12 reads it. A `pattern` is checked when the module is
-written: one that is not an ECMAScript regular expression under the `u` flag is an error. The
+written: one that is not an ECMAScript regular expression under the `u` flag is an error, and so
+is one the decoders' oldest engine, Node.js 20, would not compile (a modifier group such as
+`(?i:…)`, which ECMAScript 2025 added, or a script Unicode 16 or 17 added), so a module never
+throws where it loads. The
 protocol's tolerance rules apply on top. Under `x-deserialize-default-on-error` a property that
 does not fit becomes its `default`, is left out when it is optional, or becomes its type's empty
 value; `x-deserialize-skip-invalid-items` drops the items of an array that do not fit;

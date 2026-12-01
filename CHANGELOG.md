@@ -33,7 +33,9 @@
   reason; `format` is an annotation. The protocol's `x-deserialize-default-on-error`,
   `-skip-invalid-items` and `-default-on-null` apply on top, on a copy, never on the value
   received. A `pattern` that is not an ECMAScript regular expression under the `u` flag is an
-  error when the module is written. `createPeer` applies the decoders to every request's params,
+  error when the module is written, and so is one Node.js 20 would not compile (an ECMAScript
+  2025 modifier group, a script Unicode 16 or 17 added), so a module loads on every engine from
+  Node.js 20 on. `createPeer` applies the decoders to every request's params,
   notification and result unless given others or `decoders: false`: params that do not decode are
   answered with -32602 and the path, a result that does not decode rejects its request. The
   module holds each shape's check once, prints no check a value from `JSON.parse` cannot fail,

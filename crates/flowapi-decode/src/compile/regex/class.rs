@@ -3,7 +3,14 @@
 //! to the names the engine knows.
 
 use super::{ClassAtom, Parser, SYNTAX, Step};
-use crate::compile::unicode::{CATEGORIES, LONE, SCRIPTS, knows};
+use crate::compile::unicode::{CATEGORIES, LATER_SCRIPTS, LONE, SCRIPTS, knows};
+
+/// A name or value none of the tables holds.
+const UNKNOWN: &str = "a Unicode property the engine does not know";
+/// A script Unicode 16 or 17 added; the corpus test (`tests/schemas.rs`) tells such a refusal from
+/// an invalid pattern by the words "Unicode 16".
+const LATER_SCRIPT: &str =
+    "a script Unicode 16 or 17 added, which Node.js 20 does not know (the decoders' oldest engine)";
 
 impl Parser {
     /// After `[`: the class to its `]`, each range's ends single characters in order.
@@ -142,16 +149,19 @@ impl Parser {
             self.at += 1;
         }
         self.at += 1;
-        let known = match body.split_once('=') {
-            None => knows(LONE, &body),
-            Some(("General_Category" | "gc", value)) => knows(CATEGORIES, value),
-            Some(("Script" | "sc" | "Script_Extensions" | "scx", value)) => knows(SCRIPTS, value),
-            Some(_) => false,
-        };
-        if known {
-            Ok(())
-        } else {
-            Err("a Unicode property the engine does not know")
+        match body.split_once('=') {
+            None if knows(LONE, &body) => Ok(()),
+            Some(("General_Category" | "gc", value)) if knows(CATEGORIES, value) => Ok(()),
+            Some(("Script" | "sc" | "Script_Extensions" | "scx", value)) => {
+                if knows(SCRIPTS, value) {
+                    Ok(())
+                } else if knows(LATER_SCRIPTS, value) {
+                    Err(LATER_SCRIPT)
+                } else {
+                    Err(UNKNOWN)
+                }
+            }
+            None | Some(_) => Err(UNKNOWN),
         }
     }
 }
