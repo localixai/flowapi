@@ -1,13 +1,33 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo.svg">
+    <img src="assets/logo-light.svg" width="72" height="72" alt="flowapi">
+  </picture>
+</p>
+
 <h1 align="center">flowapi</h1>
 
-<p align="center"><b>Types from API descriptions that follow the specification.</b><br>
-Swagger 2.0, OpenAPI 3.0, 3.1 and 3.2 and JSON Schema in, TypeScript or Rust out; a JSON-RPC
-protocol in, a typed TypeScript client or server out. Every value a schema accepts, its type
-accepts: checked on the official JSON Schema Test Suite.</p>
+<p align="center">
+  <strong>Types from API descriptions that follow the specification</strong>
+</p>
+
+<p align="center">
+  Swagger 2.0, OpenAPI 3.0, 3.1 and 3.2 and JSON Schema in, TypeScript or Rust out; a JSON-RPC
+  protocol in, a typed TypeScript client or server out. Every value a schema accepts, its type
+  accepts: checked on the official JSON Schema Test Suite.
+</p>
+
+<p align="center">
+  <a href="https://github.com/localixai/flowapi/actions/workflows/ci.yml"><img src="https://github.com/localixai/flowapi/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="https://www.npmjs.com/package/@localix-ai/flowapi"><img src="https://img.shields.io/npm/v/@localix-ai/flowapi?color=black&label=npm" alt="npm version"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-black" alt="MIT License"></a>
+  <a href="https://buymeacoffee.com/localix"><img src="https://img.shields.io/badge/Buy%20us%20a%20coffee-black?logo=buymeacoffee&logoColor=white" alt="Buy us a coffee"></a>
+</p>
 
 <p align="center"><a href="#how-it-holds-to-the-specification">Conformance</a> ·
 <a href="#speed">Speed</a> · <a href="#use">Use</a> ·
-<a href="#a-json-rpc-protocol-for-either-side">JSON-RPC</a> · <a href="#how-it-works">How it works</a></p>
+<a href="#a-json-rpc-protocol-for-either-side">JSON-RPC</a> · <a href="#how-it-works">How it works</a> ·
+<a href="https://flowapi.localix.ai">flowapi.localix.ai</a></p>
 
 <p align="center">
   <img src="assets/output-dark.png" alt="An OpenAPI description beside the TypeScript flowapi prints for it: Pet with its described id, the kind as a union of literals, tags as a non-empty tuple, owner as a string or null, x- extensions as a template literal index signature; GetPet's path parameter and 200 response; and Paths" width="860">
@@ -597,8 +617,14 @@ methods by side, whose types go through the same core; `crates/flowapi-rpc-ts` p
 and its peer, and `crates/flowapi-decode` compiles the decoders from the schemas' own text. None
 of them does I/O. The rules are in [AGENTS.md](AGENTS.md).
 
-MIT. Made by [Localix Lab](https://localix.ai).
-
 ## Support
 
 flowapi is free and made by a small lab without investors. If it saves you time, you can [buy us a coffee](https://buymeacoffee.com/localix).
+
+## Contributing
+
+Start with [AGENTS.md](AGENTS.md): the rules (G1 to G13) and the checks, each with its id. [CONTRIBUTING.md](CONTRIBUTING.md) says how to send a change.
+
+## License
+
+MIT, [LICENSE](LICENSE). Made by [Localix Lab](https://localix.ai).
