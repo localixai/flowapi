@@ -2,7 +2,7 @@
 
 The landing page and the docs of flowapi, served at <https://flowapi.localix.ai>, as a folder of
 the generator's repository. It was made from the
-[llx-sitekit](https://github.com/rsaryev/llx-sitekit) template (its commit `d21ee3d`, which
+llx-sitekit template (its commit `d21ee3d`, which
 `sitekit.synced` in `package.json` names) and keeps the template's layout, so
 [AGENTS.md](AGENTS.md) here holds for every change in this folder.
 
