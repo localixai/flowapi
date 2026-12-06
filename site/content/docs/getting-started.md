@@ -34,7 +34,7 @@ cargo install --locked --git https://github.com/localixai/flowapi --tag v0.4.0 f
 flowapi openapi.json -o types.ts
 ```
 
-It prints the same bytes as the npm package. Both read YAML: `.yaml`, `.yml`, or any file that does not open with `{` or `[`. YAML is read as JSON's data model under YAML 1.2's core schema, so `200:` is the key `"200"`. Anything JSON cannot hold (`.inf`, a mapping as a key, a repeated key, `<<` merge keys) is an error that names the YAML line and column.
+It prints the same bytes as the npm package. Both read YAML: `.yaml`, `.yml`, or any file that does not open with `{` or `[`. YAML is read as JSON's data model under YAML 1.2's core schema, so `200:` is the key `"200"`. A key that is not a string becomes its JSON text, and anchors are expanded. Anything JSON cannot hold is an error (code `yaml.syntax`) that names the YAML line and column: `.inf` and `.nan`, a mapping as a key, a repeated key, `<<` merge keys, a second document, or aliases that would copy more than a million nodes. The command and the npm package share one YAML reader, `crates/flowapi-yaml`.
 
 `--target rust` prints serde types instead of TypeScript, and `--sdk` adds the request and response functions described in [the SDK](sdk.md).
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The `flowapi` skill's references, copied from flowapi's own docs. The docs stay where they are
-// (the README, the npm package's README, the commands' help) and are the source of truth; an
+// (the site's doc pages, the npm package's README, the commands' help) and are the source of truth; an
 // installed plugin is a copy of this folder alone and cannot read a file outside it (Agent Plugins
 // core 1.1.0 §4.1), so the skill carries copies. Each starts with one line naming its source.
 // Relative links are made absolute on GitHub so they still work in the copy.
@@ -20,11 +20,14 @@ const BLOB = 'https://github.com/localixai/flowapi/blob/main/'
 
 /** Each reference: its file name and the parts it is made of, in order. */
 export const REFERENCES = [
-  { name: 'use.md', parts: [{ kind: 'section', path: 'README.md', heading: '## Use' }] },
   {
-    name: 'conformance.md',
-    parts: [{ kind: 'section', path: 'README.md', heading: '## How it holds to the specification' }],
+    name: 'use.md',
+    parts: ['getting-started', 'sdk', 'client', 'json-rpc'].map((page) => ({
+      kind: 'file',
+      path: `site/content/docs/${page}.md`,
+    })),
   },
+  { name: 'conformance.md', parts: [{ kind: 'file', path: 'site/content/docs/conformance.md' }] },
   { name: 'npm.md', parts: [{ kind: 'file', path: 'npm/README.md' }] },
   {
     name: 'cli.md',

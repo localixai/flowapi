@@ -36,9 +36,9 @@ The suite has a few hundred schemas, so three more checks look further.
 
 - Random schemas: 600 schemas from a fixed seed, 12 values each. flowschema, our own validator, which passes the whole suite, decides which values are valid, and every valid one must type-check against flowapi's type: 4,319 of 4,319 do ([conformance/results/props.md](https://github.com/localixai/flowapi/blob/main/conformance/results/props.md)).
 - The OAI's examples: every valid example description the OpenAPI Initiative keeps beside its schemas must generate and type-check: 78 of 78 do ([conformance/results/oai.md](https://github.com/localixai/flowapi/blob/main/conformance/results/oai.md)).
-- A requirements ledger: every MUST, SHOULD and MAY of OpenAPI 3.0.4, 3.1.2, 3.2.1 and JSON Schema 2020-12 that a types generator has to answer to is listed, and each one is either held by a test or named as something a type cannot state ([conformance/REPORT.md](https://github.com/localixai/flowapi/blob/main/conformance/REPORT.md)).
+- A requirements ledger: every MUST, SHOULD and MAY that flowapi answers to is listed, from Swagger 2.0, OpenAPI 3.0.4, 3.1.2 and 3.2.1, JSON Schema 2020-12, and the RFCs the SDK's client follows (OAuth 2.0 and its bearer tokens, Basic, `multipart/form-data`, HTTP semantics). Each one is either held by a test or named as something a type cannot state ([conformance/REPORT.md](https://github.com/localixai/flowapi/blob/main/conformance/REPORT.md)); those no test holds yet are in [conformance/MISSING.md](https://github.com/localixai/flowapi/blob/main/conformance/MISSING.md).
 
-The JSON reader is flowapi's own and passes [JSONTestSuite](https://github.com/nst/JSONTestSuite). The YAML reader passes the YAML test suite.
+The JSON reader is flowapi's own and passes [JSONTestSuite](https://github.com/nst/JSONTestSuite). The YAML reader passes the YAML test suite (`crates/flowapi-yaml/tests/yaml_suite.rs`).
 
 ## No keyword dropped in silence
 

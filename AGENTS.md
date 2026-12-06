@@ -194,9 +194,10 @@ work here.
   its guide): the `flowapi` skill (how to use flowapi), the `sdk` skill (`/flowapi:sdk`, an SDK
   repository from a description, checked by its judge), the guard hook that keeps generated
   files out of hand edits, and Node tests. Its version is the workspace's, held by its tests.
-  The `flowapi` skill's `references/` are copies of the README, `npm/README.md` and the commands'
-  help, written by `plugins/flowapi/scripts/docs.mjs`: an installed plugin cannot read outside
-  its folder, so after changing one of those, run the script (its test fails until you do).
+  The `flowapi` skill's `references/` are copies of the site's doc pages (`site/content/docs/`),
+  `npm/README.md` and the commands' help, written by `plugins/flowapi/scripts/docs.mjs`: an
+  installed plugin cannot read outside its folder, so after changing one of those, run the
+  script (its test fails until you do).
 - `.claude-plugin/marketplace.json`: this repository as a Claude Code marketplace, its one entry
   `plugins/flowapi` (`claude plugin marketplace add localixai/flowapi`).
 

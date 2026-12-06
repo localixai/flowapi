@@ -30,7 +30,9 @@ flowapi rpc schema.json --extend ext.json --as client -o src/acp  # the client a
 
 An open union is one whose last branch takes the variants a later version adds, by excluding the other branches' tags with `not`, as ACP's `SessionUpdate` does. For each one, `protocol.ts` has `Known<Name>`, the variants the protocol names, and the guard `isKnown<Name>`. After the guard, a `switch` on the tag narrows.
 
-`--as <side>` writes the module for one side: decoders only for what that side receives, and its own peer alone.
+`--as <side>` writes the module for one side: decoders only for what that side receives (the params of what it handles, the results of what it sends, every error code's `data`, the `_meta` values on those), and its own peer alone. Its `protocol.ts` also gives `ReceivedCarriers`, the carriers of the `_meta` keys that side receives.
+
+Diagnostics print as they do for a description, and an error writes nothing.
 
 ## The peer
 
@@ -54,21 +56,21 @@ socket.onclose = () => client.end()
 const answer = await client.request('session/prompt', { sessionId, prompt: [{ type: 'text', text: 'hi' }] })
 ```
 
-The peer reads no socket and starts no process. Frames go in through `receive` (JSON text, a message or a batch) or `receiveValue` (a message already parsed, such as a webview's `postMessage`) and come out through `subscribe` or `drain`. `createPartialPeer` takes any of the handlers and answers the other requests "method not found".
+The peer reads no socket and starts no process. Frames go in through `receive` (JSON text, a message or a batch) or `receiveValue` (a message already parsed, such as a webview's `postMessage`) and come out through `subscribe` or `drain`. `createPartialPeer` takes any of the handlers and answers the other requests "method not found". The peer uses the platform's timers unless given others (`timers`).
 
 ### Order
 
-What arrives reaches your code in the order it came over the wire. When a response settles a request, the next message waits for a turn of the event loop, so the code awaiting that request runs first, however many `await`s deep. A `session/update` cannot reach its handler before the `session/new` answer that came ahead of it. Code that waits on I/O or a timer in between is not waited for, and handlers that await run side by side.
+What arrives reaches your code in the order it came over the wire. When a response settles a request, the next message waits for a turn of the event loop (`turn`; the platform's `setImmediate`, `MessageChannel` or `setTimeout` when not given), so the code awaiting that request runs first, however many `await`s deep. A `session/update` cannot reach its handler before the `session/new` answer that came ahead of it. Code that waits on I/O or a timer in between is not waited for, and handlers that await run side by side.
 
 ### Cancellation and stopping
 
-A request takes a `signal`, a `timeoutMs` and an `onProgress`. Cancellation is the protocol's own, read from the document. In ACP, aborting the signal sends `$/cancel_request`, a `$/cancel_request` from the other side aborts the handler's `signal`, and a handler that gives up is answered with -32800. A protocol that names no cancellation code takes one from the host.
+A request takes a `signal`, a `timeoutMs` and an `onProgress`. Cancellation is the protocol's own, read from the document. In ACP, aborting the signal sends `$/cancel_request`, a `$/cancel_request` from the other side aborts the handler's `signal`, and a handler that gives up is answered with -32800. A protocol that names no cancellation code takes one from the host (`cancelled`); where the protocol names one, `createPeer` refuses another at compile time. A protocol without progress notifications (ACP has none) takes the host's convention (`progress`).
 
 Call `end()` when the transport closes: what already arrived is still delivered in order, then the requests in flight are rejected and the handlers still working aborted. `close()` stops the peer at once. Either way, it sends nothing more.
 
 ## The decoders
 
-`createPeer` decodes everything that arrives before a handler or a caller sees it: a request's params, a notification's params, and the result of each request the peer sent. Params that do not fit are answered with -32602 and the JSON Pointer where they failed. A result that does not fit rejects its request. Pass `decoders: false` to hand code the values as they arrived.
+`createPeer` decodes everything that arrives before a handler or a caller sees it: a request's params, a notification's params, and the result of each request the peer sent. Params that do not fit are answered with -32602 and the JSON Pointer where they failed. A result that does not fit rejects its request with a `PeerError`, and a notification that does not fit goes to `onIssue`. Pass `decoders: false` to hand code the values as they arrived, or other decoders in their place.
 
 A decoder accepts exactly what its JSON Schema 2020-12 accepts, every asserting keyword included (`unevaluatedProperties`, `unevaluatedItems` and `$dynamicRef` among them). It refuses everything else with a JSON Pointer and a reason. `format` is an annotation, as 2020-12 reads it. A `pattern` is checked when the module is written. One that is not an ECMAScript regular expression under the `u` flag is an error, and so is one that Node.js 20, the oldest engine the decoders target, would not compile: a modifier group such as `(?i:…)`, which ECMAScript 2025 added, or a script that Unicode 16 or 17 added. That way a module never throws where it loads.
 

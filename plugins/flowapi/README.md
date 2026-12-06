@@ -27,7 +27,7 @@ Node 20 or newer must be on `PATH`.
 
 - The `flowapi` skill: what flowapi does, which output fits which need (types, `--sdk`
   functions, a whole SDK repository, a JSON-RPC protocol's module from `flowapi rpc`), the commands, diagnostics, and flowapi's own docs as its
-  references: the CLI's help, the README's usage, the npm package's API, and how the types follow
+  references: the CLI's help, the doc pages' usage, the npm package's API, and how the types follow
   the specification.
 - The `sdk` skill, `/flowapi:sdk <description> [folder]`: summary, draft config, edits, check,
   generate, install and judge, around again until the judge passes.

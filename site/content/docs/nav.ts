@@ -11,8 +11,8 @@ const docs: DocsConfig = {
   groups: [
     {
       title: 'Start',
-      blurb: 'From the install to a file of types, the request and response functions, and a JSON-RPC protocol’s module.',
-      pages: ['getting-started', 'sdk', 'json-rpc'],
+      blurb: 'From the install to a file of types, the request and response functions, a whole SDK, and a JSON-RPC protocol’s module.',
+      pages: ['getting-started', 'sdk', 'client', 'json-rpc'],
     },
     {
       title: 'Proof',

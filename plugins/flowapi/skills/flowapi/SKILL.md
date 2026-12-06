@@ -50,7 +50,7 @@ that accept exactly what each schema accepts.
   person asks for it.
 - For an open union (one with a catch-all branch for later variants) narrow with
   `isKnown<Name>(value)` before a `switch` on its tag.
-- The README's "A JSON-RPC protocol, for either side" in [references/use.md](references/use.md)
+- The "JSON-RPC protocols" page in [references/use.md](references/use.md)
   has the order of delivery, cancellation, `end` and `close`, and what the decoders apply.
 
 ## Diagnostics
