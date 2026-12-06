@@ -165,7 +165,7 @@ The layers and the rules (G1 to G13) are in [AGENTS.md](AGENTS.md).
 
 Each schema of the official JSON Schema Test Suite (draft 2020-12) becomes a type, and each test
 value is handed to the TypeScript compiler as a literal of it. A valid value refused means the
-type is wrong.[^suite]
+type is wrong.
 
 | Generator | Valid accepted | Invalid rejected | Failed to generate | Invalid TypeScript |
 | --- | ---: | ---: | ---: | ---: |
@@ -173,7 +173,11 @@ type is wrong.[^suite]
 | openapi-typescript 7.13.0 | 90.6% | 51.4% | 7 | 49 |
 | @hey-api/openapi-ts 0.99.0 | 94.6% | 42.2% | 7 | 0 |
 
-Time to generate, each tool a fresh process, the median of five rounds on an Intel N150:[^speed]
+<sub>Source: [`conformance/results/suite.md`](conformance/results/suite.md) and
+[`compare.md`](conformance/results/compare.md), made by the suite oracle in
+[`conformance/`](conformance/README.md).</sub>
+
+Time to generate, each tool a fresh process, the median of five rounds on an Intel N150:
 
 | Description | Size | flowapi | openapi-typescript 7.13 | @hey-api/openapi-ts 0.99 |
 | --- | ---: | ---: | ---: | ---: |
@@ -182,15 +186,14 @@ Time to generate, each tool a fresh process, the median of five rounds on an Int
 | GitHub | 14.3 MB | **185 ms** | 3.73 s | 4.49 s |
 | Cloudflare | 29.8 MB | **435 ms** | 7.96 s | 12.15 s |
 
-The JSON-RPC decoders decode all 1314 of the suite's cases as it marks them, valid and
-invalid,[^decode] and on ACP's `session/update` a decoder is 178 times faster than the zod
-validator of ACP's own SDK.[^bench-decode] How each check works, and the random schemas and OAI
-examples past the suite: [Conformance](https://flowapi.localix.ai/docs/conformance).
+<sub>Source: [`bench/results/speed.md`](bench/results/speed.md), made by `bench/run.sh`; the
+budgets it is held to are in [`bench/budgets.json`](bench/budgets.json).</sub>
 
-[^suite]: From [`conformance/results/suite.md`](conformance/results/suite.md) and [`compare.md`](conformance/results/compare.md), made by the suite oracle in [`conformance/`](conformance/README.md).
-[^speed]: From [`bench/results/speed.md`](bench/results/speed.md), made by `bench/run.sh`; the budgets it is held to are in [`bench/budgets.json`](bench/budgets.json).
-[^decode]: From [`conformance/results/suite-decode.md`](conformance/results/suite-decode.md).
-[^bench-decode]: 86 ns against 15,344 ns a message, from [`bench/results/decode.md`](bench/results/decode.md), made by `node bench/decode/run.mjs`.
+The JSON-RPC decoders decode all 1314 of the suite's cases as it marks them, valid and invalid
+([`suite-decode.md`](conformance/results/suite-decode.md)), and on ACP's `session/update` a
+decoder takes 86 ns against 15,344 ns for the zod validator of ACP's own SDK, 178 times faster
+([`decode.md`](bench/results/decode.md)). How each check works, and the random schemas and OAI
+examples past the suite: [Conformance](https://flowapi.localix.ai/docs/conformance).
 
 ## Use
 
