@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Fixed
+
+- The generated peer made a `MessageChannel` for each peer where the platform has no
+  `setImmediate` (browsers, webviews, workers). A port with a listener lives as long as the page,
+  so every peer ever made stayed in memory after `close`. The channel is now one for the module,
+  made at the first turn and shared by every peer.
+
 ## 0.4.0 — 2026-12-01
 
 - `flowapi rpc <protocol.json> [--extend <extension.json>]… -o <dir> [--as <side>]`: a JSON-RPC

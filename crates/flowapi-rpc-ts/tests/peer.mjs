@@ -429,5 +429,31 @@ export function tests(m, runtime) {
       await settle()
       assert.deepEqual(moods.map((x) => [x.kind, m.isKnownMood(x)]), [['busy', true], ['sleepy', false]])
     }],
+    ['P37 with no `setImmediate`, every peer turns on one message channel, never one each: a port with a listener lives as long as the page', async () => {
+      const { setImmediate: immediate } = globalThis
+      const Channel = globalThis.MessageChannel
+      let made = 0
+      globalThis.MessageChannel = class extends Channel {
+        constructor() {
+          super()
+          made += 1
+        }
+      }
+      delete globalThis.setImmediate
+      try {
+        for (let i = 0; i < 5; i++) {
+          const { p, order, call } = awaiting(m)
+          p.receive(JSON.stringify({ jsonrpc: '2.0', id: call.id, result: { sum: 3 } }))
+          p.receive(JSON.stringify({ jsonrpc: '2.0', method: 'log/line', params: { text: `turn ${i}` } }))
+          await call.done
+          for (let w = 0; w < 5 && order.length < 2; w++) await new Promise((r) => setTimeout(r, 0))
+          assert.deepEqual(order, ['answered', `log turn ${i}`], 'the turn ran')
+        }
+        assert.equal(made, 1, 'one channel for every peer')
+      } finally {
+        globalThis.setImmediate = immediate
+        globalThis.MessageChannel = Channel
+      }
+    }],
   ]
 }
