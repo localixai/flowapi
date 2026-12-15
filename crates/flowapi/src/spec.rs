@@ -1,5 +1,6 @@
 //! What a description names: for an OpenAPI description, its components' schemas (Swagger
-//! 2.0's `definitions`) and its operations; for a JSON Schema document, its root.
+//! 2.0's `definitions`) and its operations; for a JSON Schema document, its root, or each member
+//! of its `$defs` when the root holds nothing else (a bundle, as MCP's `schema.json` is).
 
 mod operations;
 
@@ -8,9 +9,11 @@ pub use operations::{
 };
 
 use crate::diag::Diagnostics;
-use crate::id::DocId;
+use crate::id::{DocId, NodeId};
+use crate::json::Tree;
 use crate::schema::{Index, Resource};
 use crate::source::{Dialect, DocKind, Documents, Version};
+use std::borrow::Cow;
 use std::sync::Arc;
 
 /// The named schemas of the first document, each with what it is read by; and every schema root
@@ -19,7 +22,6 @@ use std::sync::Arc;
 pub fn roots(docs: &Documents<'_>) -> (Vec<(String, Resource)>, Vec<Resource>, Diagnostics) {
     let mut named = Vec::new();
     let mut all = Vec::new();
-    let diags = Diagnostics::default();
     for (doc, d) in docs.iter() {
         let tree = &d.tree;
         let root = tree.root();
@@ -32,7 +34,19 @@ pub fn roots(docs: &Documents<'_>) -> (Vec<(String, Resource)>, Vec<Resource>, D
                     dialect,
                 };
                 if doc == DocId::FIRST {
-                    named.push((String::from("Root"), r.clone()));
+                    match bundle(tree, root) {
+                        // Each definition is read in the root's scope: its `$id`, when it has one.
+                        Some(defs) => {
+                            let id = tree.get(root, "$id").and_then(|n| tree.as_str(n));
+                            let base = id.map_or_else(
+                                || Arc::clone(&r.base),
+                                |id| Arc::from(crate::uri::resolve(&d.uri, &id)),
+                            );
+                            let scope = Resource { base, ..r };
+                            named.extend(members(tree, defs, &scope));
+                        }
+                        None => named.push((String::from("Root"), r.clone())),
+                    }
                 }
                 all.push(r);
             }
@@ -47,25 +61,59 @@ pub fn roots(docs: &Documents<'_>) -> (Vec<(String, Resource)>, Vec<Resource>, D
                     tree.get(root, "components")
                         .and_then(|c| tree.get(c, "schemas"))
                 };
-                for m in schemas.map_or(&[][..], |s| tree.members(s)) {
-                    let r = Resource {
-                        doc,
-                        node: m.value,
-                        base: Arc::clone(&base),
-                        dialect,
-                    };
-                    if doc == DocId::FIRST {
-                        let name = tree
-                            .string(m.key)
-                            .map_or_else(|| tree.raw(m.key).to_owned(), |k| k.into_owned());
-                        named.push((name, r.clone()));
-                    }
-                    all.push(r);
+                let parent = Resource {
+                    doc,
+                    node: root,
+                    base,
+                    dialect,
+                };
+                let found = schemas.map_or_else(Vec::new, |s| members(tree, s, &parent));
+                if doc == DocId::FIRST {
+                    named.extend(found.iter().cloned());
                 }
+                all.extend(found.into_iter().map(|(_, r)| r));
             }
         }
     }
-    (named, all, diags)
+    (named, all, Diagnostics::default())
+}
+
+/// Each member of the object `node` as a schema named by its key, read as `parent` is.
+fn members(tree: &Tree<'_>, node: NodeId, parent: &Resource) -> Vec<(String, Resource)> {
+    let name = |key| {
+        tree.string(key)
+            .map_or_else(|| tree.raw(key).to_owned(), Cow::into_owned)
+    };
+    let schema = |value| Resource {
+        node: value,
+        ..parent.clone()
+    };
+    (tree.members(node).iter())
+        .map(|m| (name(m.key), schema(m.value)))
+        .collect()
+}
+
+/// The definitions of a JSON Schema root that holds nothing else (its identity, dialect and words
+/// for a reader aside), as MCP's `schema.json` is: the root accepts any value, so the description
+/// names its definitions instead. `$defs` is read before draft-07's `definitions`.
+fn bundle(tree: &Tree<'_>, root: NodeId) -> Option<NodeId> {
+    let defs = (tree.get(root, "$defs")).or_else(|| tree.get(root, "definitions"))?;
+    let only = tree.members(root).iter().all(|m| {
+        tree.string(m.key).is_some_and(|k| {
+            matches!(
+                &*k,
+                "$schema"
+                    | "$id"
+                    | "$vocabulary"
+                    | "$comment"
+                    | "$defs"
+                    | "definitions"
+                    | "title"
+                    | "description"
+            )
+        })
+    });
+    (only && !tree.members(defs).is_empty()).then_some(defs)
 }
 
 /// What a description names.

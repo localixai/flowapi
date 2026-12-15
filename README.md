@@ -74,7 +74,7 @@ ones than the two generators measured beside it, and never print broken output
 The crates are not on crates.io. Install the command from a release tag:
 
 ```sh
-cargo install --locked --git https://github.com/localixai/flowapi --tag v0.4.0 flowapi-cli
+cargo install --locked --git https://github.com/localixai/flowapi --tag v0.5.0 flowapi-cli
 flowapi openapi.json -o types.ts
 ```
 
@@ -82,8 +82,8 @@ It prints the same bytes as the npm package. A Rust program takes the crates at 
 
 ```toml
 [dependencies]
-flowapi = { git = "https://github.com/localixai/flowapi", tag = "v0.4.0" }
-flowapi-ts = { git = "https://github.com/localixai/flowapi", tag = "v0.4.0" }
+flowapi = { git = "https://github.com/localixai/flowapi", tag = "v0.5.0" }
+flowapi-ts = { git = "https://github.com/localixai/flowapi", tag = "v0.5.0" }
 ```
 
 </details>
@@ -169,7 +169,7 @@ type is wrong.
 
 | Generator | Valid accepted | Invalid rejected | Failed to generate | Invalid TypeScript |
 | --- | ---: | ---: | ---: | ---: |
-| flowapi 0.1.0 | **100.0%** | **69.0%** | 0 | 0 |
+| flowapi 0.5.0 | **100.0%** | **69.0%** | 0 | 0 |
 | openapi-typescript 7.13.0 | 90.6% | 51.4% | 7 | 49 |
 | @hey-api/openapi-ts 0.99.0 | 94.6% | 42.2% | 7 | 0 |
 
@@ -177,28 +177,31 @@ type is wrong.
 [`compare.md`](conformance/results/compare.md), made by the suite oracle in
 [`conformance/`](conformance/README.md).</sub>
 
-Time to generate, each tool a fresh process, the median of five rounds on an Intel N150:
+Time to generate, each tool a fresh process, the median of five rounds on an Apple M5:
 
 | Description | Size | flowapi | openapi-typescript 7.13 | @hey-api/openapi-ts 0.99 |
 | --- | ---: | ---: | ---: | ---: |
-| Slack | 999 KB | **14 ms** | 892 ms | 992 ms |
-| Stripe | 8.3 MB | **114 ms** | 2.44 s | 10.57 s |
-| GitHub | 14.3 MB | **185 ms** | 3.73 s | 4.49 s |
-| Cloudflare | 29.8 MB | **435 ms** | 7.96 s | 12.15 s |
+| Slack | 999 KB | **11 ms** | 253 ms | 278 ms |
+| Stripe | 8.3 MB | **44 ms** | 754 ms | 2.99 s |
+| GitHub | 14.3 MB | **80 ms** | 1.19 s | 1.32 s |
+| Cloudflare | 29.8 MB | **219 ms** | 2.49 s | 3.67 s |
 
 <sub>Source: [`bench/results/speed.md`](bench/results/speed.md), made by `bench/run.sh`; the
-budgets it is held to are in [`bench/budgets.json`](bench/budgets.json).</sub>
+budgets it is held to are in [`bench/budgets.json`](bench/budgets.json); earlier runs, as they were
+written, in [`bench/results/history/`](bench/results/history/).</sub>
 
 The JSON-RPC decoders decode all 1314 of the suite's cases as it marks them, valid and invalid
 ([`suite-decode.md`](conformance/results/suite-decode.md)), and on ACP's `session/update` a
-decoder takes 86 ns against 15,344 ns for the zod validator of ACP's own SDK, 178 times faster
+decoder takes 86 ns against 15,158 ns for the zod validator of ACP's own SDK, 176 times faster
 ([`decode.md`](bench/results/decode.md)). How each check works, and the random schemas and OAI
 examples past the suite: [Conformance](https://flowapi.localix.ai/docs/conformance).
 
 ## Use
 
 The npm package (`npx @localix-ai/flowapi`) and the Rust command (`flowapi`) take the same
-arguments:
+arguments, but for `--target rust`: the package writes TypeScript, and Rust types come from the
+Rust command (`cargo install --locked --git https://github.com/localixai/flowapi --tag v0.5.0
+flowapi-cli`).
 
 | Command | What it does |
 | --- | --- |

@@ -134,3 +134,27 @@ and, with `--build`, builds Slack's under `/usr/bin/time -v`.
     cd conformance/sdk-rust && cargo run --release -j 1 --bin corpus -- --build
 
 They write `results/sdk-rust.md` (exit 1 on any difference) and `results/sdk-rust-corpus.md`.
+
+## O9: MCP, the Model Context Protocol
+
+[`suites/mcp/`](suites/mcp/SOURCE.md) holds each MCP revision as MCP publishes it: `schema.json`,
+which flowapi reads, `schema.ts`, the source that JSON Schema is generated from, and the examples
+a revision ships (one directory per type). [`mcp/run.mjs`](mcp/run.mjs) generates both targets
+from every `schema.json`:
+
+- **TypeScript, against `schema.ts`.** For every type both files export, tsc checks that a value
+  of the official type is a value of ours (sound) and the reverse (precise). TypeScript's `object`
+  is read as `{ [key: string]: unknown }`, a JSON object, as `{"type": "object"}` says: `object`
+  admits arrays too, which the JSON Schema does not.
+- **Rust, built and run.** One crate with a module per revision, built with no warning (MCP's large
+  unions under `clippy::large_enum_variant`, not boxed by a guess at their size), and every example
+  read into its type and written back equal by JSON's equality.
+
+Where MCP's own two files disagree, flowapi follows `schema.json`; the types that are then not
+sound against `schema.ts` are listed in [`mcp/known.json`](mcp/known.json) with why (2026-07-28:
+`JSONValue` lost `null` on its way to `schema.json`). The run fails when that set changes either
+way, when a type is missing, or when an example is not read back.
+
+    cargo build --release && node conformance/mcp/run.mjs
+
+It writes `results/mcp.md`.

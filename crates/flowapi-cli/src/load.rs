@@ -17,12 +17,14 @@ pub(crate) fn all(input: &str) -> Result<Vec<Source>, String> {
             continue;
         }
         let source = Source::read(&path)?;
-        if let Ok(tree) = json::parse(source.json()) {
+        if may_reach(source.json())
+            && let Ok(tree) = json::parse(source.json())
+        {
             for reference in external_refs(&tree) {
-                let (resource, _) = flowapi::uri::split_fragment(&reference);
-                if resource.is_empty() || resource.contains("://") || resource.starts_with("urn:") {
+                if !follows(&reference) {
                     continue;
                 }
+                let (resource, _) = flowapi::uri::split_fragment(&reference);
                 // A reference is a URI: `a%20b.yaml` is the file `a b.yaml`.
                 let resource = flowapi::uri::decoded(resource);
                 let next = normal(
@@ -39,6 +41,43 @@ pub(crate) fn all(input: &str) -> Result<Vec<Source>, String> {
         out.push(source);
     }
     Ok(out)
+}
+
+/// Whether a JSON text may name another file: a `"$ref"` or `"$schema"` key whose value is a
+/// reference `all` would follow (not `#…`, not an absolute URI). Without a `\u` escape in the text
+/// a key can only be written as itself, and in valid JSON the bytes `"$ref"` are that string and
+/// nothing else, so the bytes answer; a text with an escape, or a value with one, is parsed
+/// (`external_refs`). A bundled description is then parsed once, by the core, not twice.
+fn may_reach(text: &str) -> bool {
+    if text.contains("\\u") {
+        return true;
+    }
+    // One pass over the text for both keys: each `$` after a `"` (a byte search, many times
+    // faster than one for the two bytes), then what follows it.
+    text.match_indices('$').any(|(at, _)| {
+        let quoted = at.checked_sub(1).and_then(|i| text.as_bytes().get(i)) == Some(&b'"');
+        let rest = text.get(at + 1..).filter(|_| quoted).unwrap_or_default();
+        let Some(after) = rest
+            .strip_prefix("ref\"")
+            .or_else(|| rest.strip_prefix("schema\""))
+        else {
+            return false;
+        };
+        let Some(value) = after.trim_start().strip_prefix(':').map(str::trim_start) else {
+            return false;
+        };
+        let Some(value) = value.strip_prefix('"') else {
+            return true;
+        };
+        let value = value.split('"').next().unwrap_or_default();
+        value.contains('\\') || follows(value)
+    })
+}
+
+/// Whether `all` reads the file a reference names: a relative one, not a fragment alone.
+fn follows(reference: &str) -> bool {
+    let (resource, _) = flowapi::uri::split_fragment(reference);
+    !(resource.is_empty() || resource.contains("://") || resource.starts_with("urn:"))
 }
 
 /// Every `$ref` of a tree that names another document.

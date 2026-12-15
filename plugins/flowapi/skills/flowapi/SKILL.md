@@ -21,6 +21,7 @@ that accept exactly what each schema accepts.
 | --- | --- |
 | Types only | `flowapi openapi.json -o types.ts` (`--target rust -o src/api.rs` for serde types) |
 | Types and a function per operation that writes its request and one that reads its response, with no HTTP library | `--sdk` on the same command; Rust: `--target rust --sdk` |
+| Types of a JSON Schema that holds only definitions, such as MCP's `schema.json` | The same command: a type per definition, by its key (`--target rust -o src/mcp.rs`) |
 | A whole SDK repository: client classes per resource, retries, pagination, a mock server, tests, package, CI | The `sdk` skill (`/flowapi:sdk <description> [folder]` in Claude Code): `flowapi-sdk.yml`, then `flowapi generate` |
 | Types from code (a build step, a browser, a bundler) | The npm API: `generate(text, { output })`, `generateFile(path)` from `@localix-ai/flowapi/node` |
 | Types, a client or a server of a JSON-RPC protocol (ACP, or one written in its convention) | `flowapi rpc schema.json [--extend ext.json]... -o src/acp`; `--as client` (or the side's name) for one side alone, with decoders only for what it receives. From code: `rpc(documents, layers, { as })` with `readProtocol(path, extensions)` from `@localix-ai/flowapi/node` |

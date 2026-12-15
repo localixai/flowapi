@@ -10,25 +10,40 @@ use crate::id::TypeId;
 pub(super) struct Wanted {
     pub(super) ty: TypeId,
     pub(super) name: Option<String>,
+    /// For a type the graph made (a merge, with no schema of its own): where it was first met,
+    /// the nearest type above it that has a name or a schema, and the place under that type, a
+    /// word per step (`sort_by item`). Its name is made from them.
+    pub(super) at: Option<(TypeId, Vec<String>)>,
 }
 
 /// The types each other type refers to.
 fn children(graph: &Graph<'_>, id: TypeId) -> Vec<TypeId> {
+    places(graph, id).into_iter().map(|(t, _)| t).collect()
+}
+
+/// The types a type refers to, each with the word for its place: a property's name, `item`,
+/// `value` (another property's), `variant` (a union's), `part` (an intersection's), or none
+/// (an alias: the same thing).
+fn places<'g>(graph: &'g Graph<'_>, id: TypeId) -> Vec<(TypeId, &'g str)> {
     match &graph.get(id).kind {
         Kind::Any | Kind::Never => Vec::new(),
-        Kind::Union(ms) | Kind::Intersection(ms) => ms.clone(),
-        Kind::Alias(t) => vec![*t],
+        Kind::Union(ms) => ms.iter().map(|&m| (m, "variant")).collect(),
+        Kind::Intersection(ms) => ms.iter().map(|&m| (m, "part")).collect(),
+        Kind::Alias(t) => vec![(*t, "")],
         Kind::Value(b) => {
             let mut out = Vec::new();
             if let Some(a) = &b.array {
-                out.extend(a.prefix.iter().copied());
-                out.push(a.rest);
+                out.extend(a.prefix.iter().map(|&t| (t, "item")));
+                out.push((a.rest, "item"));
             }
             if let Some(o) = &b.object {
-                out.extend(o.props.iter().map(|p| p.ty));
-                out.extend(o.patterns.iter().map(|p| p.ty));
-                out.push(o.rest);
-                out.push(o.extra);
+                out.extend(o.props.iter().map(|p| (p.ty, p.name.as_ref())));
+                out.extend(o.patterns.iter().map(|p| (p.ty, "value")));
+                out.push((o.rest, "value"));
+                // Without patterns `extra` is `rest`: one type, one use, not two.
+                if o.extra != o.rest {
+                    out.push((o.extra, "value"));
+                }
             }
             out
         }
@@ -57,6 +72,7 @@ pub(super) fn declared(graph: &Graph<'_>) -> Vec<Wanted> {
             out.push(Wanted {
                 ty: root.ty,
                 name: Some(root.name.clone()),
+                at: None,
             });
         }
     }
@@ -118,10 +134,10 @@ fn walk(
     out: &mut Vec<Wanted>,
     through: &dyn Fn(&[bool], TypeId) -> TypeId,
 ) {
-    let mut stack: Vec<(TypeId, Vec<TypeId>, usize)> = vec![(decl, children(graph, decl), 0)];
+    let mut stack: Vec<Frame<'_>> = vec![(decl, places(graph, decl), 0)];
     mark(on_path, decl);
     while let Some((t, kids, next)) = stack.last_mut() {
-        let Some(&c) = kids.get(*next) else {
+        let Some(&(c, _)) = kids.get(*next) else {
             if let Some(slot) = on_path.get_mut(t.index()) {
                 *slot = false;
             }
@@ -137,12 +153,42 @@ fn walk(
         let shared = uses.get(c.index()).copied().unwrap_or(0) > 1 && is_shape(graph, c);
         if again || shared || stack.len() > MAX_INLINE {
             mark(named, c);
-            out.push(Wanted { ty: c, name: None });
+            let at = graph.get(c).origin.is_none().then(|| place(graph, &stack));
+            out.push(Wanted {
+                ty: c,
+                name: None,
+                at,
+            });
             continue;
         }
         mark(on_path, c);
-        stack.push((c, children(graph, c), 0));
+        stack.push((c, places(graph, c), 0));
     }
+}
+
+/// A type on a walk's path, the types it refers to with their places, and the next to visit.
+type Frame<'g> = (TypeId, Vec<(TypeId, &'g str)>, usize);
+
+/// Where the child last taken on `stack` is: the nearest type above it with a schema (the
+/// declaration walked, at the latest), and the place under it, a word per step.
+fn place(graph: &Graph<'_>, stack: &[Frame<'_>]) -> (TypeId, Vec<String>) {
+    let mut words = Vec::new();
+    let mut anchor = stack.first().map_or(TypeId::FIRST, |(t, _, _)| *t);
+    for (i, (t, kids, next)) in stack.iter().enumerate().rev() {
+        let word = next
+            .checked_sub(1)
+            .and_then(|n| kids.get(n))
+            .map_or("", |k| k.1);
+        if !word.is_empty() {
+            words.push(word.to_owned());
+        }
+        if i == 0 || graph.get(*t).origin.is_some() {
+            anchor = *t;
+            break;
+        }
+    }
+    words.reverse();
+    (anchor, words)
 }
 
 fn mark(flags: &mut [bool], id: TypeId) {

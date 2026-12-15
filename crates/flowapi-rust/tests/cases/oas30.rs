@@ -10,11 +10,9 @@ pub type NoType = serde_json::Value;
 pub type Overridden = Maybe;
 
 /// Not checked by this type: oneOf.
-pub type Choice = ChoiceType;
-
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
-pub enum ChoiceType {
+pub enum Choice {
     Cat(Cat),
     Dog(Dog),
 }

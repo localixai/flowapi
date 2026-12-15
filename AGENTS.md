@@ -148,7 +148,10 @@ work here.
   `.ts` kept beside each (FLOWAPI_BLESS=1), ACP v2's every rule counted by its marker in memory,
   `tests/patterns.json` a corpus of patterns; `tests/decode.mjs` type-checks the modules
   (`noUnusedLocals` too), runs each rule (D<n>) and holds the patterns to the engine.
-- `crates/flowapi-cli`: the `flowapi` command, all of flowapi's I/O. `src/sdk.rs` the subcommands
+- `crates/flowapi-cli`: the `flowapi` command, all of flowapi's I/O. `src/load.rs` the description
+  and the files its references reach (a text whose bytes show no reference to another file is not
+  parsed for them: the core parses it once), `src/out.rs` standard output (a reader that closes it
+  ends the output, not the command: `tests/pipe_cli.rs`). `src/sdk.rs` the subcommands
   put before the path (`summary`, `config draft|schema|check`; `tests/sdk_cli.rs`);
   `src/generate.rs` `generate`, `generate/disk.rs` what is on disk for the SDK layer's `plan`,
   `generate/apply.rs` the writes, staged first (`tests/generate_cli.rs`; its warnings, the core's
@@ -181,7 +184,8 @@ work here.
   oracle run on the other generators (`compare/`; `suite-rust/own/` our own cases in the suite's
   format, run beside it), random schemas against flowschema (`props/`, O5), the same two for the
   decoders (`suite-decode/`, O3d: each case's `valid` both ways; `props-decode/`, O5d),
-  the OAI's example descriptions (`oai/`, O2), the SDK run under Node (`sdk/`, O8; `sdk-rust/` for
+  the OAI's example descriptions (`oai/`, O2), MCP's revisions against its own `schema.ts` and
+  examples (`mcp/`, O9, from `suites/mcp/`), the SDK run under Node (`sdk/`, O8; `sdk-rust/` for
   the Rust SDK, its own cases in `sdk-rust/cases.json`), the
   requirements ledger (`ledger/`, O1), the
   TypeScript compiler they check with (`ts/`), and their results (`results/`, `REPORT.md`).
@@ -215,6 +219,7 @@ node conformance/compare/compare.mjs                   # O3 on the other generat
 (cd conformance/suite-rust && cargo run --release -j 1 --bin suite-rust)   # O3 for Rust
 (cd conformance/props && cargo run --release)           # O5, random schemas; `-- <seed>` for another
 node conformance/oai/run.mjs                           # O2, after cargo build --release
+node conformance/mcp/run.mjs                           # O9, MCP; after cargo build --release
 node conformance/sdk/run.mjs --corpus                  # O8, the SDK; after cargo build --release
 node bench/competitors/sdk.mjs                         # writing requests against openapi-fetch
 cargo test -p flowapi-rust --test sdk                  # the Rust SDK kept for each case (FLOWAPI_BLESS=1)
@@ -275,7 +280,7 @@ fails the checks when broken.
 - **G9** _checked_ (`tests/repo.rs`): a layer imports only those below it; a target sees only a
   `Program`.
 - **G10** _checked_ (`tests/repo.rs`, lints): at most 300 lines of working code per file and 100
-  per function, 6,000 in the core; `x.rs` beside `x/`, never `x/mod.rs`; unit tests in
+  per function, 7,000 in the core; `x.rs` beside `x/`, never `x/mod.rs`; unit tests in
   `x_tests.rs` beside `x.rs`.
 - **G11**: no dependency in the core or the targets without a reason written beside it.
 - **G12** _checked_ (`bench`, `check`): the budgets of `bench/budgets.json` hold. A figure in the

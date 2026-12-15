@@ -25,7 +25,7 @@ export type ApOnly = {
 };
 
 export type ApOneOf = {
-  [key: string]: Merged;
+  [key: string]: string | number;
 };
 
 export type Bare = {
@@ -78,5 +78,3 @@ export type PropNames = {
   a?: number;
   b?: number;
 };
-
-export type Merged = string | number;

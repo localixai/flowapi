@@ -29,14 +29,30 @@ pub fn assign<'t>(
     let graph = lowered.into_graph();
     let wanted = reach::declared(&graph);
     let mut diags = Diagnostics::default();
-    let bases: Vec<String> = wanted
-        .iter()
-        .map(|w| {
-            w.name
-                .clone()
-                .unwrap_or_else(|| derived(&graph, docs, w.ty))
-        })
-        .collect();
+    // A type's base name, by the index of its declaration: a merge's is made from its anchor's,
+    // declared before it or named by where its schema is.
+    let mut base_of: Vec<Option<usize>> = vec![None; graph.len()];
+    let mut bases: Vec<String> = Vec::with_capacity(wanted.len());
+    for (i, w) in wanted.iter().enumerate() {
+        let base = match (&w.name, &w.at) {
+            (Some(name), _) => name.clone(),
+            (None, Some((anchor, words))) => {
+                let above = (base_of.get(anchor.index()).copied().flatten())
+                    .and_then(|j| bases.get(j).cloned())
+                    .unwrap_or_else(|| derived(&graph, docs, *anchor));
+                [above]
+                    .into_iter()
+                    .chain(words.iter().cloned())
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            }
+            (None, None) => derived(&graph, docs, w.ty),
+        };
+        if let Some(slot) = base_of.get_mut(w.ty.index()) {
+            *slot = Some(i);
+        }
+        bases.push(base);
+    }
     let chosen = ident::choose(&bases, rules);
     let mut decls = Vec::with_capacity(wanted.len());
     let mut names = vec![None; graph.len()];

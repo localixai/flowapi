@@ -5,7 +5,7 @@
   "common_groups": 352,
   "tools": {
     "flowapi": {
-      "version": "0.1.0",
+      "version": "0.5.0",
       "totals": {
         "groups_run": 409,
         "generation_errors": 0,

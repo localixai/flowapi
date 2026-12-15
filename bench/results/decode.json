@@ -5,11 +5,11 @@
   "messages": 16,
   "bytesPerMessage": 215,
   "ns": {
-    "parse": 460.6,
-    "parseAndFlowapi": 576.7,
-    "parseAndZod": 16037.1,
+    "parse": 464.2,
+    "parseAndFlowapi": 576.9,
+    "parseAndZod": 15864.8,
     "flowapi": 86.2,
-    "zod": 15343.8
+    "zod": 15158.2
   },
-  "zodOverFlowapi": 178
+  "zodOverFlowapi": 175.9
 }

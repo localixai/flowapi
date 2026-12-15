@@ -112,6 +112,10 @@ pub(crate) fn expand<'p, 't>(p: &'p Program<'t>, id: TypeId) -> Choice<'p, 't> {
         Kind::Alias(t) => match Slot::of(p, *t) {
             Slot::Any => return Choice::Any,
             Slot::Never => {}
+            // A name for a type no other name is given: the type is read in its place, so a
+            // named union is an enum of that name, not an alias of `<Name>Type`. `resolve`
+            // stopped at a type that is no alias, so this goes one level down, no more (G1).
+            Slot::Ref(r) if p.name_of(r).is_none() => return expand(p, r),
             Slot::Ref(r) => parts.push(Part::Ref(r)),
         },
         Kind::Value(b) => branches(p, b, id, &mut parts),

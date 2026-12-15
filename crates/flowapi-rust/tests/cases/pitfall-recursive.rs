@@ -40,21 +40,19 @@ pub type Loop2 = serde_json::Value;
 
 pub type SelfAllOf = serde_json::Value;
 
-pub type Json = JsonType;
-
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
-pub enum JsonType {
+pub enum Json {
     Bool(bool),
     Null,
     Array(Vec<Json>),
-    Object(JsonTypeObject),
+    Object(JsonObject),
     String(String),
     Number(f64),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct JsonTypeObject {
+pub struct JsonObject {
     /// Every other property.
     #[serde(flatten)]
     pub extra: BTreeMap<String, Json>,

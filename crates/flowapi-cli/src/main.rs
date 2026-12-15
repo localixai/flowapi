@@ -5,6 +5,7 @@
 mod args;
 mod generate;
 mod load;
+mod out;
 mod rpc;
 mod sdk;
 mod source;
@@ -12,20 +13,12 @@ mod source;
 use flowapi::{Documents, Severity};
 use std::process::ExitCode;
 
-#[expect(
-    clippy::print_stdout,
-    clippy::print_stderr,
-    reason = "the command's output and its errors"
-)]
+#[expect(clippy::print_stderr, reason = "the command's errors")]
 fn main() -> ExitCode {
     let args = match args::parse(std::env::args().skip(1)) {
-        Ok(args::Command::Help) => {
-            println!("{}", args::HELP);
-            return ExitCode::SUCCESS;
-        }
+        Ok(args::Command::Help) => return printed(&format!("{}\n", args::HELP)),
         Ok(args::Command::Version) => {
-            println!("flowapi {}", env!("CARGO_PKG_VERSION"));
-            return ExitCode::SUCCESS;
+            return printed(&format!("flowapi {}\n", env!("CARGO_PKG_VERSION")));
         }
         Ok(args::Command::Generate(a)) => a,
         Ok(args::Command::Sdk(command)) => return sdk::run(command),
@@ -72,8 +65,7 @@ fn main() -> ExitCode {
     };
     for file in &output.files {
         let written = if file.path == "-" {
-            print!("{}", file.text);
-            Ok(())
+            out::print(&file.text)
         } else {
             std::fs::write(&file.path, &file.text)
                 .map_err(|e| format!("cannot write {}: {e}", file.path))
@@ -84,4 +76,16 @@ fn main() -> ExitCode {
         }
     }
     ExitCode::SUCCESS
+}
+
+/// Success once `text` is printed; the error, and failure, when it cannot be.
+#[expect(clippy::print_stderr, reason = "the command's errors")]
+fn printed(text: &str) -> ExitCode {
+    match out::print(text) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(message) => {
+            eprintln!("{message}");
+            ExitCode::FAILURE
+        }
+    }
 }

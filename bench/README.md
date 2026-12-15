@@ -51,6 +51,10 @@ what the generator said, and the description is kept as it is, a real one.
 
 ## How
 
+- **Where it runs.** From a folder no file-sync service watches (on macOS, not inside a Documents
+  folder that iCloud syncs): such a service adds its own work to every file a tool writes, and that
+  weighs most on the tool that finishes first. Nothing else should run meanwhile.
+
 - **The generators.** `flowapi` is the release build of the command
   (`../target/release/flowapi <in.json> -q -o <out.ts>`, fat LTO, one codegen unit). The other two
   are pinned to exact versions in [`competitors/package.json`](competitors/package.json) and run

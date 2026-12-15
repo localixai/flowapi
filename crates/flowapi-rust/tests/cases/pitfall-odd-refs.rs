@@ -23,10 +23,8 @@ pub struct RequiredSibling {
     pub extra: BTreeMap<String, serde_json::Value>,
 }
 
-pub type OutsideComponents = OutsideComponentsType;
-
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub enum OutsideComponentsType {
+pub enum OutsideComponents {
     #[serde(rename = "ext")]
     Ext,
 }

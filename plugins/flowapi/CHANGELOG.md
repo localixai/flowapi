@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.5.0 — 2026-12-15
+
+- `bin/flowapi` runs flowapi 0.5.0. The `flowapi` skill knows that a JSON Schema of definitions
+  alone, as MCP's `schema.json` is, gives a type per definition. Its references are the docs of
+  0.5.0.
+
 ## 0.4.0 — 2026-12-01
 
 - The `flowapi` skill knows `flowapi rpc`: when a JSON-RPC protocol's module fits, `--extend` and

@@ -3,17 +3,15 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-pub type OneOfInAllOf = OneOfInAllOfType;
-
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
-pub enum OneOfInAllOfType {
-    Object(OneOfInAllOfTypeObject),
-    Object2(OneOfInAllOfTypeObject2),
+pub enum OneOfInAllOf {
+    Object(OneOfInAllOfObject),
+    Object2(OneOfInAllOfObject2),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct OneOfInAllOfTypeObject {
+pub struct OneOfInAllOfObject {
     pub id: String,
     pub a: String,
     /// Every other property.
@@ -22,7 +20,7 @@ pub struct OneOfInAllOfTypeObject {
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct OneOfInAllOfTypeObject2 {
+pub struct OneOfInAllOfObject2 {
     pub id: String,
     pub b: Integer,
     /// Every other property.
@@ -31,17 +29,15 @@ pub struct OneOfInAllOfTypeObject2 {
 }
 
 /// Not checked by this type: oneOf.
-pub type PropsAndOneOf = PropsAndOneOfType;
-
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
-pub enum PropsAndOneOfType {
-    Object(PropsAndOneOfTypeObject),
-    Object2(PropsAndOneOfTypeObject2),
+pub enum PropsAndOneOf {
+    Object(PropsAndOneOfObject),
+    Object2(PropsAndOneOfObject2),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct PropsAndOneOfTypeObject {
+pub struct PropsAndOneOfObject {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub base: Option<String>,
     pub x: serde_json::Value,
@@ -51,7 +47,7 @@ pub struct PropsAndOneOfTypeObject {
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct PropsAndOneOfTypeObject2 {
+pub struct PropsAndOneOfObject2 {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub base: Option<String>,
     pub y: serde_json::Value,

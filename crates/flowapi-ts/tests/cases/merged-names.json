@@ -1,0 +1,5 @@
+{"openapi":"3.1.0","info":{"title":"t","version":"1"},"paths":{},
+ "components":{"schemas":{
+   "View":{"type":"object","description":"A type the graph makes (the pair's member), used twice, is named by where it is: `View sort_by item`, not a placeholder.",
+     "properties":{"sort_by":{"type":"array","items":{"type":"array","minItems":2,"maxItems":2,"items":{"oneOf":[{"type":"integer"},{"type":"string"}]}}}}}
+ }}}

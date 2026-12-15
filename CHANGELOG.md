@@ -2,7 +2,41 @@
 
 ## Unreleased
 
+## 0.5.0 — 2026-12-15
+
+### Added
+
+- A JSON Schema whose root holds only definitions (`$defs`, or draft-07's `definitions`, with
+  nothing beside them but `$schema`, `$id`, `$vocabulary`, `$comment`, `title` and
+  `description`) names a type per definition, by its key, as an OpenAPI description names its
+  components. MCP's `schema.json` is one. Such a file used to give a single `Root` that accepts
+  any value. A definition is read in the scope of the root's `$id`.
+- Oracle O9: every revision of MCP, from 2024-11-05 to the draft, generated from its
+  `schema.json` and held to MCP's own `schema.ts` both ways by tsc, and its Rust built and run on
+  every example MCP ships (`conformance/results/mcp.md`).
+
+### Changed
+
+- Rust target: a named union is an enum of that name (`pub enum ContentBlock`), no longer an
+  alias of an enum named `ContentBlockType`. The structs inside it are `<Name>Object`, no longer
+  `<Name>TypeObject`. Code that names the old items has to rename them.
+- A type flowapi makes itself (an `allOf` merged, a union of a pattern's and the other
+  properties' values) that has to be declared is named after where it is first used, as
+  `ViewSortByItem`, no longer `Merged`, `Merged2`… GitHub's description now has no such name,
+  and fewer names that collide.
+- An object's `additionalProperties` type used in one place is written in that place. It was
+  counted as two uses (the other properties' type, and all of them) and declared apart.
+- Rust doc comments indent a list item's following lines under the item and write a bare
+  `http(s)://` address as `<…>`, so clippy and rustdoc have nothing to say about them.
+- The command no longer parses a description twice to find the files its `$ref`s name when its
+  text shows there are none, so a large bundled description generates faster.
+
 ### Fixed
+
+- `flowapi … | head` panicked when the reader closed the pipe ("failed printing to stdout:
+  Broken pipe", exit 101). The output now just ends, with exit 0, for every command.
+- The npm command answers `--target rust` by naming the Rust command that has it, instead of
+  "unknown flag".
 
 - The generated peer made a `MessageChannel` for each peer where the platform has no
   `setImmediate` (browsers, webviews, workers). A port with a listener lives as long as the page,

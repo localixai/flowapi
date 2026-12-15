@@ -1,0 +1,6 @@
+{"$schema":"http://json-schema.org/draft-07/schema#",
+ "definitions":{
+   "Cursor":{"type":"string"},
+   "Page":{"type":"object","required":["items"],"properties":{"items":{"type":"array","items":{"$ref":"#/definitions/Item"}},"nextCursor":{"$ref":"#/definitions/Cursor"}}},
+   "Item":{"type":"object","properties":{"name":{"type":"string"}}}
+ }}

@@ -98,17 +98,15 @@ pub type ContainsAll = Vec<serde_json::Value>;
 
 pub type ContainsFalse = Never;
 
-pub type IfRequired = IfRequiredType;
-
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
-pub enum IfRequiredType {
-    Object(IfRequiredTypeObject),
-    Object2(IfRequiredTypeObject2),
+pub enum IfRequired {
+    Object(IfRequiredObject),
+    Object2(IfRequiredObject2),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct IfRequiredTypeObject {
+pub struct IfRequiredObject {
     pub kind: serde_json::Value,
     pub value: serde_json::Value,
     /// Every other property.
@@ -117,7 +115,7 @@ pub struct IfRequiredTypeObject {
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct IfRequiredTypeObject2 {
+pub struct IfRequiredObject2 {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub value: Option<Never>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -127,38 +125,32 @@ pub struct IfRequiredTypeObject2 {
     pub extra: BTreeMap<String, serde_json::Value>,
 }
 
-pub type IfTrue = IfTrueType;
-
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub enum IfTrueType {
+pub enum IfTrue {
     #[serde(rename = "then")]
     Then,
 }
 
-pub type OneOfKinds = OneOfKindsType;
-
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
-pub enum OneOfKindsType {
+pub enum OneOfKinds {
     Bool(bool),
     Null,
     Array(Vec<serde_json::Value>),
-    Object(OneOfKindsTypeObject),
+    Object(OneOfKindsObject),
     String(String),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct OneOfKindsTypeObject {
+pub struct OneOfKindsObject {
     /// Every other property.
     #[serde(flatten)]
     pub extra: BTreeMap<String, serde_json::Value>,
 }
 
-pub type OneOfApart = OneOfApartType;
-
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
-pub enum OneOfApartType {
+pub enum OneOfApart {
     Integer(Integer),
     String(String),
 }

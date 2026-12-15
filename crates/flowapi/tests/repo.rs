@@ -9,8 +9,10 @@ use std::path::{Path, PathBuf};
 
 /// G10: the most lines of working code (not blank, not a comment) a file may hold.
 const MAX_FILE_LINES: usize = 300;
-/// G10: the most lines of working code the core may hold, all files together.
-const MAX_CORE_LINES: usize = 6_000;
+/// G10: the most lines of working code the core may hold, all files together. Raised from 6,000
+/// to 7,000 by the owner on 2026-12-15, when the core stood at the old bound and JSON Schema
+/// bundles (MCP's `schema.json`) needed their definitions named.
+const MAX_CORE_LINES: usize = 7_000;
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")

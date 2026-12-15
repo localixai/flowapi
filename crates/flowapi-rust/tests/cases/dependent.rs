@@ -3,17 +3,15 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-pub type Root = RootType;
-
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
-pub enum RootType {
-    Object(RootTypeObject),
-    Object2(RootTypeObject2),
+pub enum Root {
+    Object(RootObject),
+    Object2(RootObject2),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct RootTypeObject {
+pub struct RootObject {
     pub a: String,
     pub b: Integer,
     /// Every other property.
@@ -22,7 +20,7 @@ pub struct RootTypeObject {
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct RootTypeObject2 {
+pub struct RootObject2 {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub a: Option<Never>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

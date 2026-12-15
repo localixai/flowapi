@@ -13,12 +13,12 @@
 #   scripts/check --only NAME   one check, by the name `scripts/check --list` prints
 #
 # Some checks read what an earlier one left: `decode` the decoders `test` writes into target/tmp,
-# and `o2`, `o8*` and the `sdk-*` checks the command `cli` builds. A check run alone after those
+# and `o2`, `o9`, `o8*` and the `sdk-*` checks the command `cli` builds. A check run alone after those
 # is as the whole run would run it.
 set -eu
 cd "$(dirname "$0")/.."
 
-names='fmt clippy test wasm fmt-oracles rpc-tsc decode o3 o3-rust o3d o5 o5d cli plugin o2 o8 o8-extract sdk-tsc sdk-client sdk-texts o8-rust ledger'
+names='fmt clippy test wasm fmt-oracles rpc-tsc decode o3 o3-rust o3d o5 o5d cli plugin o2 o9 o8 o8-extract sdk-tsc sdk-client sdk-texts o8-rust ledger'
 only=
 case "${1:-}" in
     --list) printf '%s\n' "$names" | tr ' ' '\n'; exit 0 ;;
@@ -72,6 +72,9 @@ want cli && step cargo build --locked --release --quiet -p flowapi-cli
 # on the command just built (judge step 0 only; no network).
 want plugin && step node --test plugins/flowapi/test/*.test.mjs
 want o2 && needs_tsc O2 && step node conformance/oai/run.mjs
+# O9: MCP's revisions, their TypeScript held to the official schema.ts and their Rust built and
+# run on the examples MCP ships (conformance/suites/mcp).
+want o9 && needs_tsc O9 && step node conformance/mcp/run.mjs
 # Without --corpus, O8 checks and prints and leaves conformance/results/sdk.md as it is: only a
 # run with the corpus writes that file whole.
 want o8 && needs_tsc O8 && step node conformance/sdk/run.mjs

@@ -7,3 +7,4 @@ node_modules/
 /conformance/suite-rust/out/
 /conformance/sdk-rust/out/
 /bench/*.log
+/conformance/mcp/out/

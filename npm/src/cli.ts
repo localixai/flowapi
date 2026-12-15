@@ -82,7 +82,12 @@ function parse(args: readonly string[]): Command {
     if (arg === '-V' || arg === '--version') return 'version'
     if (arg === '-q' || arg === '--quiet') quiet = true
     else if (arg === '--sdk') sdk = true
-    else if (arg === '-o' || arg === '--output') {
+    else if (arg === '-t' || arg === '--target') {
+      // The package's module holds the TypeScript target alone; Rust types are the command's.
+      const target = args[++i]
+      if (target === 'rust') throw new Usage(`\`--target rust\` is the Rust command's: cargo install --locked --git https://github.com/localixai/flowapi --tag v${version()} flowapi-cli`)
+      if (target !== 'ts') throw new Usage('`--target` is `ts` or `rust`')
+    } else if (arg === '-o' || arg === '--output') {
       output = args[++i]
       if (output === undefined) throw new Usage('`-o` needs a file')
     } else if (arg.startsWith('-') && arg !== '-') throw new Usage(`unknown flag \`${arg}\``)

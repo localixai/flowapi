@@ -5,11 +5,9 @@ use std::collections::BTreeMap;
 
 /// A cat or a dog.
 /// Not checked by this type: oneOf.
-pub type Pet = PetType;
-
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
-pub enum PetType {
+pub enum Pet {
     Cat(Cat),
     Dog(Dog),
 }

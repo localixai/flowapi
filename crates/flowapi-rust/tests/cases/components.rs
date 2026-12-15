@@ -61,11 +61,9 @@ pub struct Node {
     pub extra: BTreeMap<String, serde_json::Value>,
 }
 
-pub type AnyOf = AnyOfType;
-
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
-pub enum AnyOfType {
+pub enum AnyOf {
     String(String),
     Number(f64),
 }

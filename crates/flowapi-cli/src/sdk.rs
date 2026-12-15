@@ -47,13 +47,9 @@ fn not_a_description(input: &str) -> String {
 }
 
 /// The text written to a file, or printed.
-#[expect(clippy::print_stdout, reason = "the command's output")]
 fn write(text: &str, output: Option<&str>) -> Result<(), String> {
     match output {
-        None | Some("-") => {
-            print!("{text}");
-            Ok(())
-        }
+        None | Some("-") => crate::out::print(text),
         Some(path) => {
             std::fs::write(path, text).map_err(|e| format!("flowapi: cannot write {path}: {e}"))
         }
@@ -103,7 +99,6 @@ pub(crate) fn with_docs<R>(input: &str, f: impl FnOnce(&Documents<'_>) -> R) -> 
 
 /// `config check`: the config read (YAML or JSON), its description found (`--spec`, else its
 /// `spec` relative to the config), every issue printed; 1 when one is an error.
-#[expect(clippy::print_stdout, reason = "the command's output")]
 fn check(config: &str, spec: Option<&str>, json: bool) -> ExitCode {
     let source = match Source::read(Path::new(config)) {
         Ok(s) => s,
@@ -136,12 +131,15 @@ fn check(config: &str, spec: Option<&str>, json: bool) -> ExitCode {
         }
     };
     let place = |offset: u32| source.place(offset);
-    if json {
-        print!("{}", flowapi_sdk::issues_json(&issues, &place));
+    let text = if json {
+        flowapi_sdk::issues_json(&issues, &place)
     } else if issues.is_empty() {
-        println!("{config}: no issues");
+        format!("{config}: no issues\n")
     } else {
-        print!("{}", flowapi_sdk::issues_text(&issues, config, &place));
+        flowapi_sdk::issues_text(&issues, config, &place)
+    };
+    if let Err(message) = crate::out::print(&text) {
+        return fail(&message);
     }
     if issues
         .iter()

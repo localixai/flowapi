@@ -60,11 +60,9 @@ pub struct Obj {
 }
 
 /// Not checked by this type: oneOf.
-pub type OneOfNull = OneOfNullType;
-
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
-pub enum OneOfNullType {
+pub enum OneOfNull {
     Obj(Obj),
     String(String),
 }

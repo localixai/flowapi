@@ -82,7 +82,7 @@ Each group of the official JSON Schema Test Suite that applies to 2020-12 is com
 
 The random schemas of [conformance](conformance.md) go through the decoders too: on 600 schemas with 12 values each, flowschema and the decoders agree on all 7200 values ([conformance/results/props-decode.md](https://github.com/localixai/flowapi/blob/main/conformance/results/props-decode.md)).
 
-On ACP's `session/update`, 215 bytes a message on average, the decoder takes 86 ns, so `JSON.parse` and the decoder together take 25% longer than `JSON.parse` alone. The zod validator ACP's own TypeScript SDK 2.9.1 checks the same notification with, from the same schema, takes 15,344 ns: the decoder is 178 times faster ([bench/results/decode.md](https://github.com/localixai/flowapi/blob/main/bench/results/decode.md)).
+On ACP's `session/update`, 215 bytes a message on average, the decoder takes 86 ns, so `JSON.parse` and the decoder together take 24% longer than `JSON.parse` alone. The zod validator ACP's own TypeScript SDK 2.9.1 checks the same notification with, from the same schema, takes 15,158 ns: the decoder is 176 times faster ([bench/results/decode.md](https://github.com/localixai/flowapi/blob/main/bench/results/decode.md)).
 
 ## From npm
 

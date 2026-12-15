@@ -49,7 +49,14 @@ pub struct ApOnly {
 pub struct ApOneOf {
     /// Every other property.
     #[serde(flatten)]
-    pub extra: BTreeMap<String, Merged>,
+    pub extra: BTreeMap<String, ApOneOfExtra>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[serde(untagged)]
+pub enum ApOneOfExtra {
+    Integer(Integer),
+    String(String),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -148,13 +155,6 @@ pub struct PropNames {
     pub a: Option<Integer>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub b: Option<Integer>,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-#[serde(untagged)]
-pub enum Merged {
-    Integer(Integer),
-    String(String),
 }
 
 /// No value: what a schema allows none of. It deserializes nothing.

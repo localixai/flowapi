@@ -1,0 +1,16 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://example.com/bundle.json",
+ "title":"A bundle","description":"The root holds only definitions: each is a type named by its key.",
+ "$defs":{
+   "Request":{"type":"object","required":["id","method"],"properties":{
+     "id":{"$ref":"#/$defs/RequestId"},"method":{"type":"string"},"params":{"$ref":"#/$defs/Params"}}},
+   "RequestId":{"anyOf":[{"type":"string"},{"type":"integer"}]},
+   "Params":{"type":"object","properties":{"_meta":{"$ref":"#/$defs/Meta"}},"additionalProperties":true},
+   "Meta":{"type":"object","additionalProperties":{}},
+   "Content":{"anyOf":[{"$ref":"#/$defs/Text"},{"$ref":"#/$defs/Image"}]},
+   "Text":{"type":"object","required":["type","text"],"properties":{"type":{"const":"text"},"text":{"type":"string"}}},
+   "Image":{"type":"object","required":["type","data"],"properties":{"type":{"const":"image"},"data":{"type":"string"}}},
+   "Unused":{"type":"boolean","description":"Named although nothing refers to it. See https://example.com/spec#unused, `https://example.com/code`, [a link](https://example.com/a) and <https://example.com/b>."},
+   "Scope":{"type":"string","description":"Who may cache it:\n- `public`: any client or gateway MAY cache\nthe response for everyone.\n- `private`: only this client.\n2) An ordered item\nwith a lazy line.\n# A heading ends the list\nA paragraph after it."},
+   "Leaf":{"$id":"leaf.json","type":"object","properties":{"next":{"$ref":"#/$defs/inner"}},
+     "$defs":{"inner":{"type":"integer"}}}
+ }}

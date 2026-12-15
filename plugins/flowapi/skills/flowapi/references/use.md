@@ -32,7 +32,7 @@ const result = await generateFile('openapi.json')
 The crates are not on crates.io. Install the command from a release tag:
 
 ```sh
-cargo install --locked --git https://github.com/localixai/flowapi --tag v0.4.0 flowapi-cli
+cargo install --locked --git https://github.com/localixai/flowapi --tag v0.5.0 flowapi-cli
 flowapi openapi.json -o types.ts
 ```
 
@@ -46,8 +46,8 @@ A Rust program takes the crates from the repository at a tag:
 
 ```toml
 [dependencies]
-flowapi = { git = "https://github.com/localixai/flowapi", tag = "v0.4.0" }
-flowapi-ts = { git = "https://github.com/localixai/flowapi", tag = "v0.4.0" }
+flowapi = { git = "https://github.com/localixai/flowapi", tag = "v0.5.0" }
+flowapi-ts = { git = "https://github.com/localixai/flowapi", tag = "v0.5.0" }
 ```
 
 `flowapi` is the core: it reads the documents into a graph of types and does no I/O. `flowapi-ts` and `flowapi-rust` print that graph.
@@ -531,7 +531,7 @@ Each group of the official JSON Schema Test Suite that applies to 2020-12 is com
 
 The random schemas of [conformance](https://github.com/localixai/flowapi/blob/main/site/content/docs/conformance.md) go through the decoders too: on 600 schemas with 12 values each, flowschema and the decoders agree on all 7200 values ([conformance/results/props-decode.md](https://github.com/localixai/flowapi/blob/main/conformance/results/props-decode.md)).
 
-On ACP's `session/update`, 215 bytes a message on average, the decoder takes 86 ns, so `JSON.parse` and the decoder together take 25% longer than `JSON.parse` alone. The zod validator ACP's own TypeScript SDK 2.9.1 checks the same notification with, from the same schema, takes 15,344 ns: the decoder is 178 times faster ([bench/results/decode.md](https://github.com/localixai/flowapi/blob/main/bench/results/decode.md)).
+On ACP's `session/update`, 215 bytes a message on average, the decoder takes 86 ns, so `JSON.parse` and the decoder together take 24% longer than `JSON.parse` alone. The zod validator ACP's own TypeScript SDK 2.9.1 checks the same notification with, from the same schema, takes 15,158 ns: the decoder is 176 times faster ([bench/results/decode.md](https://github.com/localixai/flowapi/blob/main/bench/results/decode.md)).
 
 ## From npm
 

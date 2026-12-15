@@ -41,11 +41,9 @@ pub struct Dog {
 }
 
 /// Not checked by this type: oneOf.
-pub type AnyPet = AnyPetType;
-
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
-pub enum AnyPetType {
+pub enum AnyPet {
     Cat(Cat),
     Dog(Dog),
 }

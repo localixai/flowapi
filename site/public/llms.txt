@@ -12,6 +12,6 @@ function that writes the request and one that reads the response, sending nothin
 JSON-RPC protocol in the ACP convention as a TypeScript module for a client or a server: each
 side's method tables, a peer with no I/O, and decoders that accept exactly what each schema
 accepts, held to the JSON Schema Test Suite both ways. It is a
-Rust command (`cargo install --git https://github.com/localixai/flowapi --tag v0.4.0
+Rust command (`cargo install --git https://github.com/localixai/flowapi --tag v0.5.0
 flowapi-cli`) and an npm package compiled to WebAssembly (`npx @localix-ai/flowapi`), MIT-licensed,
 from https://github.com/localixai/flowapi, made by Localix Lab (https://localix.ai).

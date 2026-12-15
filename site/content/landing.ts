@@ -55,23 +55,23 @@ const CARDS: Card[] = [
   {
     tag: 'Speed',
     title: 'Cloudflare’s 30 MB description in under half a second',
-    text: 'Each tool ran as a fresh process on real descriptions, five rounds, the median kept. On Cloudflare’s, flowapi peaks at 140 MB of memory where the other two take 937 MB and 1027 MB, and its output type-checks for all six descriptions.',
+    text: 'Each tool ran as a fresh process on real descriptions, five rounds, the median kept. On Cloudflare’s, flowapi peaks at 156 MB of memory where the other two take 975 MB and 1238 MB, and its output type-checks for all six descriptions.',
     links: [{ href: `${DOCS}/speed`, label: 'The benchmark' }],
     media: terminal(
       [
         {
           grid: [
             [['dim', 'description'], ['dim', 'flowapi'], ['dim', 'openapi-typescript'], ['dim', 'hey-api']],
-            ['Slack, 999 KB', ['hi', '14 ms'], '892 ms', '992 ms'],
-            ['Stripe, 8.3 MB', ['hi', '114 ms'], '2.44 s', '10.57 s'],
-            ['GitHub, 14.3 MB', ['hi', '185 ms'], '3.73 s', '4.49 s'],
-            ['Cloudflare, 29.8 MB', ['hi', '435 ms'], '7.96 s', '12.15 s'],
+            ['Slack, 999 KB', ['hi', '11 ms'], '253 ms', '278 ms'],
+            ['Stripe, 8.3 MB', ['hi', '44 ms'], '754 ms', '2.99 s'],
+            ['GitHub, 14.3 MB', ['hi', '80 ms'], '1.19 s', '1.32 s'],
+            ['Cloudflare, 29.8 MB', ['hi', '219 ms'], '2.49 s', '3.67 s'],
           ],
           align: 'lrrr',
         },
-        ui(GAP, [['dim', 'The median of five rounds on an Intel N150.']]),
+        ui(GAP, [['dim', 'The median of five rounds on an Apple M5.']]),
       ],
-      'Time to generate: Slack 14 milliseconds against 892 and 992; Stripe 114 milliseconds against 2.44 and 10.57 seconds; GitHub 185 milliseconds against 3.73 and 4.49 seconds; Cloudflare 435 milliseconds against 7.96 and 12.15 seconds',
+      'Time to generate: Slack 11 milliseconds against 253 and 278; Stripe 44 milliseconds against 754 milliseconds and 2.99 seconds; GitHub 80 milliseconds against 1.19 and 1.32 seconds; Cloudflare 219 milliseconds against 2.49 and 3.67 seconds',
     ),
   },
   {
@@ -174,7 +174,7 @@ const landing: LandingContent = {
     title: 'Generate your types',
     aside: 'Free · MIT license',
     steps: [
-      { title: 'Run it', text: '`npx @localix-ai/flowapi openapi.json -o types.ts`, JSON or YAML. The Rust command is the same: `cargo install --locked --git https://github.com/localixai/flowapi --tag v0.4.0 flowapi-cli`.' },
+      { title: 'Run it', text: '`npx @localix-ai/flowapi openapi.json -o types.ts`, JSON or YAML. The Rust command is the same: `cargo install --locked --git https://github.com/localixai/flowapi --tag v0.5.0 flowapi-cli`.' },
       { title: 'Import the types', text: 'Each component schema is a type of its own name, each operation one with its parameters and responses, and `Paths` maps every path to them.' },
       { title: 'Add the SDK if you want it', text: '`--sdk` prints the request and response functions after the types. `flowapi generate flowapi-sdk.yml --out sdk` writes a whole client package: resources, retries, errors, pagination, tests. `--target rust` prints serde types instead. For a JSON-RPC protocol, `flowapi rpc` writes the module for either side.' },
     ],

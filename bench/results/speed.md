@@ -1,42 +1,42 @@
 # flowapi against the other generators
 
-2026-11-24, flowapi 0.1.0 (no commit yet, with changes not committed), rustc 1.100.0 (0ef1bc386 2026-11-09), on Intel(R) N150, 4 cores, 16.5 GB, Ubuntu 24.04.5 LTS, Linux 7.0.0-43-generic.
-Against openapi-typescript 7.13.0 and @hey-api/openapi-ts 0.99.0 (its `@hey-api/typescript` plugin alone) with TypeScript 5.9.3, on Node.js v22.23.5.
+2026-12-15, flowapi 0.5.0 (48eba59, with changes not committed), rustc 1.100.0 (0ef1bc386 2026-11-09), on Apple M5, 10 cores, 25.8 GB, macOS 26.6.2, Darwin 25.6.0.
+Against openapi-typescript 7.13.0 and @hey-api/openapi-ts 0.99.0 (its `@hey-api/typescript` plugin alone) with TypeScript 5.9.3, on Node.js v25.6.1.
 Each tool is run as a fresh process, the whole process timed; the time is the median of 5 rounds. Memory is the process's peak resident set. Outputs are type-checked by TypeScript 7.0.2 as `tsc --ignoreConfig --strict --exactOptionalPropertyTypes --noEmit --target es2022 --skipLibCheck`.
 
 ## Time
 
 | Description | Size | `flowapi` | `openapi-typescript` | `hey-api` | flowapi faster than the fastest other by |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| slack | 999 KB | 14 ms | 892 ms | 992 ms | 65.2x |
-| twilio | 1.4 MB | 17 ms | 923 ms | 1.13 s | 55.2x |
-| digitalocean | 1.9 MB | 50 ms | failed | failed | - |
-| stripe | 8.3 MB | 114 ms | 2.44 s | 10.57 s | 21.5x |
-| github | 14.3 MB | 185 ms | 3.73 s | 4.49 s | 20.2x |
-| cloudflare | 29.8 MB | 435 ms | 7.96 s | 12.15 s | 18.3x |
+| slack | 999 KB | 11 ms | 253 ms | 278 ms | 23.1x |
+| twilio | 1.4 MB | 7.7 ms | 260 ms | 312 ms | 33.9x |
+| digitalocean | 1.9 MB | 28 ms | failed | failed | - |
+| stripe | 8.3 MB | 44 ms | 754 ms | 2.99 s | 17.1x |
+| github | 14.3 MB | 80 ms | 1.19 s | 1.32 s | 15.0x |
+| cloudflare | 29.8 MB | 219 ms | 2.49 s | 3.67 s | 11.4x |
 
 ## Each description
 
 | Description | Tool | Time | Peak memory | Output | Type-checks |
 | --- | --- | ---: | ---: | ---: | --- |
-| slack | `flowapi` | 14 ms | 7 MB | 261 KB | yes |
-| slack | `openapi-typescript` | 892 ms | 181 MB | 464 KB | yes |
-| slack | `hey-api` | 992 ms | 193 MB | 308 KB | yes |
-| twilio | `flowapi` | 17 ms | 8 MB | 456 KB | yes |
-| twilio | `openapi-typescript` | 923 ms | 178 MB | 823 KB | yes |
-| twilio | `hey-api` | 1.13 s | 198 MB | 621 KB | yes |
-| digitalocean | `flowapi` | 50 ms | 12 MB | 707 KB | yes |
+| slack | `flowapi` | 11 ms | 10 MB | 261 KB | yes |
+| slack | `openapi-typescript` | 253 ms | 191 MB | 464 KB | yes |
+| slack | `hey-api` | 278 ms | 242 MB | 308 KB | yes |
+| twilio | `flowapi` | 7.7 ms | 11 MB | 456 KB | yes |
+| twilio | `openapi-typescript` | 260 ms | 201 MB | 823 KB | yes |
+| twilio | `hey-api` | 312 ms | 302 MB | 621 KB | yes |
+| digitalocean | `flowapi` | 28 ms | 16 MB | 759 KB | yes |
 | digitalocean | `openapi-typescript` | failed | | | |
 | digitalocean | `hey-api` | failed | | | |
-| stripe | `flowapi` | 114 ms | 42 MB | 2.9 MB | yes |
-| stripe | `openapi-typescript` | 2.44 s | 330 MB | 4.6 MB | yes |
-| stripe | `hey-api` | 10.57 s | 642 MB | 3.5 MB | yes |
-| github | `flowapi` | 185 ms | 62 MB | 3.2 MB | yes |
-| github | `openapi-typescript` | 3.73 s | 470 MB | 7.4 MB | yes |
-| github | `hey-api` | 4.49 s | 484 MB | 4.5 MB | yes |
-| cloudflare | `flowapi` | 435 ms | 140 MB | 8.1 MB | yes |
-| cloudflare | `openapi-typescript` | 7.96 s | 937 MB | 16.2 MB | no (5 errors) |
-| cloudflare | `hey-api` | 12.15 s | 1027 MB | 10.3 MB | yes |
+| stripe | `flowapi` | 44 ms | 46 MB | 2.9 MB | yes |
+| stripe | `openapi-typescript` | 754 ms | 431 MB | 4.6 MB | yes |
+| stripe | `hey-api` | 2.99 s | 756 MB | 3.5 MB | yes |
+| github | `flowapi` | 80 ms | 70 MB | 3.2 MB | yes |
+| github | `openapi-typescript` | 1.19 s | 542 MB | 7.4 MB | yes |
+| github | `hey-api` | 1.32 s | 717 MB | 4.5 MB | yes |
+| cloudflare | `flowapi` | 219 ms | 156 MB | 8.1 MB | yes |
+| cloudflare | `openapi-typescript` | 2.49 s | 975 MB | 16.2 MB | no (5 errors) |
+| cloudflare | `hey-api` | 3.67 s | 1238 MB | 10.3 MB | yes |
 
 ## What failed
 
@@ -48,4 +48,4 @@ Each tool is run as a fresh process, the whole process timed; the time is the me
 JobError
 originalError: {
 error: Error: Symbol finalName has not been resolved yet for ~ Symbol#54 ""
-- cloudflare, `openapi-typescript`, type errors: data/out/openapi-typescript/cloudflare.ts(70987,9): error TS2502: 'brapi_CrawlJsonValue' is referenced directly or indirectly in its own type annotation.
+- cloudflare, `openapi-typescript`, type errors: ../../../private/tmp/flowapi-bench/bench/data/out/openapi-typescript/cloudflare.ts(70987,9): error TS2502: 'brapi_CrawlJsonValue' is referenced directly or indirectly in its own type annotation.

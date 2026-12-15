@@ -48,34 +48,32 @@ pub type Numbers = f64;
 
 pub type Ints = Integer;
 
-pub type Mixed = MixedType;
-
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
-pub enum MixedType {
-    String(MixedTypeString),
+pub enum Mixed {
+    String(MixedString),
     Bool(bool),
     Null,
-    Array((f64, MixedTypeArrayItem)),
-    Object(MixedTypeObject),
+    Array((f64, MixedArrayItem)),
+    Object(MixedObject),
     Number(f64),
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub enum MixedTypeString {
+pub enum MixedString {
     #[serde(rename = "1")]
     V1,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub enum MixedTypeArrayItem {
+pub enum MixedArrayItem {
     #[serde(rename = "x")]
     X,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct MixedTypeObject {
+pub struct MixedObject {
     pub a: f64,
 }
 
