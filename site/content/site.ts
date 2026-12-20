@@ -5,7 +5,7 @@ import type { SiteConfig } from '@/shared/config';
 // release tag: the crates are not on crates.io).
 const GITHUB = 'https://github.com/localixai/flowapi';
 const NPM = 'https://www.npmjs.com/package/@localix-ai/flowapi';
-const URL = 'https://flowapi.localix.ai';
+const URL = 'https://localix.ai/flowapi';
 const DESCRIPTION =
   'Types from API descriptions that follow the specification: Swagger 2.0, OpenAPI 3.0 to 3.2 and JSON Schema in, TypeScript or Rust out; a JSON-RPC protocol in, a typed TypeScript client or server out.';
 
@@ -29,6 +29,7 @@ const site: SiteConfig = {
     alt: 'flowapi, types from API descriptions: a Pet schema from an OpenAPI description and the TypeScript type flowapi prints for it',
   },
   bar: {
+    brand: { parent: { label: 'Localix', href: 'https://localix.ai' }, label: 'flowapi' },
     links: [
       { label: 'Docs', href: '/docs' },
       { label: 'Conformance', href: '/docs/conformance' },
@@ -46,6 +47,22 @@ const site: SiteConfig = {
       { label: 'npm', href: NPM },
       { label: 'Changelog', href: `${GITHUB}/blob/main/CHANGELOG.md` },
     ],
+    ecosystem: {
+      label: 'Localix Lab',
+      links: [
+        { label: 'All projects', href: 'https://localix.ai' },
+        { label: 'Code', href: 'https://localix.ai/code' },
+        { label: 'CLI', href: 'https://localix.ai/cli' },
+        { label: 'Twin', href: 'https://localix.ai/twin' },
+        { label: 'Plugins', href: 'https://localix.ai/plugins' },
+        { label: 'flowdown', href: 'https://localix.ai/flowdown' },
+        { label: 'flowschema', href: 'https://localix.ai/flowschema' },
+        { label: 'flowapi', href: 'https://localix.ai/flowapi' },
+        { label: 'Grammar', href: 'https://localix.ai/grammar' },
+        { label: 'Privacy', href: 'https://localix.ai/privacy' },
+        { label: 'X', href: 'https://x.com/localixai' },
+      ],
+    },
   },
   // The landing's WebSite gets these: what it is, beyond a page about it.
   jsonLd: {

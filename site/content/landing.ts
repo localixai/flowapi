@@ -170,6 +170,15 @@ const landing: LandingContent = {
     cards: CARDS,
   },
   docs: { title: 'Documentation' },
+  related: {
+    title: 'Part of Localix Lab',
+    aside: 'Libraries and tools built with flowapi',
+    items: [
+      { name: 'flowschema', text: 'Validate tool calls and structured output against JSON Schema as models stream.', href: 'https://localix.ai/flowschema' },
+      { name: 'flowdown', text: 'Streaming Markdown parser and React/Rust renderer for AI replies.', href: 'https://localix.ai/flowdown' },
+      { name: 'Localix Code', text: 'Generates its daemon SDK (@localix-ai/localixd-sdk) directly with flowapi.', href: 'https://localix.ai/code' },
+    ],
+  },
   closing: {
     title: 'Generate your types',
     aside: 'Free · MIT license',

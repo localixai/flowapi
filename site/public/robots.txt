@@ -1,5 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /kit
-Disallow: /og-card.html
-Sitemap: https://flowapi.localix.ai/sitemap.xml
+Disallow: /flowapi/kit
+Disallow: /flowapi/og-card.html
+Sitemap: https://localix.ai/flowapi/sitemap.xml

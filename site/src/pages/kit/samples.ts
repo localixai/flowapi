@@ -1,4 +1,4 @@
-import type { Block, Card } from '@/shared/config';
+import type { Block, Card, Place, RelatedItem } from '@/shared/config';
 
 /** The kit's specimens. They are the template's, not a site's content: a site's copy never
  *  changes what the kit shows, only its theme does. */
@@ -91,3 +91,23 @@ const site: SiteConfig = { name: 'sitekit', url: 'https://example.com' };
 | \`--port\` | \`5173\` | Where the dev server listens. |
 | \`--open\` | off | Opens the browser once it is up. |
 `;
+
+const PICTURE = { src: '/og.png', alt: 'The site\'s card, standing in for a picture of the product', width: 1200, height: 630 };
+/** Four places, as a product that runs in an app, an editor, a browser and a phone lists them. */
+export const PLACES: { title: string; aside: string; items: Place[] } = {
+  title: 'Wherever you work',
+  aside: 'Four places, one product',
+  items: [
+    { name: 'The app', text: 'The whole product in a window of its own.', label: 'Download', href: '#places', image: PICTURE },
+    { name: 'The editor', text: 'The same thing beside your code.', label: 'Install', href: '#places', image: PICTURE },
+    { name: 'The browser', text: 'Beside any page, in the side panel.', label: 'Add it', href: '#places', image: PICTURE },
+    { name: 'The phone', text: 'In your pocket, on your own machine.', label: 'Get it', href: '#places', image: PICTURE },
+  ],
+};
+
+/** Contextual links to sibling products, shown above the closing steps. */
+export const RELATED: RelatedItem[] = [
+  { name: 'Sibling CLI', text: 'Run the same workflows from your terminal and CI.', href: '#related', label: 'Explore' },
+  { name: 'Shared library', text: 'The streaming parser behind the desktop and web apps.', href: '#related', label: 'Read docs' },
+  { name: 'Plugins hub', text: 'Extensions that share settings and session history.', href: '#related', label: 'Browse' },
+];

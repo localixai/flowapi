@@ -11,27 +11,30 @@ export type SiteConfig = {
   title: string;
   /** One or two sentences: the meta description, the link preview. */
   description: string;
-  /** Where the site is published, with no trailing slash: canonical URLs, the sitemap. */
+  /** Where the site is published, with no trailing slash: canonical URLs, the sitemap. A path
+   *  after the domain (`https://example.com/code`) builds the site to live under it: every page
+   *  then links and loads under `/code/` (content/docs/deploy.md, "Under a path"). */
   url: string;
   /** The product's repository. */
   github: string;
   /** The repository this site's sources are in, when it is not the product's: where "Edit this
    *  page" goes, and where a docs link to a repository file points. */
   source?: string;
-  /** The folder of that repository the site is in, when it is not its root (`site`): what a
-   *  path under the site's root is given in a link to the repository. */
+  /** The folder of that repository the site is in, when it is not its root (`site`). */
   sourceDir?: string;
-  /** The install command, one tab per way in (a tab row shows only with several). A way in that
-   *  takes several commands, one after another, has one per line. */
+  /** The install command, one tab per way in (a tab row shows only with several). */
   install: (readonly [label: string, command: string])[];
-  /** The card every link preview shows, under public/: a PNG or a JPEG of 1200×630, or of the
-   *  size given here when it is drawn larger (twice that, for a dense screen). */
+  /** The 1200×630 card every link preview shows, under public/. */
   image: { path: string; alt: string; width?: number; height?: number };
-  /** The bar over every page: its links, on the right, and the one action after them, a filled
-   *  pill. On a phone only the first link and the action show. */
-  bar: { links: NavLink[]; action?: NavLink };
-  /** Under every page: one line, and links. */
-  footer: { note: string; links: NavLink[] };
+  /** The bar over every page: an optional parent / product breadcrumb on the left, its links on
+   *  the right, and the one action after them, a filled pill. On a phone only the first link and
+   *  the action show beside the brand. */
+  bar: { brand?: { parent?: NavLink; label: string }; links: NavLink[]; action?: NavLink };
+  /** Under every page: one line, links, and an optional ecosystem strip linking sibling sites. */
+  footer: { note: string; links: NavLink[]; ecosystem?: { label?: string; links: NavLink[] } };
+  /** Child sitemaps for a hub site: when set, sitemap.xml is a sitemap index naming this site's
+   *  own sitemap-root.xml and every address listed here. */
+  sitemaps?: string[];
   /** Who makes the product, and the page of everything they make: signed first in the footer,
    *  before its line, and the way there from every page. */
   maker?: NavLink;
@@ -84,10 +87,21 @@ export type Media =
  *  words take the card's whole width. */
 export type Card = { tag?: string; title: string; text: string; media?: Media; links?: NavLink[] };
 
+/** A place the product runs: a picture of it there (a file under public/, with its size in
+ *  pixels), its name, one line, and the way in. */
+export type Place = { name: string; text: string; href: string; label: string; image: { src: string; alt: string; width: number; height: number } };
+
+/** A related product or library linked from the landing: its name, one line, where it lives and an
+ *  optional short cue (`Explore`, `Docs`). */
+export type RelatedItem = { name: string; text: string; href: string; label?: string };
+
 /** The landing: content/landing.ts. `code` between backticks in a text is drawn as code. A
  *  section left out is not drawn. */
 export type LandingContent = {
   hero: {
+    /** Compact masthead above the headline. The logo is decorative beside the name. */
+    identity?: { name: string; logo: string };
+    proof?: string[];
     /** The headline: an optional first word on a chip, what follows it unbroken (a comma), and
      *  the rest. */
     /** `before`, then `chip` on the white chip with `after` (a comma) kept beside it, then
@@ -98,17 +112,25 @@ export type LandingContent = {
      *  install steps then live in the closing alone. */
     links?: NavLink[];
     /** The small line under the install command; it takes [links](/docs). */
-    under: string;
+    under?: string;
     /** A recorded terminal session (asciinema v3) under public/, and what it shows, in words. */
     film?: { src: string; label: string };
+    /** A picture in the film's place (a file under public/, with its size in pixels); a hero
+     *  shows one or the other, the picture when both are set. */
+    picture?: { src: string; alt: string; width: number; height: number };
   };
+  /** Where the product runs, as a row of equal links under the hero: a picture of it there,
+   *  its name, one line and the way in (`label`, at `href`). */
+  places?: { title: string; aside?: string; items: Place[] };
   /** The cards, one sliding over another under their heading. `aside` is the short line at the
    *  heading's right. */
-  loop: { title: string; aside?: string; cards: Card[] };
+  loop?: { title: string; aside?: string; cards: Card[] };
   /** The docs as columns, a column a group of content/docs/nav.ts, a row a page. */
   docs?: { title: string };
   /** The latest releases, read from CHANGELOG.md; `more` is the link at the heading's right. */
   releases?: { title: string; more?: NavLink };
+  /** Contextual links to sibling products or libraries, shown above the closing steps. */
+  related?: { title: string; aside?: string; items: RelatedItem[] };
   /** The page's end: how to start, in numbered steps, and where to go; the first link is the
    *  filled action. Its address on the page is `#start`. */
   closing: { title: string; aside?: string; steps: { title: string; text: string }[]; links: NavLink[] };

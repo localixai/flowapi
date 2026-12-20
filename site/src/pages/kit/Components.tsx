@@ -2,11 +2,13 @@ import type { ReactNode } from 'react';
 import { renderMarkdown } from '@/entities/doc';
 import { consentMarkup } from '@/features/consent';
 import { InstallCommand } from '@/features/install-command';
-import { SITE } from '@/shared/config';
+import { SITE, onSite } from '@/shared/config';
 import { rich } from '@/shared/lib/rich';
 import { Action, Check, Coffee, Copy, GitHubIcon, Panel, SectionHead } from '@/shared/ui';
 import { LoopCard } from '@/widgets/loop';
-import { BLOCKS, CARD, CONSENT, ONE_WAY, PROSE, THREE_WAYS } from './samples';
+import { PlacesRow } from '@/widgets/places';
+import { RelatedRow } from '@/widgets/related';
+import { BLOCKS, CARD, CONSENT, ONE_WAY, PLACES, PROSE, RELATED, THREE_WAYS } from './samples';
 
 /** A component shown as it is: its name, where it lives, when to use it, and the thing itself. */
 function Specimen({ id, title, from, children, note }: { id: string; title: string; from: string; note: string; children: ReactNode }) {
@@ -38,6 +40,10 @@ export function Components() {
       <h2 id="components">Components</h2>
 
       <Specimen id="headline" title="Headline" from="widgets/hero" note="One a page. Its first word may stand on a chip: the one place white is used as a fill beside the focus ring.">
+        <p className="hero-identity">
+          <img src={onSite('/favicon.png')} width="36" height="36" alt="" />
+          {SITE.name}
+        </p>
         <p className="hero-title">
           <span className="hero-lead">
             <span className="hero-chip">Fast</span>,
@@ -45,6 +51,7 @@ export function Components() {
           and everything after it
         </p>
         <p className="lede">{rich('The lede: what it is and who it is for, with `code` where a name is a command.')}</p>
+        <ul className="hero-proof"><li>Two platforms</li><li>One download</li></ul>
         <p className="hero-under">
           The small line · platforms · <a href="#headline">a link</a>
         </p>
@@ -70,6 +77,14 @@ export function Components() {
 
       <Specimen id="card" title="Card" from="widgets/loop" note="A claim and what shows it. On the landing the cards stack: each sticks under the bar while the next slides over it, where the window is tall enough for a whole card.">
         <LoopCard card={CARD} />
+      </Specimen>
+
+      <Specimen id="places" title="Places" from="widgets/places" note="Where the product runs, under the hero: equal links, each a picture cropped to one shape, a name, a line and the way in. Four across a laptop, one under another on a phone.">
+        <PlacesRow {...PLACES} />
+      </Specimen>
+
+      <Specimen id="related" title="Related" from="widgets/related" note="Contextual links to sibling products or libraries, in one row of hairline cards above the closing section.">
+        <RelatedRow items={RELATED} />
       </Specimen>
 
       <Specimen id="section-head" title="Section heading" from="shared/ui" note="Each section of the landing opens with one: its heading, and at the right a short aside, a count, a line or a link, set as a label.">

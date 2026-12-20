@@ -1,5 +1,5 @@
 import { type CSSProperties, useEffect, useRef } from 'react';
-import { type Card, LANDING } from '@/shared/config';
+import { type Card, LANDING, onSite } from '@/shared/config';
 import { rich } from '@/shared/lib/rich';
 import { SectionHead } from '@/shared/ui';
 import { CardMedia } from './CardMedia';
@@ -10,7 +10,6 @@ import './Loop.css';
  *  window is held by its end instead and is still read whole. Without script everything stands. */
 export function Loop() {
   const root = useRef<HTMLElement>(null);
-  const { title, aside, cards } = LANDING.loop;
 
   useEffect(() => {
     const cards = [...(root.current?.querySelectorAll<HTMLElement>('.loop-card') ?? [])];
@@ -39,6 +38,8 @@ export function Loop() {
     };
   }, []);
 
+  if (!LANDING.loop) return null;
+  const { title, aside, cards } = LANDING.loop;
   return (
     <section ref={root} className="loop wrap" aria-labelledby="loop-title">
       <SectionHead id="loop-title" title={title} aside={aside && <p className="label">{aside}</p>} />
@@ -63,7 +64,7 @@ export function LoopCard({ card, index = 0 }: { card: Card; index?: number }) {
         {card.links && card.links.length > 0 && (
           <p className="loop-links">
             {card.links.map((link) => (
-              <a key={link.href} className="label" href={link.href}>
+              <a key={link.href} className="label" href={onSite(link.href)}>
                 {link.label}
               </a>
             ))}
