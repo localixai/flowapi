@@ -8,7 +8,7 @@
 use flowapi_ledger::requirements::{Requirement, parse, render};
 use flowapi_ledger::rfc::KEYWORDS;
 use flowapi_ledger::sources::{Format, SOURCES};
-use flowapi_ledger::{extract, markdown, paths, rfc, rfc_text, rfc_xml, xml};
+use flowapi_ledger::{extract, html, markdown, paths, rfc, rfc_text, rfc_xml, xml};
 use std::collections::BTreeSet;
 use std::process::ExitCode;
 
@@ -37,6 +37,7 @@ fn run() -> Result<ExitCode, String> {
                 rfc_xml::read(&xml::parse(&text).map_err(|e| format!("{}: {e}", source.file))?)
             }
             Format::RfcText => rfc_text::read(&text),
+            Format::Html => html::read(&text),
         };
         all.extend(extract::requirements(&doc, source));
     }

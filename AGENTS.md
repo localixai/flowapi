@@ -46,11 +46,14 @@ cargo test -p flowapi-cli --test sdk_cli               # summary and config as t
 cargo test -p flowapi-rpc                              # the JSON-RPC model: ACP v1, v2, an extension, each finding
 cargo test -p flowapi-rpc-ts --test print              # the TypeScript of a protocol, kept (FLOWAPI_BLESS=1)
 node crates/flowapi-rpc-ts/tests/tsc.mjs               # it type-checked, the compile-fail cases, the peer run
+cargo test -p flowapi-rpc-rust --test print            # the Rust of a protocol, kept (FLOWAPI_BLESS=1)
+cargo test -p flowapi-rpc-rust                         # it built: JSON-RPC's own examples, the peer, ACP's messages
 cargo test -p flowapi-decode --test schemas            # the decoders kept for each schema (FLOWAPI_BLESS=1)
 cargo test -p flowapi-decode --test protocol           # a protocol's, ACP v2's with every rule (FLOWAPI_BLESS=1)
 node crates/flowapi-decode/tests/decode.mjs            # them type-checked, each tolerance rule run; after the above
 (cd conformance/suite-decode && cargo run --release)   # O3d, the suite through the decoders; `-- <file>…` a few
 (cd conformance/props-decode && cargo run --release)   # O5d, random schemas through the decoders
+node conformance/rpc-pairs/run.mjs                     # O10, ACP's values read alike in TypeScript and Rust; after --test protocol
 node bench/decode/run.mjs                              # decoding session/update beside JSON.parse and ACP's zod; after --test protocol
 cargo test -p flowapi-cli --test rpc_cli               # `flowapi rpc` as the command runs it, `--as` too
 cargo test -p flowapi-sdk --test repo                  # the repositories kept in tests/repo/ (FLOWAPI_BLESS=1)

@@ -16,17 +16,18 @@ pub(crate) const KEYWORDS: &[&str] = &[
 const NOT_RAW: &[&str] = &["crate", "self", "Self", "super"];
 
 /// Names already given in one scope; a name given again is numbered.
-#[derive(Default)]
-pub(crate) struct Taken(BTreeSet<String>);
+#[derive(Clone, Debug, Default)]
+pub struct Taken(BTreeSet<String>);
 
 impl Taken {
     /// A scope where `names` are already given.
-    pub(crate) fn of<'a>(names: impl IntoIterator<Item = &'a str>) -> Self {
+    #[must_use]
+    pub fn of<'a>(names: impl IntoIterator<Item = &'a str>) -> Self {
         Self(names.into_iter().map(str::to_owned).collect())
     }
 
     /// `base` if it is free, else `base2`, `base3`, and so on; the one returned is now given.
-    pub(crate) fn take(&mut self, base: &str) -> String {
+    pub fn take(&mut self, base: &str) -> String {
         let mut candidate = base.to_owned();
         let mut n = 1;
         while self.0.contains(&candidate) {
@@ -48,7 +49,8 @@ pub(crate) fn fields<'a>(names: impl IntoIterator<Item = &'a str>) -> (Vec<Strin
 
 /// `pet owner`, `pet-owner`, `pet_owner` and `petOwner` are `PetOwner`; what holds no ASCII
 /// letter or digit is `fallback`, and a name that starts with a digit is given `prefix`.
-pub(crate) fn pascal(text: &str, fallback: &str, prefix: &str) -> String {
+#[must_use]
+pub fn pascal(text: &str, fallback: &str, prefix: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for word in text
         .split(|c: char| !c.is_ascii_alphanumeric())
@@ -69,7 +71,8 @@ pub(crate) fn pascal(text: &str, fallback: &str, prefix: &str) -> String {
 
 /// `petOwner`, `Pet-Owner` and `HTTPServer` are `pet_owner`, `pet_owner` and `http_server`; a
 /// keyword is written raw (`r#type`), or with `_` after it where Rust allows no raw form.
-pub(crate) fn snake(text: &str) -> String {
+#[must_use]
+pub fn snake(text: &str) -> String {
     let chars: Vec<char> = text.chars().collect();
     let mut out = String::with_capacity(text.len() + 4);
     for (i, &c) in chars.iter().enumerate() {
@@ -109,6 +112,7 @@ pub(crate) fn snake(text: &str) -> String {
 }
 
 /// A Rust string literal of `text`: `{:?}` writes one, escapes included.
-pub(crate) fn literal(text: &str) -> String {
+#[must_use]
+pub fn literal(text: &str) -> String {
     format!("{text:?}")
 }

@@ -26,6 +26,8 @@ flowapi-sdk = { path = "../flowapi-sdk" }
 # a module with its method tables and a peer.
 flowapi-rpc = { path = "../flowapi-rpc" }
 flowapi-rpc-ts = { path = "../flowapi-rpc-ts" }
+# The same in Rust, for `rpc --target rust`.
+flowapi-rpc-rust = { path = "../flowapi-rpc-rust" }
 
 [lints]
 workspace = true

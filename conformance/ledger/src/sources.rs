@@ -12,12 +12,14 @@ pub enum Format {
     /// An RFC's plain text, as the RFC Editor publishes it (`rfcNNNN.txt`), for the RFCs that
     /// have no XML there.
     RfcText,
+    /// The JSON-RPC specification's page.
+    Html,
 }
 
 /// One pinned text.
 #[derive(Debug, Clone, Copy)]
 pub struct Source {
-    /// `openapi`, `json-schema` or `rfc`.
+    /// `openapi`, `json-schema`, `rfc` or `json-rpc`.
     pub spec: &'static str,
     /// The release: `3.1.2`, `2020-12`; an RFC's number.
     pub version: &'static str,
@@ -30,7 +32,7 @@ pub struct Source {
 }
 
 /// Every text, in the order the report lists them.
-pub const SOURCES: [Source; 11] = [
+pub const SOURCES: [Source; 12] = [
     Source {
         spec: "openapi",
         version: "2.0",
@@ -107,6 +109,13 @@ pub const SOURCES: [Source; 11] = [
         file: "rfc/rfc9110.xml",
         prefix: "rfc9110",
         format: Format::RfcXml,
+    },
+    Source {
+        spec: "json-rpc",
+        version: "2.0",
+        file: "jsonrpc/2.0.html",
+        prefix: "jsonrpc-2.0",
+        format: Format::Html,
     },
 ];
 

@@ -18,6 +18,16 @@ pub struct Typed<'t> {
 }
 
 impl<'t> Typed<'t> {
+    /// The types with no declaration but those these reach, each under the name it had.
+    #[must_use]
+    pub fn only(self, types: impl IntoIterator<Item = TypeRef>) -> Self {
+        let ids: Vec<TypeId> = types.into_iter().filter_map(|t| self.type_of(t)).collect();
+        Self {
+            program: self.program.reaching(ids),
+            types: self.types,
+        }
+    }
+
     /// The program.
     #[must_use]
     pub fn program(&self) -> &Program<'t> {

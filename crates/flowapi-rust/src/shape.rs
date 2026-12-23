@@ -3,6 +3,7 @@
 //! the fields of a struct ([`Shape`]). Every reading keeps the type's values or widens them to
 //! `serde_json::Value`, never narrows them (G3).
 
+use crate::objects::spread;
 use flowapi::Program;
 use flowapi::graph::{Array, Branches, Kind, Kinds, Lit, Object};
 use flowapi::id::TypeId;
@@ -28,17 +29,29 @@ impl Slot {
 
     /// Both slots' values: a type the other allows every value of, or `Any` for two types no
     /// Rust type states the meet of (sound, and recorded by the caller).
-    fn meet(self, other: Self, widened: &mut bool) -> Self {
+    pub(crate) fn meet(self, p: &Program<'_>, other: Self, widened: &mut bool) -> Self {
         match (self, other) {
             (Self::Any, s) | (s, Self::Any) => s,
             (Self::Never, _) | (_, Self::Never) => Self::Never,
-            (Self::Ref(a), Self::Ref(b)) if a == b => self,
+            (Self::Ref(a), Self::Ref(b)) if a == b || within(p, a, b) => self,
+            (Self::Ref(a), Self::Ref(b)) if within(p, b, a) => other,
             (Self::Ref(_), Self::Ref(_)) => {
                 *widened = true;
                 Self::Any
             }
         }
     }
+}
+
+/// Whether every value of `a`, some strings or `null` alone, is a string or `null` that `b` takes
+/// whatever it is.
+fn within(p: &Program<'_>, a: TypeId, b: TypeId) -> bool {
+    let (Kind::Value(a), Kind::Value(b)) = (&p.get(a).kind, &p.get(b).kind) else {
+        return false;
+    };
+    let scalar = Kinds::STRING.union(Kinds::NULL);
+    let any_string = b.string.as_ref().is_none_or(|s| s.lits.is_none());
+    scalar.has(a.kinds()) && b.kinds().has(a.kinds()) && any_string
 }
 
 /// A field of a struct.
@@ -50,6 +63,8 @@ pub(crate) struct Field<'p> {
     pub(crate) required: bool,
     /// The type whose title and description document the field.
     pub(crate) doc: Option<TypeId>,
+    /// The types of the property in each object it is in.
+    pub(crate) from: Vec<TypeId>,
 }
 
 /// A struct: named fields, and the type of every other property's value.
@@ -59,11 +74,42 @@ pub(crate) struct Shape<'p> {
     pub(crate) extra: Slot,
     /// Members of an intersection disagreed on a field, which is `serde_json::Value` there.
     pub(crate) widened: bool,
+    /// A property, and the strings it never holds ([`flowapi::graph::Reserved`]).
+    pub(crate) reserved: Option<(&'p str, Vec<&'p str>)>,
+}
+
+/// Where a struct is from: a type, and which of the structs its values are spread into.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Src {
+    pub(crate) ty: TypeId,
+    pub(crate) nth: u32,
+    /// The type whose description is the struct's.
+    pub(crate) doc: TypeId,
+    /// What the struct is called among them.
+    pub(crate) name: Option<String>,
+}
+
+impl Src {
+    /// A type's one struct.
+    pub(crate) const fn of(ty: TypeId) -> Self {
+        Self {
+            ty,
+            nth: 0,
+            doc: ty,
+            name: None,
+        }
+    }
 }
 
 impl<'p> Shape<'p> {
+    /// Whether it names no property and takes any.
+    pub(crate) fn is_map(&self) -> bool {
+        self.fields.is_empty() && self.extra != Slot::Never
+    }
+
     pub(crate) fn of(p: &Program<'_>, o: &'p Object<'_>) -> Self {
         Self {
+            reserved: None,
             fields: o
                 .props
                 .iter()
@@ -72,6 +118,7 @@ impl<'p> Shape<'p> {
                     ty: Slot::of(p, q.ty),
                     required: q.required,
                     doc: Some(q.ty),
+                    from: vec![q.ty],
                 })
                 .collect(),
             extra: Slot::of(p, o.extra),
@@ -91,8 +138,8 @@ pub(crate) enum Part<'p, 't> {
     /// Only these strings.
     Lits(Vec<&'p Lit<'t>>),
     Array(&'p Array),
-    /// An object, from the type `src`.
-    Object(Shape<'p>, TypeId),
+    /// An object, and where it is from.
+    Object(Shape<'p>, Src),
     /// Another type, printed by reference.
     Ref(TypeId),
 }
@@ -140,13 +187,13 @@ pub(crate) fn expand<'p, 't>(p: &'p Program<'t>, id: TypeId) -> Choice<'p, 't> {
             if ms.iter().any(|&m| p.is_never(m)) {
                 return Choice::Parts(parts);
             }
-            match merge(p, ms) {
-                Some(shape) => parts.push(Part::Object(shape, id)),
+            match spread(p, id, ms) {
+                Some(all) => parts.extend(all.into_iter().map(|(s, src)| Part::Object(s, src))),
                 None => return Choice::Any,
             }
         }
     }
-    Choice::Parts(normalize(p, parts))
+    Choice::Parts(normalize(parts))
 }
 
 fn branches<'p, 't>(
@@ -157,7 +204,9 @@ fn branches<'p, 't>(
 ) {
     let kinds = b.kinds();
     if let Some(o) = &b.object {
-        out.push(Part::Object(Shape::of(p, o), src));
+        let mut shape = Shape::of(p, o);
+        shape.reserved = reserved(p, src);
+        out.push(Part::Object(shape, Src::of(src)));
     }
     if let Some(a) = &b.array {
         out.push(Part::Array(a));
@@ -180,9 +229,16 @@ fn branches<'p, 't>(
     }
 }
 
+/// What a type's `not` says of a property.
+pub(crate) fn reserved<'p>(p: &'p Program<'_>, id: TypeId) -> Option<(&'p str, Vec<&'p str>)> {
+    let r = p.get(id).reserved.as_ref()?;
+    let values = r.values.iter().map(|v| v.norm.as_ref()).collect();
+    Some((r.property.as_ref(), values))
+}
+
 /// One part per primitive kind (`Str` takes in literals, `Num` takes in `Int`), each type
-/// once, then ordered so that an untagged enum tries the narrowest variant first.
-fn normalize<'p, 't>(p: &Program<'_>, parts: Vec<Part<'p, 't>>) -> Vec<Part<'p, 't>> {
+/// once.
+fn normalize<'p, 't>(parts: Vec<Part<'p, 't>>) -> Vec<Part<'p, 't>> {
     let has = |f: fn(&Part<'_, '_>) -> bool| parts.iter().any(f);
     let any_str = has(|x| matches!(x, Part::Str));
     let any_num = has(|x| matches!(x, Part::Num));
@@ -219,8 +275,12 @@ fn normalize<'p, 't>(p: &Program<'_>, parts: Vec<Part<'p, 't>>) -> Vec<Part<'p, 
             Part::Array(_) | Part::Object(..) => out.push(part),
         }
     }
-    out.sort_by_key(|x| rank(p, x));
     out
+}
+
+/// The parts ordered so that an untagged enum tries the narrowest variant first.
+pub(crate) fn order(p: &Program<'_>, parts: &mut [Part<'_, '_>]) {
+    parts.sort_by_key(|x| rank(p, x));
 }
 
 /// How wide a part is: primitives and literals first, then arrays (a struct reads an array by
@@ -242,57 +302,6 @@ fn rank(p: &Program<'_>, part: &Part<'_, '_>) -> (u8, usize) {
         },
         Part::Num | Part::Str => (4, 0),
     }
-}
-
-/// An intersection of object types merged into one struct: a field for every property any
-/// member names, its type the meet of what each member says of it (its own property, or its
-/// other properties' type); `None` when a member is not an object type.
-pub(crate) fn merge<'p>(p: &'p Program<'_>, members: &[TypeId]) -> Option<Shape<'p>> {
-    let mut objects: Vec<&'p Object<'_>> = Vec::with_capacity(members.len());
-    for &m in members {
-        let r = p.resolve(m);
-        match &p.get(r).kind {
-            Kind::Value(b) if b.kinds() == Kinds::OBJECT => objects.push(b.object.as_ref()?),
-            Kind::Any
-            | Kind::Never
-            | Kind::Value(_)
-            | Kind::Union(_)
-            | Kind::Intersection(_)
-            | Kind::Alias(_) => return None,
-        }
-    }
-    let mut widened = false;
-    let mut fields: Vec<Field<'p>> = Vec::new();
-    for o in &objects {
-        for q in &o.props {
-            if fields.iter().any(|f| f.name == q.name.as_ref()) {
-                continue;
-            }
-            let mut ty = Slot::Any;
-            let mut required = false;
-            for other in &objects {
-                let own = other.props.iter().find(|x| x.name == q.name);
-                required |= own.is_some_and(|x| x.required);
-                let said = Slot::of(p, own.map_or(other.extra, |x| x.ty));
-                ty = ty.meet(said, &mut widened);
-            }
-            fields.push(Field {
-                name: q.name.as_ref(),
-                ty,
-                required,
-                doc: Some(q.ty),
-            });
-        }
-    }
-    let mut extra = Slot::Any;
-    for o in &objects {
-        extra = extra.meet(Slot::of(p, o.extra), &mut widened);
-    }
-    Some(Shape {
-        fields,
-        extra,
-        widened,
-    })
 }
 
 /// Whether the Rust type of a slot reads `null`: what `deserialize_some` is for.
@@ -321,7 +330,7 @@ pub(crate) fn nullable(p: &Program<'_>, slot: Slot) -> bool {
             Kind::Alias(t) => stack.push(*t),
             Kind::Union(ms) => stack.extend(ms.iter().copied()),
             Kind::Intersection(ms) => {
-                if !ms.iter().any(|&m| p.is_never(m)) && merge(p, ms).is_none() {
+                if !ms.iter().any(|&m| p.is_never(m)) && spread(p, id, ms).is_none() {
                     return true;
                 }
             }

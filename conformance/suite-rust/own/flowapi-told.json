@@ -1,0 +1,932 @@
+{
+ "about": "Our own cases in the suite's format: unions whose members a value's kind or the string at one property tells apart, as protocols write them. The Rust type hands a value to its one member; the property may come first or last, name a member a later version adds, or be told apart no such way, and the values accepted stay the schema's.",
+ "tests": [
+  {
+   "description": "a union told by a tag, open to later ones",
+   "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$defs": {
+     "A": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "x"
+      ]
+     },
+     "B": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "string"
+       },
+       "n": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "type": "string",
+        "const": "a"
+       }
+      },
+      "required": [
+       "kind"
+      ],
+      "allOf": [
+       {
+        "$ref": "#/$defs/A"
+       }
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "type": "string",
+        "const": "b"
+       }
+      },
+      "required": [
+       "kind"
+      ],
+      "allOf": [
+       {
+        "$ref": "#/$defs/B"
+       }
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "kind"
+      ],
+      "not": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "kind": {
+           "type": "string",
+           "const": "a"
+          }
+         },
+         "required": [
+          "kind"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "kind": {
+           "type": "string",
+           "const": "b"
+          }
+         },
+         "required": [
+          "kind"
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "tests": [
+    {
+     "description": "the tag first",
+     "data": {
+      "kind": "a",
+      "x": 1
+     },
+     "valid": true
+    },
+    {
+     "description": "the tag last",
+     "data": {
+      "x": 1,
+      "y": [
+       1,
+       {
+        "z": null
+       }
+      ],
+      "kind": "a"
+     },
+     "valid": true
+    },
+    {
+     "description": "a member with no field of its own",
+     "data": {
+      "kind": "b"
+     },
+     "valid": true
+    },
+    {
+     "description": "null kept apart from absent",
+     "data": {
+      "kind": "b",
+      "n": null
+     },
+     "valid": true
+    },
+    {
+     "description": "other properties kept",
+     "data": {
+      "kind": "b",
+      "more": {
+       "deep": [
+        1,
+        2
+       ]
+      },
+      "x": "s"
+     },
+     "valid": true
+    },
+    {
+     "description": "a tag no member names",
+     "data": {
+      "kind": "later",
+      "x": [
+       1
+      ]
+     },
+     "valid": true
+    },
+    {
+     "description": "the tag of one member, the body of another",
+     "data": {
+      "kind": "a",
+      "x": "s"
+     },
+     "valid": false
+    },
+    {
+     "description": "a required field missing",
+     "data": {
+      "kind": "a"
+     },
+     "valid": false
+    },
+    {
+     "description": "no tag",
+     "data": {
+      "x": 1
+     },
+     "valid": false
+    },
+    {
+     "description": "a tag that is no string",
+     "data": {
+      "kind": 1
+     },
+     "valid": false
+    },
+    {
+     "description": "an array",
+     "data": [
+      "a",
+      1
+     ],
+     "valid": false
+    },
+    {
+     "description": "a string",
+     "data": "a",
+     "valid": false
+    }
+   ]
+  },
+  {
+   "description": "a union told by a tag, closed",
+   "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "oneOf": [
+     {
+      "type": "object",
+      "properties": {
+       "t": {
+        "type": "string",
+        "const": "a"
+       },
+       "v": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "t",
+       "v"
+      ],
+      "additionalProperties": false
+     },
+     {
+      "type": "object",
+      "properties": {
+       "t": {
+        "type": "string",
+        "const": "b"
+       },
+       "v": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "t",
+       "v"
+      ],
+      "additionalProperties": false
+     }
+    ]
+   },
+   "tests": [
+    {
+     "description": "one member",
+     "data": {
+      "t": "a",
+      "v": 1.5
+     },
+     "valid": true
+    },
+    {
+     "description": "the other, the tag last",
+     "data": {
+      "v": true,
+      "t": "b"
+     },
+     "valid": true
+    },
+    {
+     "description": "a tag no member names",
+     "data": {
+      "t": "c",
+      "v": 1
+     },
+     "valid": false
+    },
+    {
+     "description": "a property no member has",
+     "data": {
+      "t": "a",
+      "v": 1,
+      "w": 2
+     },
+     "valid": false
+    }
+   ]
+  },
+  {
+   "description": "a union open with no `not`: a known tag may still be the open member's",
+   "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "t": {
+        "type": "string",
+        "const": "a"
+       },
+       "v": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "t",
+       "v"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "t": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "t"
+      ]
+     }
+    ]
+   },
+   "tests": [
+    {
+     "description": "the known member",
+     "data": {
+      "t": "a",
+      "v": 1
+     },
+     "valid": true
+    },
+    {
+     "description": "its tag, the open member's body",
+     "data": {
+      "t": "a",
+      "v": "s"
+     },
+     "valid": true
+    },
+    {
+     "description": "another tag",
+     "data": {
+      "t": "b"
+     },
+     "valid": true
+    },
+    {
+     "description": "no tag",
+     "data": {
+      "v": 1
+     },
+     "valid": false
+    }
+   ]
+  },
+  {
+   "description": "a tagged member that is itself told by another tag",
+   "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$defs": {
+     "In": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "s": {
+          "type": "string",
+          "const": "on"
+         }
+        },
+        "required": [
+         "s"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "s": {
+          "type": "string",
+          "const": "off"
+         },
+         "why": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "s",
+         "why"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "s": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "s"
+        ],
+        "not": {
+         "anyOf": [
+          {
+           "type": "object",
+           "properties": {
+            "s": {
+             "type": "string",
+             "const": "on"
+            }
+           },
+           "required": [
+            "s"
+           ]
+          },
+          {
+           "type": "object",
+           "properties": {
+            "s": {
+             "type": "string",
+             "const": "off"
+            }
+           },
+           "required": [
+            "s"
+           ]
+          }
+         ]
+        }
+       }
+      ]
+     }
+    },
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "t": {
+        "type": "string",
+        "const": "state"
+       }
+      },
+      "required": [
+       "t"
+      ],
+      "allOf": [
+       {
+        "$ref": "#/$defs/In"
+       }
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "t": {
+        "type": "string",
+        "const": "text"
+       },
+       "text": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "t",
+       "text"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "t": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "t"
+      ],
+      "not": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "t": {
+           "type": "string",
+           "const": "state"
+          }
+         },
+         "required": [
+          "t"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "t": {
+           "type": "string",
+           "const": "text"
+          }
+         },
+         "required": [
+          "t"
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "tests": [
+    {
+     "description": "inner tag first",
+     "data": {
+      "s": "on",
+      "t": "state"
+     },
+     "valid": true
+    },
+    {
+     "description": "outer tag first",
+     "data": {
+      "t": "state",
+      "s": "off",
+      "why": "x"
+     },
+     "valid": true
+    },
+    {
+     "description": "an inner tag no member names",
+     "data": {
+      "t": "state",
+      "s": "half"
+     },
+     "valid": true
+    },
+    {
+     "description": "the inner member refused",
+     "data": {
+      "t": "state",
+      "s": "off"
+     },
+     "valid": false
+    },
+    {
+     "description": "no inner tag",
+     "data": {
+      "t": "state"
+     },
+     "valid": false
+    },
+    {
+     "description": "the plain member",
+     "data": {
+      "t": "text",
+      "text": ""
+     },
+     "valid": true
+    }
+   ]
+  },
+  {
+   "description": "common fields and one of several members",
+   "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "t": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "anyOf": [
+     {
+      "type": "object",
+      "properties": {
+       "t": {
+        "type": "string",
+        "const": "a"
+       },
+       "v": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "t",
+       "v"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "t": {
+        "type": "string",
+        "const": "b"
+       }
+      },
+      "required": [
+       "t"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "t": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "t"
+      ],
+      "not": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "t": {
+           "type": "string",
+           "const": "a"
+          }
+         },
+         "required": [
+          "t"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "t": {
+           "type": "string",
+           "const": "b"
+          }
+         },
+         "required": [
+          "t"
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "type": "object",
+      "properties": {
+       "t": {
+        "type": "null"
+       }
+      }
+     }
+    ]
+   },
+   "tests": [
+    {
+     "description": "one member",
+     "data": {
+      "id": "1",
+      "t": "a",
+      "v": 2
+     },
+     "valid": true
+    },
+    {
+     "description": "another",
+     "data": {
+      "t": "b",
+      "id": "1"
+     },
+     "valid": true
+    },
+    {
+     "description": "a later tag",
+     "data": {
+      "id": "1",
+      "t": "z",
+      "v": "s"
+     },
+     "valid": true
+    },
+    {
+     "description": "no tag",
+     "data": {
+      "id": "1"
+     },
+     "valid": true
+    },
+    {
+     "description": "a null tag",
+     "data": {
+      "id": "1",
+      "t": null
+     },
+     "valid": true
+    },
+    {
+     "description": "a common field missing",
+     "data": {
+      "t": "a",
+      "v": 2
+     },
+     "valid": false
+    },
+    {
+     "description": "the tag's own field wrong",
+     "data": {
+      "id": "1",
+      "t": "a",
+      "v": "s"
+     },
+     "valid": false
+    }
+   ]
+  },
+  {
+   "description": "told by kind",
+   "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     },
+     {
+      "type": "boolean"
+     },
+     {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
+     },
+     {
+      "type": "object",
+      "properties": {
+       "a": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "a"
+      ]
+     }
+    ]
+   },
+   "tests": [
+    {
+     "description": "an integer",
+     "data": 7,
+     "valid": true
+    },
+    {
+     "description": "an integer written with a point",
+     "data": 7.0,
+     "valid": true
+    },
+    {
+     "description": "a string",
+     "data": "7",
+     "valid": true
+    },
+    {
+     "description": "null",
+     "data": null,
+     "valid": true
+    },
+    {
+     "description": "a boolean",
+     "data": false,
+     "valid": true
+    },
+    {
+     "description": "an array",
+     "data": [
+      1,
+      2
+     ],
+     "valid": true
+    },
+    {
+     "description": "an object",
+     "data": {
+      "a": 1,
+      "b": "c"
+     },
+     "valid": true
+    },
+    {
+     "description": "a fraction",
+     "data": 7.5,
+     "valid": false
+    },
+    {
+     "description": "an array of strings",
+     "data": [
+      "1"
+     ],
+     "valid": false
+    },
+    {
+     "description": "an object without its field",
+     "data": {},
+     "valid": false
+    }
+   ]
+  },
+  {
+   "description": "a member that takes null beside its own kind",
+   "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$defs": {
+     "name": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "point": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "x": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "x"
+      ]
+     }
+    },
+    "type": "object",
+    "properties": {
+     "a": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/name"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "integer"
+        }
+       }
+      ]
+     },
+     "b": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/point"
+       },
+       {
+        "type": "string"
+       }
+      ]
+     }
+    }
+   },
+   "tests": [
+    {
+     "description": "the string",
+     "data": {
+      "a": "x"
+     },
+     "valid": true
+    },
+    {
+     "description": "null",
+     "data": {
+      "a": null,
+      "b": null
+     },
+     "valid": true
+    },
+    {
+     "description": "the array",
+     "data": {
+      "a": [
+       1
+      ]
+     },
+     "valid": true
+    },
+    {
+     "description": "the object",
+     "data": {
+      "b": {
+       "x": 1
+      }
+     },
+     "valid": true
+    },
+    {
+     "description": "the other's string",
+     "data": {
+      "b": "x"
+     },
+     "valid": true
+    },
+    {
+     "description": "an object where none is",
+     "data": {
+      "a": {
+       "x": 1
+      }
+     },
+     "valid": false
+    },
+    {
+     "description": "an object without its property",
+     "data": {
+      "b": {}
+     },
+     "valid": false
+    }
+   ]
+  }
+ ]
+}

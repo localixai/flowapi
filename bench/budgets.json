@@ -19,6 +19,12 @@
       "id": "decode-vs-zod",
       "about": "flowapi's decoder for ACP v2's session/update, on values already parsed, is at least 50x faster than the zod validator ACP's own TypeScript SDK checks it with (results/decode.json). Measured 172x on 2026-12-01; the floor leaves room for machines and Node releases.",
       "minRatio": 50.0
+    },
+    {
+      "id": "rpc-rust",
+      "about": "the Rust module flowapi prints for ACP reads a whole session/update message at least 1.4x faster than ACP's own Rust types behind an envelope read first, and no slower than serde_json reads it into a Value (results/rpc-rust.json). Measured 1.85x and 1.25x on 2026-12-23; the floor leaves room for machines and compilers.",
+      "minRatio": 1.4,
+      "minOverValue": 1.0
     }
   ]
 }

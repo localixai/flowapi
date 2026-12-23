@@ -52,6 +52,7 @@ fn all_sources() -> Vec<PathBuf> {
         "flowapi-sdk",
         "flowapi-rpc",
         "flowapi-rpc-ts",
+        "flowapi-rpc-rust",
         "flowapi-decode",
     ]
     .iter()
@@ -145,6 +146,8 @@ fn g5_the_core_and_targets_do_no_io() {
     for p in crate_sources("flowapi")
         .into_iter()
         .chain(crate_sources("flowapi-ts"))
+        .chain(crate_sources("flowapi-rust"))
+        .chain(crate_sources("flowapi-rpc-rust"))
         .chain(crate_sources("flowapi-yaml"))
         .chain(crate_sources("flowapi-sdk"))
         .chain(crate_sources("flowapi-rpc"))

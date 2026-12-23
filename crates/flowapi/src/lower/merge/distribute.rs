@@ -3,8 +3,11 @@
 //! stays closed in each branch, which an intersection with an open one would hide.
 
 use super::Merger;
-use crate::graph::{Branches, Kind, Kinds, Type};
+use crate::graph::{Branches, Kind, Kinds, Reserved, Type};
 use crate::id::TypeId;
+
+/// A union's member: its values, and what its `not` says of a property.
+type Member<'t> = (Branches<'t>, Option<Reserved<'t>>);
 
 /// The most branches a union may have to be distributed over.
 const MAX_BRANCHES: usize = 16;
@@ -25,14 +28,14 @@ impl<'t> Merger<'_, 't> {
             return false;
         };
         let mut branches = Vec::with_capacity(members.len());
-        for member in members {
+        for (member, reserved) in members {
             let mut merged = self.meet(b.clone(), &member);
             merged.keep(allowed);
             if merged.kinds().is_empty() {
                 continue;
             }
             let k = merged.kinds();
-            branches.push(self.graph.push(Type::of(Kind::Value(merged))));
+            branches.push(self.shape(merged, reserved));
             self.kinds.push(k);
         }
         let kind = match branches.as_slice() {
@@ -51,7 +54,7 @@ impl<'t> Merger<'_, 't> {
 
     /// The shapes of an unnamed union of unnamed shapes, nested unnamed unions flattened and
     /// `Never` dropped, at most [`MAX_BRANCHES`] of them.
-    fn shapes(&self, id: TypeId) -> Option<Vec<Branches<'t>>> {
+    fn shapes(&self, id: TypeId) -> Option<Vec<Member<'t>>> {
         let id = self.through(id)?;
         // A union of one member is an alias by now: its one shape is distributed over as well.
         if !matches!(self.graph.get(id).kind, Kind::Union(_) | Kind::Value(_)) {
@@ -65,7 +68,7 @@ impl<'t> Merger<'_, 't> {
         while let Some(at) = stack.pop() {
             let at = self.through(at)?;
             match &self.graph.get(at).kind {
-                Kind::Value(b) => out.push(b.clone()),
+                Kind::Value(b) => out.push((b.clone(), self.graph.get(at).reserved.clone())),
                 Kind::Never => {}
                 Kind::Union(members) if !self.is_named(at) => stack.extend(members.iter().rev()),
                 Kind::Any | Kind::Union(_) | Kind::Intersection(_) | Kind::Alias(_) => return None,
@@ -96,9 +99,9 @@ impl<'t> Merger<'_, 't> {
             .map(|(_, &m)| m)
             .collect();
         let mut branches = Vec::with_capacity(shapes.len());
-        for b in shapes {
+        for (b, reserved) in shapes {
             let k = b.kinds();
-            let value = self.graph.push(Type::of(Kind::Value(b)));
+            let value = self.shape(b, reserved);
             self.kinds.push(k);
             let mut parts = vec![value];
             parts.extend(rest.iter().copied());
@@ -112,6 +115,13 @@ impl<'t> Merger<'_, 't> {
             [one] => Kind::Alias(*one),
             _ => Kind::Union(branches),
         })
+    }
+
+    /// A type the graph makes for a member spread out, its `not` still true of it.
+    fn shape(&mut self, b: Branches<'t>, reserved: Option<Reserved<'t>>) -> TypeId {
+        let mut ty = Type::of(Kind::Value(b));
+        ty.reserved = reserved;
+        self.graph.push(ty)
     }
 
     /// The unnamed shape an unnamed alias stands for, if that is what it is.

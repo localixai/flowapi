@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "What a protocol may write that ACP does not: types named as what is printed around them, params of any type, a rule on a merged property, on a tuple and on a property that is not always an array",
+  "x-methods": {
+    "a": {
+      "any": { "request": "#/$defs/Anything", "result": "#/$defs/Reader" },
+      "d": { "notification": "#/$defs/D" },
+      "holds": { "notification": "#/$defs/Holds" }
+    }
+  },
+  "$defs": {
+    "Anything": { "type": ["object", "array", "string", "integer"] },
+    "D": { "anyOf": [{ "type": "object", "properties": { "a": { "$ref": "#/$defs/A" } } }, { "type": "array", "items": { "$ref": "#/$defs/E" } }] },
+    "A": { "anyOf": [{ "type": "string" }, { "type": "array", "items": { "type": "integer" } }] },
+    "E": { "anyOf": [{ "type": "string" }, { "type": "boolean" }] },
+    "Reader": { "anyOf": [{ "type": "string" }, { "type": "null" }, { "type": "object", "properties": {} }] },
+    "Holds": {
+      "allOf": [
+        {
+          "type": "object",
+          "properties": {
+            "merged": { "type": "string", "x-deserialize-default-on-error": true },
+            "d": { "$ref": "#/$defs/D", "x-deserialize-default-on-error": true, "default": {} },
+            "pair": {
+              "type": "array", "prefixItems": [{ "type": "number" }, { "type": "number" }], "items": false, "minItems": 2,
+              "x-deserialize-default-on-error": true
+            },
+            "either": { "type": ["array", "string"], "items": { "type": "string" }, "x-deserialize-skip-invalid-items": true }
+          }
+        },
+        { "type": "object", "properties": { "merged": { "type": "string", "description": "Said again." } } }
+      ]
+    }
+  }
+}

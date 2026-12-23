@@ -158,3 +158,11 @@ way, when a type is missing, or when an example is not read back.
     cargo build --release && node conformance/mcp/run.mjs
 
 It writes `results/mcp.md`.
+
+## O10: a protocol read alike in TypeScript and Rust
+
+`rpc-pairs/run.mjs` takes values of ACP and each of them with one node changed, thousands in all, and
+reads every one by the TypeScript decoders, which accept exactly what the schema and the protocol's
+tolerance rules do, and by the Rust types. A value the decoders accept must be read by Rust, into the
+same value. Where a Rust type is wider than its schema (no type states `minItems`), Rust may read a
+value the decoders refuse, or keep a part they drop; the run counts both.

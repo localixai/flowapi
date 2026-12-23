@@ -74,6 +74,8 @@ pub(super) struct Read {
     pub(super) lossy: Vec<Keyword>,
     /// The kinds a `not` rules out.
     pub(super) exclude: Kinds,
+    /// The schema of a `not`.
+    pub(super) not: Option<NodeId>,
 }
 
 impl<'d, 't> Builder<'d, 't> {
@@ -162,6 +164,7 @@ impl<'d, 't> Builder<'d, 't> {
         ty.read_only = bool_of("readOnly");
         ty.write_only = bool_of("writeOnly");
         let (mut read, own) = self.read(&at);
+        ty.reserved = read.not.and_then(|n| self.reserved(&at, n));
         let mut lossy = std::mem::take(&mut read.lossy);
         ty.kind = self.combine(&at, read, &own, &mut lossy);
         ty.lossy = lossy;

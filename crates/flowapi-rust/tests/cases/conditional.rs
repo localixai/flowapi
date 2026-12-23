@@ -3,37 +3,102 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[derive(Serialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
 pub enum Root {
-    Bool(bool),
-    Null,
+    Root(RootRoot),
     Array(Vec<serde_json::Value>),
-    Object(RootObject),
     String(String),
     Number(f64),
+    Bool(bool),
+    Null,
+}
+
+impl<'de> Deserialize<'de> for Root {
+    fn deserialize<__D: serde::Deserializer<'de>>(deserializer: __D) -> Result<Self, __D::Error> {
+        struct __Reader;
+        impl<'de> serde::de::Visitor<'de> for __Reader {
+            type Value = Root;
+            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("a value of Root")
+            }
+            fn visit_bool<__E: serde::de::Error>(self, v: bool) -> Result<Root, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(Root::Bool)
+            }
+            fn visit_i64<__E: serde::de::Error>(self, v: i64) -> Result<Root, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(Root::Number)
+            }
+            fn visit_u64<__E: serde::de::Error>(self, v: u64) -> Result<Root, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(Root::Number)
+            }
+            fn visit_f64<__E: serde::de::Error>(self, v: f64) -> Result<Root, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(Root::Number)
+            }
+            fn visit_str<__E: serde::de::Error>(self, v: &str) -> Result<Root, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(Root::String)
+            }
+            fn visit_unit<__E: serde::de::Error>(self) -> Result<Root, __E> {
+                Ok(Root::Null)
+            }
+            fn visit_none<__E: serde::de::Error>(self) -> Result<Root, __E> {
+                Ok(Root::Null)
+            }
+            fn visit_seq<__A: serde::de::SeqAccess<'de>>(self, seq: __A) -> Result<Root, __A::Error> {
+                Deserialize::deserialize(serde::de::value::SeqAccessDeserializer::new(seq)).map(Root::Array)
+            }
+            fn visit_map<__A: serde::de::MapAccess<'de>>(self, map: __A) -> Result<Root, __A::Error> {
+                Deserialize::deserialize(serde::de::value::MapAccessDeserializer::new(map)).map(Root::Root)
+            }
+        }
+        deserializer.deserialize_any(__Reader)
+    }
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct RootObject {
+pub struct RootRoot {
     #[serde(rename = "noIf", default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_some")]
     pub no_if: Option<serde_json::Value>,
     #[serde(rename = "withIf", default, skip_serializing_if = "Option::is_none")]
-    pub with_if: Option<RootObjectWithIf>,
+    pub with_if: Option<RootRootWithIf>,
     /// Every other property.
     #[serde(flatten)]
     pub extra: BTreeMap<String, serde_json::Value>,
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[derive(Serialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
-pub enum RootObjectWithIf {
-    String(RootObjectWithIfString),
+pub enum RootRootWithIf {
+    String(RootRootWithIfString),
     Number(f64),
 }
 
+impl<'de> Deserialize<'de> for RootRootWithIf {
+    fn deserialize<__D: serde::Deserializer<'de>>(deserializer: __D) -> Result<Self, __D::Error> {
+        struct __Reader;
+        impl serde::de::Visitor<'_> for __Reader {
+            type Value = RootRootWithIf;
+            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("a value of RootRootWithIf")
+            }
+            fn visit_i64<__E: serde::de::Error>(self, v: i64) -> Result<RootRootWithIf, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(RootRootWithIf::Number)
+            }
+            fn visit_u64<__E: serde::de::Error>(self, v: u64) -> Result<RootRootWithIf, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(RootRootWithIf::Number)
+            }
+            fn visit_f64<__E: serde::de::Error>(self, v: f64) -> Result<RootRootWithIf, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(RootRootWithIf::Number)
+            }
+            fn visit_str<__E: serde::de::Error>(self, v: &str) -> Result<RootRootWithIf, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(RootRootWithIf::String)
+            }
+        }
+        deserializer.deserialize_any(__Reader)
+    }
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub enum RootObjectWithIfString {
+pub enum RootRootWithIfString {
     #[serde(rename = "a")]
     A,
 }

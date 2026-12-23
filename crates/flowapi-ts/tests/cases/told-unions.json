@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Text": {
+      "type": "object",
+      "properties": { "text": { "type": "string" } },
+      "required": ["text"]
+    },
+    "Link": {
+      "type": "object",
+      "properties": { "uri": { "type": "string" }, "title": { "type": ["string", "null"] } },
+      "required": ["uri"]
+    },
+    "OtherBlock": {
+      "type": "object",
+      "title": "other",
+      "properties": { "type": { "type": "string" } },
+      "required": ["type"],
+      "not": {
+        "anyOf": [
+          { "properties": { "type": { "const": "text" } }, "required": ["type"] },
+          { "properties": { "type": { "const": "link" } }, "required": ["type"] }
+        ]
+      }
+    },
+    "Block": {
+      "description": "A block, a later version's kinds among them.",
+      "anyOf": [
+        {
+          "properties": { "type": { "const": "text", "type": "string" } },
+          "required": ["type"],
+          "allOf": [{ "$ref": "#/$defs/Text" }]
+        },
+        {
+          "properties": { "type": { "const": "link", "type": "string" } },
+          "required": ["type"],
+          "allOf": [{ "$ref": "#/$defs/Link" }]
+        },
+        { "$ref": "#/$defs/OtherBlock" }
+      ]
+    },
+    "Chunk": {
+      "description": "Fields common to every member stand beside each member's own.",
+      "type": "object",
+      "properties": { "id": { "type": "string" } },
+      "required": ["id"],
+      "anyOf": [
+        {
+          "properties": { "state": { "const": "open" }, "size": { "type": "integer" } },
+          "required": ["state"]
+        },
+        { "properties": { "state": { "const": "done" } }, "required": ["state"] }
+      ]
+    },
+    "Content": {
+      "description": "Told apart by the kind of the value alone.",
+      "anyOf": [{ "type": "string" }, { "type": "array", "items": { "$ref": "#/$defs/Block" } }]
+    }
+  }
+}

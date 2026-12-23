@@ -5,7 +5,7 @@
 // runtime names no platform type). `ok.ts` must compile; each `fail-*.ts` must fail with the
 // error its first line names (`// expect: TS<code> <words of the message>`) and no other. Then
 // the mini case again with the DOM's declarations, its `AbortSignal` given as a request's signal,
-// and emitted as JavaScript that Node imports to run tests/peer.mjs. Every runtime file holds at
+// and emitted as JavaScript that Node imports to run tests/peer.mjs and tests/spec.mjs. Every runtime file holds at
 // most 300 lines of working code (G10, as for Rust).
 // Run from the repository root, after `(cd conformance/ts && npm ci)`:
 //   node crates/flowapi-rpc-ts/tests/tsc.mjs
@@ -90,7 +90,8 @@ if (Object.keys(emitted).length > 0) failures.push(`the mini case does not emit:
 else {
   const m = await import(pathToFileURL(join(mini, 'js', 'index.js')).href)
   const peer = await import(pathToFileURL(join(mini, 'js', 'runtime', 'peer.js')).href)
-  for (const [name, test] of (await import('./peer.mjs')).tests(m, peer)) {
+  const all = [...(await import('./peer.mjs')).tests(m, peer), ...(await import('./spec.mjs')).tests(m, peer)]
+  for (const [name, test] of all) {
     try {
       await test()
       passed++

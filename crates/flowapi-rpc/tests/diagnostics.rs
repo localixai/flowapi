@@ -158,6 +158,30 @@ fn malformed_error_codes() {
     );
 }
 
+/// req: jsonrpc-2.0.request-object.method.must-not-method-names-begin-word-rpc-followed
+/// req: jsonrpc-2.0.extensions.must-not-method-names-begin-rpc-reserved-system
+/// req: jsonrpc-2.0.error-object.32000-to-32099
+#[test]
+fn what_json_rpc_keeps_to_itself() {
+    let d = doc(
+        r##"{"agent": {"rpc.discover": {"notification": "#/$defs/N"}, "rpcs": {"notification": "#/$defs/N"}}}"##,
+        r##"{"N": {"type": "object"}}"##,
+    )
+    .replacen(
+        '{',
+        r##"{"x-errors": {"-32768": {"message": "a"}, "-32700": {"message": "b"}, "-32100": {"message": "c"}, "-32099": {"message": "d"}, "-31000": {"message": "e"}},"##,
+        1,
+    );
+    expect(
+        &[&d],
+        &[
+            ("rpc.reserved", Warning, "{\"notification\""),
+            ("rpc.reserved", Warning, "{\"message\": \"a\"}"),
+            ("rpc.reserved", Warning, "{\"message\": \"c\"}"),
+        ],
+    );
+}
+
 #[test]
 fn a_layer_that_is_not_a_json_schema() {
     let d = r#"{"openapi": "3.1.0", "info": {"title": "t", "version": "1"}, "paths": {}}"#;

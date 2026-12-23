@@ -1,5 +1,6 @@
 //! One group through flowapi's Rust target: its schema first, the schemas it references after
-//! it, the types printed as one module of the generated crate.
+//! it, the types printed as one module of the generated crate: read by serde's derive, or by the
+//! code printed with them, as the types of a JSON-RPC protocol are.
 
 use crate::load::Group;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -10,14 +11,14 @@ pub(crate) fn uri(file: &str, group: usize) -> String {
 }
 
 /// The module text of a group, or why there is none.
-pub(crate) fn group(file: &str, g: &Group) -> Result<String, String> {
-    match catch_unwind(AssertUnwindSafe(|| types(file, g))) {
+pub(crate) fn group(file: &str, g: &Group, reader: bool) -> Result<String, String> {
+    match catch_unwind(AssertUnwindSafe(|| types(file, g, reader))) {
         Ok(result) => result,
         Err(payload) => Err(format!("panic: {}", panic_message(payload.as_ref()))),
     }
 }
 
-fn types(file: &str, g: &Group) -> Result<String, String> {
+fn types(file: &str, g: &Group, reader: bool) -> Result<String, String> {
     let mut texts = vec![(uri(file, g.index), pretty(&g.schema))];
     texts.extend(g.external.iter().map(|(u, s)| (u.clone(), pretty(s))));
     let mut docs = flowapi::Documents::new();
@@ -25,7 +26,13 @@ fn types(file: &str, g: &Group) -> Result<String, String> {
         docs.add(u.clone(), text)
             .map_err(|d| format!("{d} (document {u})"))?;
     }
-    let (output, diags) = flowapi::generate(&docs, &flowapi_rust::Rust::new("types.rs"));
+    let target = flowapi_rust::Rust::new("types.rs");
+    let target = if reader {
+        target.with_reader(Vec::new())
+    } else {
+        target
+    };
+    let (output, diags) = flowapi::generate(&docs, &target);
     let errors: Vec<String> = diags
         .all()
         .iter()

@@ -24,7 +24,7 @@ that accept exactly what each schema accepts.
 | Types of a JSON Schema that holds only definitions, such as MCP's `schema.json` | The same command: a type per definition, by its key (`--target rust -o src/mcp.rs`) |
 | A whole SDK repository: client classes per resource, retries, pagination, a mock server, tests, package, CI | The `sdk` skill (`/flowapi:sdk <description> [folder]` in Claude Code): `flowapi-sdk.yml`, then `flowapi generate` |
 | Types from code (a build step, a browser, a bundler) | The npm API: `generate(text, { output })`, `generateFile(path)` from `@localix-ai/flowapi/node` |
-| Types, a client or a server of a JSON-RPC protocol (ACP, or one written in its convention) | `flowapi rpc schema.json [--extend ext.json]... -o src/acp`; `--as client` (or the side's name) for one side alone, with decoders only for what it receives. From code: `rpc(documents, layers, { as })` with `readProtocol(path, extensions)` from `@localix-ai/flowapi/node` |
+| Types, a client or a server of a JSON-RPC protocol (ACP, or one written in its convention) | `flowapi rpc schema.json [--extend ext.json]... -o src/acp`; `--as client` (or the side's name) for one side alone, with decoders only for what it receives. In Rust, with the Rust command: `--target rust`, and `--only <method>`, repeated, for a program that speaks a few methods of a large protocol. From code: `rpc(documents, layers, { as })` with `readProtocol(path, extensions)` from `@localix-ai/flowapi/node` |
 
 ## Running it
 

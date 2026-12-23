@@ -2,9 +2,11 @@
 //! reader builds one, so every [`TypeRef`] it holds names one of its types.
 
 use crate::model::{
-    Cancellation, ErrorCode, Hint, MetaKey, Method, Named, Side, Tolerance, TypeRef,
+    Cancellation, ErrorCode, Hint, Message, MetaKey, Method, Named, Params, Side, Tolerance,
+    TypeRef,
 };
 use flowapi::id::DocId;
+use std::collections::BTreeSet;
 
 /// A JSON-RPC protocol.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -94,5 +96,66 @@ impl Protocol {
     #[must_use]
     pub fn hints(&self) -> &[Hint] {
         &self.hints
+    }
+
+    /// The part of it with these methods alone, for a program that speaks no others. Its types stay
+    /// as they are ([`Typed::only`](crate::Typed::only) leaves out those it does not use), and so
+    /// does how a request is cancelled.
+    ///
+    /// # Errors
+    ///
+    /// The names that are no method of it.
+    pub fn only(&self, methods: &[&str]) -> Result<Self, Vec<String>> {
+        let known = |name: &str| self.methods.iter().any(|m| m.name == name);
+        let unknown = methods.iter().filter(|name| !known(name));
+        let unknown: Vec<String> = unknown.map(|name| (*name).to_owned()).collect();
+        if !unknown.is_empty() {
+            return Err(unknown);
+        }
+        let cancel = self.cancellation.as_ref().map(|c| c.method.as_str());
+        let mut part = self.clone();
+        part.methods
+            .retain(|m| methods.contains(&m.name.as_str()) || cancel == Some(&m.name));
+        let mut sent = BTreeSet::new();
+        for m in &part.methods {
+            m.types(&mut sent);
+        }
+        for place in part.meta.iter_mut().flat_map(|k| &mut k.places) {
+            place.carriers.retain(|c| sent.contains(c));
+        }
+        Ok(part)
+    }
+
+    /// Every type the model points at: what its methods send and answer, its error codes' `data`,
+    /// its `_meta` values and their carriers. Each is printed, internal or not.
+    #[must_use]
+    pub fn used(&self) -> BTreeSet<TypeRef> {
+        let mut out = BTreeSet::new();
+        for m in self.methods() {
+            m.types(&mut out);
+        }
+        out.extend(self.errors().iter().filter_map(|e| e.data));
+        for place in self.meta().iter().flat_map(|k| &k.places) {
+            out.insert(place.value);
+            out.extend(place.carriers.iter().copied());
+        }
+        out
+    }
+}
+
+impl Method {
+    /// The types of what is sent under it, both ways.
+    fn types(&self, out: &mut BTreeSet<TypeRef>) {
+        let params = match &self.message {
+            Message::Request(r) => {
+                out.insert(r.result);
+                out.extend(r.partial);
+                &r.params
+            }
+            Message::Notification(params) => params,
+        };
+        if let Params::Schema { ty, .. } = params {
+            out.insert(*ty);
+        }
     }
 }

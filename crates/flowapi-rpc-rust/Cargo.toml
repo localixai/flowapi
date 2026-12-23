@@ -1,0 +1,26 @@
+[package]
+name = "flowapi-rpc-rust"
+description = "flowapi's JSON-RPC protocols in Rust: the types, each side's methods, `_meta` keys and error codes, and a peer with no I/O for either side"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish = false
+
+[dependencies]
+# The core: the documents and the diagnostics.
+flowapi = { path = "../flowapi" }
+# The protocol's model and the program of its named types.
+flowapi-rpc = { path = "../flowapi-rpc" }
+# The Rust target, which prints the named types: the methods name them as it declares them.
+flowapi-rust = { path = "../flowapi-rust" }
+
+[dev-dependencies]
+# What the printed module needs: its tests build it and run its peer.
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+
+[lints]
+workspace = true

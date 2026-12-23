@@ -1,6 +1,6 @@
 # JSON-RPC protocols
 
-`flowapi rpc` writes a JSON-RPC protocol in the ACP convention as a TypeScript module for a client or a server: the types, each side's methods, a peer with no I/O and decoders that accept exactly what each schema accepts.
+`flowapi rpc` writes a JSON-RPC protocol in the ACP convention as a TypeScript or a Rust module for a client or a server: the types, each side's methods, a peer with no I/O and decoders that accept exactly what each schema accepts.
 
 ## What it reads
 
@@ -13,7 +13,7 @@ The protocol is a JSON Schema 2020-12 document. Its `$defs` are the types, and a
 
 ACP v1 has no `x-methods`; its methods are read from its message unions. An extension is a document of the same form read over the protocol with `--extend`. It can add methods, `_meta` keys and error codes, but it cannot redefine one or add a side. An `x-` key flowapi does not know is a warning.
 
-The command is in flowapi 0.4.0 and later, in the Rust command and in the npm package alike.
+The command is in flowapi 0.4.0 and later, in the Rust command and in the npm package alike. The Rust module (`--target rust`) comes from the Rust command, in 0.6.0 and later.
 
 ## What it writes
 
@@ -83,6 +83,75 @@ Each group of the official JSON Schema Test Suite that applies to 2020-12 is com
 The random schemas of [conformance](conformance.md) go through the decoders too: on 600 schemas with 12 values each, flowschema and the decoders agree on all 7200 values ([conformance/results/props-decode.md](https://github.com/localixai/flowapi/blob/main/conformance/results/props-decode.md)).
 
 On ACP's `session/update`, 215 bytes a message on average, the decoder takes 86 ns, so `JSON.parse` and the decoder together take 24% longer than `JSON.parse` alone. The zod validator ACP's own TypeScript SDK 2.9.1 checks the same notification with, from the same schema, takes 15,158 ns: the decoder is 176 times faster ([bench/results/decode.md](https://github.com/localixai/flowapi/blob/main/bench/results/decode.md)).
+
+## In Rust
+
+```sh
+flowapi rpc schema.json --extend ext.json --target rust -o src/acp
+```
+
+The folder is a module, declared with `mod acp;`. It needs `serde` (with `derive`) and `serde_json` (with `raw_value`), and nothing else: no async runtime, no clock and no threads.
+
+- `mod.rs`: the module, and `protocol.rs`: for each side a type that stands for it (`Agent`) and a module of what it handles (`agent`), with a type per method that has its name, params and result, and an enum of the requests and one of the notifications that reach it. `meta` has the `_meta` keys and `errors` the error codes, each with the type of its value.
+- `types.rs`: the types. Each is `Serialize` and `Deserialize`, and a struct has a `new` of its required properties. What reads a type is printed with it rather than derived: there is one copy of it in a program, however the value comes, and a union or a field that may be refused adds none.
+- `rpc.rs` and `rpc/`: the peer.
+
+A program that speaks a few methods of a large protocol names them, each with an `--only`:
+
+```sh
+flowapi rpc schema.json --target rust --only initialize --only session/prompt --only session/update -o src/acp
+```
+
+The module then has those methods and the types they reach, under the names they have in the whole. To its peer any other method is one this side does not have: a request of it is answered so, and a notification is an `Issue`. In a program that uses eight of the 175 methods of ACP with an extension, built for size, the whole module took 0.85 MB and those eight 0.59 MB.
+
+A build script can write the folder too, with the crates `flowapi`, `flowapi-rpc` and `flowapi-rpc-rust` (`generate`, or `generate_only` with the methods), and the module is taken in from there:
+
+```rust
+mod acp {
+    include!(concat!(env!("OUT_DIR"), "/acp/mod.rs"));
+}
+```
+
+```rust
+use acp::client::{Notification, Request};
+use acp::{Agent, Client, Event, Failure, Peer, agent, types};
+
+// The client's side of a connection to an agent. `Done` is what your code makes of an answer.
+enum Done { Prompted(Result<types::PromptResponse, Failure>) }
+let mut peer: Peer<Client, Agent, Done> = Peer::new();
+
+let hello = types::PromptRequest::new(session, prompt);
+let sent = peer.request::<agent::SessionPrompt>(&hello, Done::Prompted)?;
+transport.send(&sent.text);
+
+for event in peer.receive(&transport.next_line()?) {
+    match event {
+        Event::Request(Request::SessionRequestPermission(ask, reply)) => {
+            let answer = reply.result(&decide(ask));
+            peer.respond(answer).map(|text| transport.send(&text));
+        }
+        Event::Request(other) => refuse(other),
+        Event::Notification(Notification::SessionUpdate(n)) => render(n.update),
+        Event::Notification(_) => {}
+        Event::Answer(Done::Prompted(answer)) => finish(answer),
+        Event::Cancelled(id) => stop(id),
+        Event::Send(text) => transport.send(&text),
+        Event::Issue(issue) => log(issue),
+    }
+}
+```
+
+`request` takes only a method the other side handles, and its params and its answer have that method's types. What becomes of the answer is the closure's: a value of your own, as here, or a message sent down a channel. A `Reply` answers its request once. It can go to another thread, and what it makes goes to `respond`, which gives the text to send: at once, or for a request that came in a batch, when the whole batch is answered. A text that is not JSON, a method this side has not and params of another type are answered by the peer itself (`Event::Send`).
+
+`give_up` ends a request that took too long, by your clock, and gives the text that cancels it where the protocol has one. `close` ends the connection and gives an answer to every request in flight.
+
+The protocol's tolerance rules are in the types: a property that does not fit is read as its rule says wherever the type is read, and the rest of the message with it. Unlike the decoders, the Rust types do not check what no Rust type states, such as a `pattern` or a `minimum`; the doc comment of such a type names what it leaves unchecked. What `serde_json` cannot hold is an error of the whole message, a tolerance rule or not: a number past `f64` such as `1e400`, or a string cut inside a surrogate pair.
+
+On ACP's `session/update`, 268 bytes a whole message on average, the peer takes 689 ns to read one into its type. ACP's own Rust types, behind an envelope read first, take 1,277 ns, and `serde_json` alone, into a `Value` with no types, 867 ns ([bench/results/rpc-rust.md](https://github.com/localixai/flowapi/blob/main/bench/results/rpc-rust.md)).
+
+## The standard
+
+Both peers are held to [JSON-RPC 2.0](https://www.jsonrpc.org/specification). Its page is pinned in the repository and read into 52 statements, 50 of which a peer answers for. A test covers each of them, and both peers run every example the specification gives. The other two are permissions neither peer takes: to send requests in a batch, and to have system extensions.
 
 ## From npm
 

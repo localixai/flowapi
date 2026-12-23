@@ -1,10 +1,11 @@
 //! The readers of the texts the SDK follows, each on a small fixture: OpenAPI 2.0's Markdown
-//! (tables without a leading `|`), an RFC's plain text and an RFCXML v3 source.
+//! (tables without a leading `|`), an RFC's plain text, an RFCXML v3 source and
+//! the JSON-RPC specification's page.
 
 use flowapi_ledger::markers::ids_in;
 use flowapi_ledger::requirements::Requirement;
 use flowapi_ledger::sources::{Format, SOURCES, Source};
-use flowapi_ledger::{extract, markdown, rfc_text, rfc_xml, xml};
+use flowapi_ledger::{extract, html, markdown, rfc_text, rfc_xml, xml};
 
 fn source(format: Format, version: &str) -> Source {
     SOURCES
@@ -210,4 +211,39 @@ fn markers_name_rfc_ids_too() {
         ["rfc6750.2.1.must-clients-use-bearer-authentication-scheme"]
     );
     assert!(ids_in("req: rfcs are texts").is_empty());
+}
+
+const PAGE: &str = r##"<!DOCTYPE html>
+<html><head><script>var must = "MUST"</script></head><body>
+<ol><li>It MUST be left out: the contents</li></ol>
+<h2 id="request_object">4 Request object</h2>
+<dl><dt>id</dt>
+<dd>It MUST contain a String&nbsp;or a
+Number. The value SHOULD NOT be <a href="#id1">[1]</a> Null.<br>One MAY be left out</dd></dl>
+<h3 id="error_object">5.1 Error object</h3>
+<table><tr><th>code</th></tr><tr><td>-32700</td><td>Parse error</td><td>Not JSON.<br>Truly.</td></tr></table>
+<p>A sentence that must not count.</p>
+<pre>--&gt; it MUST not count</pre>
+</body></html>"##;
+
+#[test]
+fn the_json_rpc_page_gives_its_members_and_codes() {
+    let found = extract::requirements(&html::read(PAGE), &source(Format::Html, "2.0"));
+    assert_eq!(
+        ids(&found),
+        [
+            "jsonrpc-2.0.request-object.id",
+            "jsonrpc-2.0.request-object.id.must-contain-string-number",
+            "jsonrpc-2.0.request-object.id.should-not-value-1-null",
+            "jsonrpc-2.0.request-object.id.may-one-left-out",
+            "jsonrpc-2.0.error-object.32700",
+        ]
+    );
+    assert_eq!(
+        found.last().map(|r| (r.section.as_str(), r.text.as_str())),
+        Some((
+            "Request object > Error object",
+            "Parse error. Not JSON. Truly."
+        ))
+    );
 }

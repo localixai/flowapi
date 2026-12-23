@@ -30,11 +30,36 @@ pub struct Map {
     pub extra: BTreeMap<String, MapExtra>,
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[derive(Serialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
 pub enum MapExtra {
     String(String),
     Number(f64),
+}
+
+impl<'de> Deserialize<'de> for MapExtra {
+    fn deserialize<__D: serde::Deserializer<'de>>(deserializer: __D) -> Result<Self, __D::Error> {
+        struct __Reader;
+        impl serde::de::Visitor<'_> for __Reader {
+            type Value = MapExtra;
+            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("a value of MapExtra")
+            }
+            fn visit_i64<__E: serde::de::Error>(self, v: i64) -> Result<MapExtra, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(MapExtra::Number)
+            }
+            fn visit_u64<__E: serde::de::Error>(self, v: u64) -> Result<MapExtra, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(MapExtra::Number)
+            }
+            fn visit_f64<__E: serde::de::Error>(self, v: f64) -> Result<MapExtra, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(MapExtra::Number)
+            }
+            fn visit_str<__E: serde::de::Error>(self, v: &str) -> Result<MapExtra, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(MapExtra::String)
+            }
+        }
+        deserializer.deserialize_any(__Reader)
+    }
 }
 
 /// No value: what a schema allows none of. It deserializes nothing.

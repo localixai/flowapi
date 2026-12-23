@@ -100,6 +100,31 @@ pub(crate) fn layer(
     (r.protocol, r.diags)
 }
 
+/// Warns of what JSON-RPC 2.0 keeps to itself: method names that begin with `rpc.` (sections 4 and
+/// 8), and the error codes from -32768 to -32000 it neither defines nor leaves to servers (5.1).
+pub(crate) fn reserved(docs: &Documents<'_>, protocol: &Protocol, diags: &mut Diagnostics) {
+    for m in protocol.methods() {
+        if m.name.starts_with("rpc.") {
+            let message = format!(
+                "`{}`: JSON-RPC 2.0 keeps the names that begin with `rpc.` to itself",
+                m.name
+            );
+            diags.warn("rpc.reserved", docs.loc(m.at.doc, m.at.node), message);
+        }
+    }
+    for e in protocol.errors() {
+        let kept = (-32_768..-32_099).contains(&e.code);
+        let defined = e.code == -32_700 || (-32_603..=-32_600).contains(&e.code);
+        if kept && !defined {
+            let message = format!(
+                "the error code {}: JSON-RPC 2.0 keeps -32768 to -32000 to itself, and leaves a protocol -32099 to -32000 of them",
+                e.code
+            );
+            diags.warn("rpc.reserved", docs.loc(e.at.doc, e.at.node), message);
+        }
+    }
+}
+
 fn by_node(protocol: &Protocol) -> BTreeMap<(DocId, NodeId), TypeRef> {
     let types = protocol.types.iter().enumerate();
     types

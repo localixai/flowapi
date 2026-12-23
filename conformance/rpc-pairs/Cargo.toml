@@ -1,0 +1,13 @@
+# O10: what the Rust module of a protocol reads, held to what the TypeScript decoders read
+# (`run.mjs`, which builds and runs this). A crate of its own, outside the workspace.
+[package]
+name = "flowapi-rpc-pairs"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }

@@ -5,12 +5,13 @@
 // SDK's whole repository, in `generate-cli.ts`, and `rpc`, a JSON-RPC protocol's module, in
 // `rpc-cli.ts`.
 
-import { readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import { formatDiagnostic, load } from './index.ts'
 import { readDescription } from './node.ts'
 import { parseGenerate, runGenerate, type Generate as Repo } from './generate-cli.ts'
 import { parseRpc, runRpc, type Rpc } from './rpc-cli.ts'
 import { parseConfig, parseSummary, run, Usage, type Sdk } from './sdk-cli.ts'
+import { typescriptOnly, version } from './target.ts'
 
 const HELP = `flowapi: types from an OpenAPI description or a JSON Schema
 
@@ -83,10 +84,7 @@ function parse(args: readonly string[]): Command {
     if (arg === '-q' || arg === '--quiet') quiet = true
     else if (arg === '--sdk') sdk = true
     else if (arg === '-t' || arg === '--target') {
-      // The package's module holds the TypeScript target alone; Rust types are the command's.
-      const target = args[++i]
-      if (target === 'rust') throw new Usage(`\`--target rust\` is the Rust command's: cargo install --locked --git https://github.com/localixai/flowapi --tag v${version()} flowapi-cli`)
-      if (target !== 'ts') throw new Usage('`--target` is `ts` or `rust`')
+      typescriptOnly(args[++i])
     } else if (arg === '-o' || arg === '--output') {
       output = args[++i]
       if (output === undefined) throw new Usage('`-o` needs a file')
@@ -96,11 +94,6 @@ function parse(args: readonly string[]): Command {
   }
   if (input === undefined) throw new Usage('a description to read')
   return { input, output, quiet, sdk }
-}
-
-function version(): string {
-  const manifest = readFileSync(new URL('../package.json', import.meta.url), 'utf8')
-  return (JSON.parse(manifest) as { version: string }).version
 }
 
 async function main(args: readonly string[]): Promise<number> {

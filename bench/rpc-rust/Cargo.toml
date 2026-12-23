@@ -1,0 +1,21 @@
+# What reading and answering a protocol's messages costs in the Rust module flowapi generates
+# (`flowapi rpc --target rust`), beside serde_json's own reading of the same text into a `Value` and
+# beside ACP's own Rust types (agent-client-protocol-schema), which read the same schema. The
+# module is the one flowapi-rpc-rust's tests keep, held to what it prints. A crate of its own, outside the workspace.
+#   cargo run --release -j 2      (from here; writes bench/results/rpc-rust.md)
+[package]
+name = "flowapi-bench-rpc-rust"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+# ACP's own types, at the release whose schema flowapi's tests hold.
+agent-client-protocol-schema = { version = "=1.26.1", features = ["unstable_protocol_v2"] }
+
+[profile.release]
+codegen-units = 1

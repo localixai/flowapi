@@ -9,7 +9,7 @@ Usage: flowapi <description> [-o <types.ts>] [--target ts|rust] [--sdk] [--quiet
        flowapi config schema
        flowapi config check <flowapi-sdk.yml> [--spec <description>] [--json]
        flowapi generate <flowapi-sdk.yml> --out <dir> [--check]
-       flowapi rpc <protocol.json> [--extend <extension.json>]... -o <dir> [--as <side>] [--quiet]
+       flowapi rpc <protocol.json> [--extend <extension.json>]... -o <dir> [--target ts|rust] [--as <side>] [--only <method>]... [--quiet]
 
   -o, --output <file>   where to write the types (standard output by default)
   -t, --target <lang>   the language of the types: ts (the default) or rust (serde)
@@ -46,6 +46,10 @@ For a JSON-RPC protocol in the ACP convention (`x-methods` by side, `x-meta`, `x
                   the peer in runtime/ (frames in and out, no I/O) and index.ts. Each --extend is
                   an extension read over the protocol, in order. --as <side> writes it for that
                   side alone: decoders only for what it receives, its peer alone
+                  With --target rust, a Rust module: mod.rs, protocol.rs (a type per method and an
+                  enum of what each side is sent), types.rs and the peer in rpc/; it needs serde
+                  and serde_json with `raw_value`. Each --only names a method, and the module is
+                  of those alone: a program is smaller by the reading of the others
 
 A description named `summary`, `config`, `generate` or `rpc` is read by its path: `flowapi ./summary`.";
 
@@ -124,11 +128,7 @@ pub(crate) fn parse(args: impl Iterator<Item = String>) -> Result<Command, Strin
             "-V" | "--version" => return Ok(Command::Version),
             "-q" | "--quiet" => quiet = true,
             "--sdk" => sdk = true,
-            "-t" | "--target" => match args.next().as_deref() {
-                Some("ts" | "typescript") => rust = false,
-                Some("rust") => rust = true,
-                _ => return Err(String::from("`--target` is `ts` or `rust`")),
-            },
+            "-t" | "--target" => rust = target(args.next().as_deref())?,
             "-o" | "--output" => output = Some(args.next().ok_or("`-o` needs a file")?),
             flag if flag.starts_with('-') && flag != "-" => {
                 return Err(format!("unknown flag `{flag}`"));
@@ -243,4 +243,13 @@ fn generate(mut args: impl Iterator<Item = String>) -> Result<Command, String> {
     let config = config.ok_or("`generate` needs a config")?;
     let out = out.ok_or("`generate` needs `--out <dir>`")?;
     Ok(Command::Sdk(Sdk::Repo { config, out, check }))
+}
+
+/// Whether `--target`'s value is Rust, not TypeScript.
+pub(crate) fn target(value: Option<&str>) -> Result<bool, String> {
+    match value {
+        Some("ts" | "typescript") => Ok(false),
+        Some("rust") => Ok(true),
+        _ => Err(String::from("`--target` is `ts` or `rust`")),
+    }
 }

@@ -161,6 +161,7 @@ impl Builder<'_, '_> {
     /// `not`: the kinds its schema accepts every value of are ruled out (`not: {"type":
     /// "string"}` is every value but strings); stated in full when it tests kinds alone.
     fn not_keyword(&mut self, at: &Resource, value: NodeId, read: &mut Read) {
+        read.not = Some(value);
         let local = self.local(at, value);
         if let Some(l) = &local {
             read.exclude = read.exclude.union(l.lower());

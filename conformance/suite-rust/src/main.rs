@@ -3,6 +3,10 @@
 //! data is read by `serde_json::from_str::<Root>` and written back. A valid case that is not
 //! read, or not written back equal, is unsound (a bug); an invalid case that is not read is a
 //! rejection (precision).
+//!
+//! `--reader` reads the same cases by the code printed with each type, as a protocol's module does
+//! (`flowapi_rust::Rust::with_reader`), and writes its own results: there are two ways a Rust type is
+//! read, and both are held to the suite.
 
 mod evaluate;
 mod generate;
@@ -28,7 +32,13 @@ fn main() -> std::process::ExitCode {
     let mut suite = load::suite(&root.join("suites/json-schema-test-suite/tests"));
     // Our own cases in the suite's format (`own/flowapi-*.json`), reported as rows of their own.
     suite.extend(load::suite(&here.join("own")));
-    let out = here.join("out");
+    let reader = std::env::args().any(|a| a == "--reader");
+    let name = if reader {
+        "suite-rust-reader"
+    } else {
+        "suite-rust"
+    };
+    let out = here.join("out").join(name);
     std::fs::create_dir_all(&out).expect("the output directory is creatable");
 
     std::panic::set_hook(Box::new(|_| {}));
@@ -37,7 +47,7 @@ fn main() -> std::process::ExitCode {
     for f in &suite {
         let mut by_group = BTreeMap::new();
         for g in f.groups.iter().filter(|g| g.admission == Admission::Run) {
-            let result = match generate::group(&f.name, g) {
+            let result = match generate::group(&f.name, g, reader) {
                 Ok(text) => {
                     modules.push((format!("{}-{}", f.name, g.index), text));
                     Generated::Module(modules.len() - 1)
@@ -54,7 +64,7 @@ fn main() -> std::process::ExitCode {
     if std::env::args().any(|a| a == "--write-only") {
         // The crate written, not built: to look at, or to build by hand.
         krate::write(&gen_dir, &modules, &BTreeSet::new());
-        println!("{} modules written to out/gen", modules.len());
+        println!("{} modules written to {}", modules.len(), gen_dir.display());
         return std::process::ExitCode::SUCCESS;
     }
     let mut skip: BTreeSet<usize> = BTreeSet::new();
@@ -102,10 +112,13 @@ fn main() -> std::process::ExitCode {
         .map(|(f, by_group)| file(f, by_group, &invalid, &verdicts))
         .collect();
     let results = root.join("results");
-    std::fs::write(results.join("suite-rust.json"), report::json(&files))
-        .expect("suite-rust.json is writable");
-    std::fs::write(results.join("suite-rust.md"), report::markdown(&files))
-        .expect("suite-rust.md is writable");
+    std::fs::write(results.join(format!("{name}.json")), report::json(&files))
+        .expect("the results are writable");
+    std::fs::write(
+        results.join(format!("{name}.md")),
+        report::markdown(&files, reader),
+    )
+    .expect("the results are writable");
     let t = report::totals(&files);
     println!(
         "soundness {}% ({}/{} valid accepted), precision {}% ({}/{} invalid rejected)",

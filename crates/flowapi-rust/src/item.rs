@@ -2,15 +2,25 @@
 //! few values, an untagged enum for a choice, a type alias (or, on a cycle of aliases, a
 //! transparent newtype) for anything else.
 
+mod constructor;
+mod read;
+mod reader;
+mod told;
+
 use crate::doc::{self, Says};
 use crate::emit::Emitter;
+use crate::helpers::Helper;
 use crate::ident::{Taken, literal, pascal};
+use crate::lenient;
+use crate::objects::called;
 use crate::shape::{Choice, Part, Shape, Slot, expand, nullable};
 use flowapi::graph::{Kind, Lit};
 use flowapi::id::TypeId;
 use std::fmt::Write as _;
 
 const DERIVE: &str = "#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]\n";
+/// Of a type whose `Read` is printed.
+const DERIVE_READ: &str = "#[derive(Serialize, Debug, Clone, PartialEq)]\n";
 const INDENT: &str = "    ";
 
 /// A declaration: its doc comment, then the item its type reads as.
@@ -34,7 +44,9 @@ pub(crate) fn decl(e: &mut Emitter<'_, '_>, i: usize, id: TypeId, out: &mut Stri
                 return;
             }
             match parts.pop() {
-                Some(Part::Object(shape, _)) if parts.is_empty() => body_struct(e, i, &shape, out),
+                Some(Part::Object(shape, _)) if parts.is_empty() && !shape.is_map() => {
+                    body_struct(e, i, &shape, out)
+                }
                 Some(Part::Lits(lits)) if parts.is_empty() => body_lits(e, i, &lits, out),
                 last => {
                     parts.extend(last);
@@ -46,11 +58,18 @@ pub(crate) fn decl(e: &mut Emitter<'_, '_>, i: usize, id: TypeId, out: &mut Stri
     }
 }
 
+fn derive(e: &Emitter<'_, '_>) -> &'static str {
+    if e.target.reader { DERIVE_READ } else { DERIVE }
+}
+
 fn alias(e: &mut Emitter<'_, '_>, i: usize, text: &str, out: &mut String) {
     let name = e.name(i).to_owned();
     if e.plan.newtype.binary_search(&i).is_ok() {
-        out.push_str(DERIVE);
+        out.push_str(derive(e));
         let _ = writeln!(out, "#[serde(transparent)]\npub struct {name}(pub {text});");
+        if e.target.reader {
+            reader::newtype(&name, out);
+        }
     } else {
         let _ = writeln!(out, "pub type {name} = {text};");
         if let Some(item) = e.items.get_mut(i) {
@@ -92,11 +111,16 @@ pub(crate) fn untagged<'p, 't>(
 
 fn body_struct(e: &mut Emitter<'_, '_>, i: usize, s: &Shape<'_>, out: &mut String) {
     let p = e.p;
-    out.push_str(DERIVE);
-    if s.extra == Slot::Never {
+    let name = e.name(i).to_owned();
+    let mut functions = String::new();
+    let mut entries = reader::Entries::default();
+    let reader = e.target.reader;
+    out.push_str(derive(e));
+    if s.extra == Slot::Never && !reader {
         out.push_str("#[serde(deny_unknown_fields)]\n");
     }
-    let _ = writeln!(out, "pub struct {} {{", e.name(i));
+    let _ = writeln!(out, "pub struct {name} {{");
+    let mut held = constructor::Held::default();
     let (names, mut idents) = crate::ident::fields(s.fields.iter().map(|f| f.name));
     for (f, ident) in s.fields.iter().zip(names) {
         if let Some(d) = f.doc {
@@ -113,30 +137,33 @@ fn body_struct(e: &mut Emitter<'_, '_>, i: usize, s: &Shape<'_>, out: &mut Strin
         }
         let ty = e.slot(i, f.ty, f.name, true);
         let null_ok = nullable(p, f.ty);
+        let by = lenient::with(
+            e,
+            &lenient::Field {
+                from: &f.from,
+                ty: &ty,
+                required: f.required,
+                within: &name,
+                ident: &ident,
+            },
+            &mut functions,
+        );
+        // Absent is `None`, `null` is `Some(None)`: the two stay apart.
+        let apart = !f.required && null_ok;
+        entries.push(f.name, &ident, f.required, apart && by.is_none(), by);
+        attrs.extend(attributes(e, f.required, null_ok, &ty));
         let ty = if f.required {
-            // A field whose type reads `null` is optional to serde unless it is read by hand.
-            if null_ok && ty != "serde_json::Value" && ty != "()" {
-                attrs.push(String::from(
-                    "deserialize_with = \"Deserialize::deserialize\"",
-                ));
-            }
             ty
         } else {
-            attrs.push(String::from(
-                "default, skip_serializing_if = \"Option::is_none\"",
-            ));
-            if null_ok {
-                // Absent is `None`, `null` is `Some(None)`: the two stay apart.
-                attrs.push(String::from("deserialize_with = \"deserialize_some\""));
-                e.uses.helpers.some = true;
-            }
             format!("Option<{ty}>")
         };
+        held.push(&ident, &ty, f.required);
         if !attrs.is_empty() {
             let _ = writeln!(out, "{INDENT}#[serde({})]", attrs.join(", "));
         }
         let _ = writeln!(out, "{INDENT}pub {ident}: {ty},");
     }
+    let mut extra = None;
     if s.extra != Slot::Never {
         let value = e.slot(i, s.extra, "extra", false);
         e.uses.map = true;
@@ -144,22 +171,61 @@ fn body_struct(e: &mut Emitter<'_, '_>, i: usize, s: &Shape<'_>, out: &mut Strin
         let _ = writeln!(out, "{INDENT}/// Every other property.");
         let _ = writeln!(out, "{INDENT}#[serde(flatten)]");
         let _ = writeln!(out, "{INDENT}pub {ident}: BTreeMap<String, {value}>,");
+        held.extra(&ident);
+        extra = Some(ident);
     }
     out.push_str("}\n");
+    if e.target.constructors {
+        held.print(&name, out);
+    }
+    if reader {
+        entries.print(&name, extra.as_deref(), out);
+    }
+    out.push_str(&functions);
+}
+
+/// What tells serde's derive how a field is left out and read; the last only where it reads.
+fn attributes(e: &mut Emitter<'_, '_>, required: bool, null_ok: bool, ty: &str) -> Vec<String> {
+    let mut attrs = Vec::new();
+    let reader = e.target.reader;
+    if !required {
+        let default = if reader { "" } else { "default, " };
+        attrs.push(format!(
+            "{default}skip_serializing_if = \"Option::is_none\""
+        ));
+    }
+    if reader || !null_ok {
+        return attrs;
+    }
+    if !required {
+        attrs.push(String::from("deserialize_with = \"deserialize_some\""));
+        e.uses.helpers.insert(Helper::Some);
+    } else if ty != "serde_json::Value" && ty != "()" {
+        // A field whose type reads `null` is optional to serde unless it is read by hand.
+        attrs.push(String::from(
+            "deserialize_with = \"Deserialize::deserialize\"",
+        ));
+    }
+    attrs
 }
 
 fn body_lits(e: &Emitter<'_, '_>, i: usize, lits: &[&Lit<'_>], out: &mut String) {
-    out.push_str(DERIVE);
+    out.push_str(derive(e));
     let _ = writeln!(out, "pub enum {} {{", e.name(i));
     let mut idents = Taken::default();
+    let mut variants: Vec<(String, &str)> = Vec::with_capacity(lits.len());
     for l in lits {
         let ident = idents.take(&pascal(&l.norm, "Empty", "V"));
         if ident != l.norm {
             let _ = writeln!(out, "{INDENT}#[serde(rename = {})]", literal(&l.norm));
         }
         let _ = writeln!(out, "{INDENT}{ident},");
+        variants.push((ident, &l.norm));
     }
     out.push_str("}\n");
+    if e.target.reader {
+        reader::strings(e.name(i), &variants, out);
+    }
 }
 
 fn body_untagged<'p, 't>(
@@ -169,14 +235,21 @@ fn body_untagged<'p, 't>(
     out: &mut String,
 ) {
     let p = e.p;
-    out.push_str(DERIVE);
+    if let Some(how) = crate::union::dispatch(p, parts) {
+        return told::print(e, i, parts, &how, out);
+    }
+    let mut parts = parts.to_vec();
+    crate::shape::order(p, &mut parts);
+    out.push_str(derive(e));
     out.push_str("#[serde(untagged)]\n");
+    let mut variants: Vec<(String, bool)> = Vec::with_capacity(parts.len());
     let mut body = String::new();
     let mut idents = Taken::default();
-    for part in parts {
+    for part in &parts {
         let ident = idents.take(&variant(e, part));
         if matches!(part, Part::Null) {
             let _ = writeln!(body, "{INDENT}{ident},");
+            variants.push((ident, true));
             continue;
         }
         if let Part::Ref(r) = part {
@@ -189,10 +262,14 @@ fn body_untagged<'p, 't>(
         }
         let payload = e.part(i, (i, crate::emit::ITEM_LITS), part.clone(), &ident, true);
         let _ = writeln!(body, "{INDENT}{ident}({payload}),");
+        variants.push((ident, false));
     }
     let _ = writeln!(out, "pub enum {} {{", e.name(i));
     out.push_str(&body);
     out.push_str("}\n");
+    if e.target.reader {
+        reader::tried(e.name(i), &variants, out);
+    }
 }
 
 /// A variant's name: the type it holds when that is named, else the JSON kind.
@@ -205,9 +282,12 @@ fn variant(e: &Emitter<'_, '_>, part: &Part<'_, '_>) -> String {
         Part::Num => String::from("Number"),
         Part::Str | Part::Lits(_) => String::from("String"),
         Part::Array(_) => String::from("Array"),
-        Part::Object(..) => String::from("Object"),
+        Part::Object(_, src) => (src.name.clone())
+            .or_else(|| Some(called(p, src.ty)).filter(|n| !n.is_empty()))
+            .unwrap_or_else(|| String::from("Object")),
         Part::Ref(r) => match p.name_of(*r) {
             Some(name) => name.to_owned(),
+            None if !called(p, *r).is_empty() => called(p, *r),
             None => String::from(match &p.get(*r).kind {
                 Kind::Intersection(_) => "AllOf",
                 Kind::Union(_) => "AnyOf",

@@ -3,38 +3,104 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[derive(Serialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
 pub enum Old {
-    Bool(bool),
-    Null,
+    Old(BTreeMap<String, serde_json::Value>),
     Array(Vec<String>),
-    Object(OldObject),
     String(String),
     Number(f64),
+    Bool(bool),
+    Null,
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct OldObject {
-    /// Every other property.
-    #[serde(flatten)]
-    pub extra: BTreeMap<String, serde_json::Value>,
+impl<'de> Deserialize<'de> for Old {
+    fn deserialize<__D: serde::Deserializer<'de>>(deserializer: __D) -> Result<Self, __D::Error> {
+        struct __Reader;
+        impl<'de> serde::de::Visitor<'de> for __Reader {
+            type Value = Old;
+            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("a value of Old")
+            }
+            fn visit_bool<__E: serde::de::Error>(self, v: bool) -> Result<Old, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(Old::Bool)
+            }
+            fn visit_i64<__E: serde::de::Error>(self, v: i64) -> Result<Old, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(Old::Number)
+            }
+            fn visit_u64<__E: serde::de::Error>(self, v: u64) -> Result<Old, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(Old::Number)
+            }
+            fn visit_f64<__E: serde::de::Error>(self, v: f64) -> Result<Old, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(Old::Number)
+            }
+            fn visit_str<__E: serde::de::Error>(self, v: &str) -> Result<Old, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(Old::String)
+            }
+            fn visit_unit<__E: serde::de::Error>(self) -> Result<Old, __E> {
+                Ok(Old::Null)
+            }
+            fn visit_none<__E: serde::de::Error>(self) -> Result<Old, __E> {
+                Ok(Old::Null)
+            }
+            fn visit_seq<__A: serde::de::SeqAccess<'de>>(self, seq: __A) -> Result<Old, __A::Error> {
+                Deserialize::deserialize(serde::de::value::SeqAccessDeserializer::new(seq)).map(Old::Array)
+            }
+            fn visit_map<__A: serde::de::MapAccess<'de>>(self, map: __A) -> Result<Old, __A::Error> {
+                Deserialize::deserialize(serde::de::value::MapAccessDeserializer::new(map)).map(Old::Old)
+            }
+        }
+        deserializer.deserialize_any(__Reader)
+    }
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[derive(Serialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
 pub enum New {
-    Bool(bool),
-    Null,
+    New(BTreeMap<String, serde_json::Value>),
     Array(Vec<String>),
-    Object(NewObject),
     String(String),
     Number(f64),
+    Bool(bool),
+    Null,
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct NewObject {
-    /// Every other property.
-    #[serde(flatten)]
-    pub extra: BTreeMap<String, serde_json::Value>,
+impl<'de> Deserialize<'de> for New {
+    fn deserialize<__D: serde::Deserializer<'de>>(deserializer: __D) -> Result<Self, __D::Error> {
+        struct __Reader;
+        impl<'de> serde::de::Visitor<'de> for __Reader {
+            type Value = New;
+            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("a value of New")
+            }
+            fn visit_bool<__E: serde::de::Error>(self, v: bool) -> Result<New, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(New::Bool)
+            }
+            fn visit_i64<__E: serde::de::Error>(self, v: i64) -> Result<New, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(New::Number)
+            }
+            fn visit_u64<__E: serde::de::Error>(self, v: u64) -> Result<New, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(New::Number)
+            }
+            fn visit_f64<__E: serde::de::Error>(self, v: f64) -> Result<New, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(New::Number)
+            }
+            fn visit_str<__E: serde::de::Error>(self, v: &str) -> Result<New, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(New::String)
+            }
+            fn visit_unit<__E: serde::de::Error>(self) -> Result<New, __E> {
+                Ok(New::Null)
+            }
+            fn visit_none<__E: serde::de::Error>(self) -> Result<New, __E> {
+                Ok(New::Null)
+            }
+            fn visit_seq<__A: serde::de::SeqAccess<'de>>(self, seq: __A) -> Result<New, __A::Error> {
+                Deserialize::deserialize(serde::de::value::SeqAccessDeserializer::new(seq)).map(New::Array)
+            }
+            fn visit_map<__A: serde::de::MapAccess<'de>>(self, map: __A) -> Result<New, __A::Error> {
+                Deserialize::deserialize(serde::de::value::MapAccessDeserializer::new(map)).map(New::New)
+            }
+        }
+        deserializer.deserialize_any(__Reader)
+    }
 }

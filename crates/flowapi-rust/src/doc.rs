@@ -20,14 +20,36 @@ pub(crate) struct Says {
 
 /// The lines of a type's documentation.
 pub(crate) fn lines(ty: &Type<'_>, says: Says) -> Vec<String> {
+    let texts = [ty.title.as_deref(), ty.description.as_deref()];
+    let mut out = prose(texts.into_iter().flatten().filter(|_| says.text));
+    if says.text && ty.deprecated {
+        out.push(String::from("Deprecated."));
+    }
+    let mut unchecked: Vec<&str> = if says.lossy {
+        ty.lossy.iter().map(|k| k.name()).collect()
+    } else {
+        Vec::new()
+    };
+    if says.widened {
+        unchecked.push("allOf");
+    }
+    if !unchecked.is_empty() {
+        out.push(format!(
+            "Not checked by this type: {}.",
+            unchecked.join(", ")
+        ));
+    }
+    while out.last().is_some_and(String::is_empty) {
+        out.pop();
+    }
+    out
+}
+
+/// Texts written as Markdown, as rustdoc reads it, an empty line between two.
+pub(crate) fn prose<'a>(texts: impl Iterator<Item = &'a str>) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let mut fenced = false;
-    let texts = if says.text {
-        [&ty.title, &ty.description]
-    } else {
-        [&None, &None]
-    };
-    for text in texts.into_iter().flatten() {
+    for text in texts {
         if !out.is_empty() {
             out.push(String::new());
         }
@@ -50,23 +72,6 @@ pub(crate) fn lines(ty: &Type<'_>, says: Says) -> Vec<String> {
     }
     if fenced {
         out.push(String::from("```"));
-    }
-    if says.text && ty.deprecated {
-        out.push(String::from("Deprecated."));
-    }
-    let mut unchecked: Vec<&str> = if says.lossy {
-        ty.lossy.iter().map(|k| k.name()).collect()
-    } else {
-        Vec::new()
-    };
-    if says.widened {
-        unchecked.push("allOf");
-    }
-    if !unchecked.is_empty() {
-        out.push(format!(
-            "Not checked by this type: {}.",
-            unchecked.join(", ")
-        ));
     }
     while out.last().is_some_and(String::is_empty) {
         out.pop();

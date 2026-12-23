@@ -3,17 +3,17 @@
   "dialect": "2020-12",
   "target": "rust (serde)",
   "totals": {
-    "groups": 615,
-    "groups_run": 411,
-    "generated": 411,
+    "groups": 622,
+    "groups_run": 418,
+    "generated": 418,
     "generation_errors": 0,
     "invalid_rust": 0,
-    "valid_cases": 787,
-    "valid_accepted": 787,
-    "invalid_cases": 543,
-    "invalid_rejected": 330,
+    "valid_cases": 819,
+    "valid_accepted": 819,
+    "invalid_cases": 561,
+    "invalid_rejected": 345,
     "soundness_percent": "100.0",
-    "precision_percent": "60.7"
+    "precision_percent": "61.4"
   },
   "files": {
     "additionalProperties": {
@@ -854,6 +854,18 @@
       "valid_accepted": 8,
       "invalid_cases": 3,
       "invalid_rejected": 3,
+      "unsound": []
+    },
+    "flowapi-told": {
+      "groups": 7,
+      "skipped": 0,
+      "generated": 7,
+      "generation_errors": [],
+      "invalid_rust": [],
+      "valid_cases": 32,
+      "valid_accepted": 32,
+      "invalid_cases": 18,
+      "invalid_rejected": 15,
       "unsound": []
     }
   }

@@ -125,6 +125,7 @@ describe('the command prints what the Rust command prints', () => {
     }
     expect(other).toEqual([
       'Usage: flowapi <description> [-o <types.ts>] [--sdk] [--quiet]',
+      '       flowapi rpc <protocol.json> [--extend <extension.json>]... -o <dir> [--as <side>] [--quiet]',
       '                        reads its response, with no HTTP library and no I/O',
     ])
     expect(actual.status).toBe(0)

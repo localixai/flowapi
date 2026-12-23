@@ -38,47 +38,97 @@ pub struct ApConflict {
     pub extra: BTreeMap<String, Integer>,
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct ApOnly {
-    /// Every other property.
-    #[serde(flatten)]
-    pub extra: BTreeMap<String, Integer>,
-}
+pub type ApOnly = BTreeMap<String, Integer>;
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct ApOneOf {
-    /// Every other property.
-    #[serde(flatten)]
-    pub extra: BTreeMap<String, ApOneOfExtra>,
-}
+pub type ApOneOf = BTreeMap<String, ApOneOfValue>;
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[derive(Serialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
-pub enum ApOneOfExtra {
-    Integer(Integer),
+pub enum ApOneOfValue {
     String(String),
+    Integer(Integer),
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct Bare {
-    /// Every other property.
-    #[serde(flatten)]
-    pub extra: BTreeMap<String, serde_json::Value>,
+impl<'de> Deserialize<'de> for ApOneOfValue {
+    fn deserialize<__D: serde::Deserializer<'de>>(deserializer: __D) -> Result<Self, __D::Error> {
+        struct __Reader;
+        impl serde::de::Visitor<'_> for __Reader {
+            type Value = ApOneOfValue;
+            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("a value of ApOneOfValue")
+            }
+            fn visit_i64<__E: serde::de::Error>(self, v: i64) -> Result<ApOneOfValue, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(ApOneOfValue::Integer)
+            }
+            fn visit_u64<__E: serde::de::Error>(self, v: u64) -> Result<ApOneOfValue, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(ApOneOfValue::Integer)
+            }
+            fn visit_f64<__E: serde::de::Error>(self, v: f64) -> Result<ApOneOfValue, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(ApOneOfValue::Integer)
+            }
+            fn visit_str<__E: serde::de::Error>(self, v: &str) -> Result<ApOneOfValue, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(ApOneOfValue::String)
+            }
+        }
+        deserializer.deserialize_any(__Reader)
+    }
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub type Bare = BTreeMap<String, serde_json::Value>;
+
+#[derive(Serialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
 pub enum NoType {
-    Bool(bool),
-    Null,
+    NoType(NoTypeNoType),
     Array(Vec<serde_json::Value>),
-    Object(NoTypeObject),
     String(String),
     Number(f64),
+    Bool(bool),
+    Null,
+}
+
+impl<'de> Deserialize<'de> for NoType {
+    fn deserialize<__D: serde::Deserializer<'de>>(deserializer: __D) -> Result<Self, __D::Error> {
+        struct __Reader;
+        impl<'de> serde::de::Visitor<'de> for __Reader {
+            type Value = NoType;
+            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("a value of NoType")
+            }
+            fn visit_bool<__E: serde::de::Error>(self, v: bool) -> Result<NoType, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(NoType::Bool)
+            }
+            fn visit_i64<__E: serde::de::Error>(self, v: i64) -> Result<NoType, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(NoType::Number)
+            }
+            fn visit_u64<__E: serde::de::Error>(self, v: u64) -> Result<NoType, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(NoType::Number)
+            }
+            fn visit_f64<__E: serde::de::Error>(self, v: f64) -> Result<NoType, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(NoType::Number)
+            }
+            fn visit_str<__E: serde::de::Error>(self, v: &str) -> Result<NoType, __E> {
+                Deserialize::deserialize(serde::de::IntoDeserializer::into_deserializer(v)).map(NoType::String)
+            }
+            fn visit_unit<__E: serde::de::Error>(self) -> Result<NoType, __E> {
+                Ok(NoType::Null)
+            }
+            fn visit_none<__E: serde::de::Error>(self) -> Result<NoType, __E> {
+                Ok(NoType::Null)
+            }
+            fn visit_seq<__A: serde::de::SeqAccess<'de>>(self, seq: __A) -> Result<NoType, __A::Error> {
+                Deserialize::deserialize(serde::de::value::SeqAccessDeserializer::new(seq)).map(NoType::Array)
+            }
+            fn visit_map<__A: serde::de::MapAccess<'de>>(self, map: __A) -> Result<NoType, __A::Error> {
+                Deserialize::deserialize(serde::de::value::MapAccessDeserializer::new(map)).map(NoType::NoType)
+            }
+        }
+        deserializer.deserialize_any(__Reader)
+    }
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct NoTypeObject {
+pub struct NoTypeNoType {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub a: Option<String>,
     /// Every other property.
@@ -141,12 +191,7 @@ pub struct Defaults {
     pub extra: BTreeMap<String, serde_json::Value>,
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct ApNull {
-    /// Every other property.
-    #[serde(flatten)]
-    pub extra: BTreeMap<String, Option<String>>,
-}
+pub type ApNull = BTreeMap<String, Option<String>>;
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -194,8 +239,25 @@ impl Default for IntegerRepr {
     }
 }
 
+/// 2^64: the first number past `u64`.
+const PAST_U64: f64 = f64::from_bits(0x43F0_0000_0000_0000);
+/// -2^63, `i64::MIN`.
+const LEAST_I64: f64 = f64::from_bits(0xC3E0_0000_0000_0000);
+/// 2^127: the first number past `i128`.
+const PAST_I128: f64 = f64::from_bits(0x47E0_0000_0000_0000);
+/// -2^127, `i128::MIN`.
+const LEAST_I128: f64 = f64::from_bits(0xC7E0_0000_0000_0000);
+
+// A cast to `i128` is of a whole number its range was checked for; one to `f64` is the nearest.
+#[allow(
+    clippy::allow_attributes,
+    clippy::allow_attributes_without_reason,
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss
+)]
 impl Integer {
     /// The value, when an `i64` holds it.
+    #[must_use]
     pub fn as_i64(&self) -> Option<i64> {
         match self.0 {
             IntegerRepr::Exact(v) => i64::try_from(v).ok(),
@@ -204,6 +266,7 @@ impl Integer {
     }
 
     /// The value, when a `u64` holds it.
+    #[must_use]
     pub fn as_u64(&self) -> Option<u64> {
         match self.0 {
             IntegerRepr::Exact(v) => u64::try_from(v).ok(),
@@ -212,20 +275,17 @@ impl Integer {
     }
 
     /// The value, when an `i128` holds it (exact past `u64` only as far as the `f64` was).
+    #[must_use]
     pub fn as_i128(&self) -> Option<i128> {
         match self.0 {
             IntegerRepr::Exact(v) => Some(v),
-            // From -2^127 up to (not including) 2^127.
-            IntegerRepr::Wide(v)
-                if (-1.701_411_834_604_692_3e38..1.701_411_834_604_692_3e38).contains(&v) =>
-            {
-                Some(v as i128)
-            }
+            IntegerRepr::Wide(v) if (LEAST_I128..PAST_I128).contains(&v) => Some(v as i128),
             IntegerRepr::Wide(_) => None,
         }
     }
 
     /// The nearest `f64`.
+    #[must_use]
     pub fn as_f64(&self) -> f64 {
         match self.0 {
             IntegerRepr::Exact(v) => v as f64,
@@ -234,18 +294,17 @@ impl Integer {
     }
 
     /// A whole, finite `f64` as an integer; `None` for a fraction, NaN or an infinity.
+    #[must_use]
     pub fn from_f64(v: f64) -> Option<Self> {
         if !v.is_finite() || v.fract() != 0.0 {
             return None;
         }
-        // From -2^63 up to (not including) 2^64: what `i64` and `u64` hold together.
-        Some(Self(
-            if (-9_223_372_036_854_775_808.0..18_446_744_073_709_551_616.0).contains(&v) {
-                IntegerRepr::Exact(v as i128)
-            } else {
-                IntegerRepr::Wide(v)
-            },
-        ))
+        // What `i64` and `u64` hold together is exact.
+        Some(Self(if (LEAST_I64..PAST_U64).contains(&v) {
+            IntegerRepr::Exact(v as i128)
+        } else {
+            IntegerRepr::Wide(v)
+        }))
     }
 }
 
@@ -339,6 +398,12 @@ impl Serialize for Integer {
 impl<'de> Deserialize<'de> for Integer {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         struct Reader;
+        // Past `u64` it is the nearest `f64`, as one read from the text is.
+        #[allow(
+            clippy::allow_attributes,
+            clippy::allow_attributes_without_reason,
+            clippy::cast_precision_loss
+        )]
         impl serde::de::Visitor<'_> for Reader {
             type Value = Integer;
             fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

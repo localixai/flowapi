@@ -19,12 +19,14 @@ mod objects;
 mod ops;
 mod own;
 mod read;
+mod reserve;
 mod unevaluated;
 mod vocab;
 
 pub use affix::Affix;
 pub use branches::{Array, Bools, Branches, Kinds, Lit, Numbers, Object, Pattern, Prop, Strings};
 pub use build::{build, build_with};
+pub use reserve::Reserved;
 
 use crate::id::{DocId, NodeId, TypeId};
 use crate::schema::Keyword;
@@ -46,6 +48,19 @@ pub enum Kind<'t> {
     Intersection(Vec<TypeId>),
     /// The same values as another type: a `$ref`, kept so the target's name is kept.
     Alias(TypeId),
+}
+
+impl<'t> Kind<'t> {
+    /// The objects it allows, when it is the values of each kind and allows any.
+    #[must_use]
+    pub fn object(&self) -> Option<&Object<'t>> {
+        match self {
+            Self::Value(b) => b.object.as_ref(),
+            Self::Any | Self::Never | Self::Union(_) | Self::Intersection(_) | Self::Alias(_) => {
+                None
+            }
+        }
+    }
 }
 
 /// The schema a type was read from.
@@ -71,6 +86,10 @@ pub struct Type<'t> {
     /// The keywords of its schema that narrow it in a way no type here expresses: the type is
     /// wider than the schema there, never narrower.
     pub lossy: Vec<Keyword>,
+    /// The strings a property of its objects never holds, as its `not` says.
+    pub reserved: Option<Reserved<'t>>,
+    /// The types a merge made it from; empty for a type of a schema's own.
+    pub merged: Vec<TypeId>,
     /// `deprecated: true`.
     pub deprecated: bool,
     /// `readOnly: true`.
@@ -89,6 +108,8 @@ impl Type<'_> {
             title: None,
             description: None,
             lossy: Vec::new(),
+            reserved: None,
+            merged: Vec::new(),
             deprecated: false,
             read_only: false,
             write_only: false,

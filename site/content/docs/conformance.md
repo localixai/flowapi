@@ -28,7 +28,7 @@ Per keyword, and on the groups every tool could generate: [conformance/results/c
 
 ## The Rust target
 
-For Rust, a valid case counts as accepted when serde reads it into the printed type and writes it back unchanged, and an invalid case counts as rejected when serde refuses it. Soundness is 100.0% here too (787 of 787 valid cases), and precision is 60.7% (330 of 543). Our own cases run beside the suite's, for integers up to 2^64 and past it ([conformance/results/suite-rust.md](https://github.com/localixai/flowapi/blob/main/conformance/results/suite-rust.md)).
+For Rust, a valid case counts as accepted when serde reads it into the printed type and writes it back unchanged, and an invalid case counts as rejected when serde refuses it. Soundness is 100.0% here too (819 of 819 valid cases, our own among them), and precision is 61.4% (345 of 561). A JSON-RPC module's types read by code of their own rather than serde's derive; the same cases go through it, with the same result ([conformance/results/suite-rust-reader.md](https://github.com/localixai/flowapi/blob/main/conformance/results/suite-rust-reader.md)). Our own cases run beside the suite's, for integers up to 2^64 and past it ([conformance/results/suite-rust.md](https://github.com/localixai/flowapi/blob/main/conformance/results/suite-rust.md)).
 
 ## Past the suite
 

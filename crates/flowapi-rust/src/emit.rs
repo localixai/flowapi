@@ -3,12 +3,13 @@
 //! `PetOwner`) and printed after its parent. A reference renders as text; a reference that
 //! closes a cycle of by-value holds is boxed, as the [`Plan`] of a first pass says.
 
+use crate::helpers::Helper;
 use crate::ident::{Taken, pascal};
-use crate::shape::{Choice, Part, Shape, Slot, expand};
+use crate::shape::{Choice, Part, Shape, Slot, Src, expand};
 use flowapi::Program;
 use flowapi::graph::{Array, Lit};
 use flowapi::id::TypeId;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// What the first pass found: the references to box, the aliases to make newtypes.
 #[derive(Default)]
@@ -22,7 +23,7 @@ pub(crate) struct Plan {
 /// What an item is printed from.
 pub(crate) enum Job<'p, 't> {
     Decl(TypeId),
-    Shape(Shape<'p>, TypeId),
+    Shape(Shape<'p>, Src),
     Lits(Vec<&'p Lit<'t>>),
     Choice(Vec<Part<'p, 't>>),
 }
@@ -41,29 +42,26 @@ pub(crate) struct Item<'p, 't> {
 #[derive(Default)]
 pub(crate) struct Uses {
     pub(crate) map: bool,
-    pub(crate) helpers: Helpers,
-}
-
-/// The items the file defines only when a type uses them.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Helpers {
-    pub(crate) never: bool,
-    pub(crate) some: bool,
-    pub(crate) integer: bool,
+    pub(crate) helpers: BTreeSet<Helper>,
 }
 
 /// Keys of the unnamed items, so that a type reached twice is one item.
-const OBJECT: u8 = 1;
-const LITS: u8 = 2;
-const CHOICE: u8 = 3;
+const OBJECT: u32 = 1;
+const LITS: u32 = 2;
+const CHOICE: u32 = 3;
 /// The literals of an untagged item's string variant, keyed by the item.
-pub(crate) const ITEM_LITS: u8 = 4;
+pub(crate) const ITEM_LITS: u32 = 4;
+/// A union's member with no field for its tag.
+pub(crate) const MEMBER: u32 = 5;
+/// Between a key of one of the structs a type is spread into and the same key of the next.
+pub(crate) const STRUCT: u32 = 8;
 
 pub(crate) struct Emitter<'p, 't> {
     pub(crate) p: &'p Program<'t>,
+    pub(crate) target: &'p crate::Rust,
     pub(crate) items: Vec<Item<'p, 't>>,
     decl_of: BTreeMap<usize, usize>,
-    memo: BTreeMap<(usize, u8), usize>,
+    memo: BTreeMap<(usize, u32), usize>,
     names: Taken,
     /// `(from, to, by value)`.
     pub(crate) edges: Vec<(usize, usize, bool)>,
@@ -72,7 +70,12 @@ pub(crate) struct Emitter<'p, 't> {
 }
 
 impl<'p, 't> Emitter<'p, 't> {
-    pub(crate) fn new(p: &'p Program<'t>, plan: Plan, reserved: &[&str]) -> Self {
+    pub(crate) fn new(
+        p: &'p Program<'t>,
+        target: &'p crate::Rust,
+        plan: Plan,
+        reserved: &[&str],
+    ) -> Self {
         let decls = p.decls();
         let mut names = Taken::of(reserved.iter().copied());
         let mut items = Vec::with_capacity(decls.len() * 2);
@@ -90,6 +93,7 @@ impl<'p, 't> Emitter<'p, 't> {
         }
         Self {
             p,
+            target,
             items,
             decl_of,
             memo: BTreeMap::new(),
@@ -124,7 +128,7 @@ impl<'p, 't> Emitter<'p, 't> {
         let mut out = String::new();
         match job {
             Job::Decl(id) => crate::item::decl(self, i, id, &mut out),
-            Job::Shape(shape, src) => crate::item::shape(self, i, &shape, src, &mut out),
+            Job::Shape(shape, src) => crate::item::shape(self, i, &shape, src.doc, &mut out),
             Job::Lits(lits) => crate::item::lits(self, i, &lits, &mut out),
             Job::Choice(parts) => crate::item::untagged(self, i, &parts, &mut out),
         }
@@ -138,7 +142,7 @@ impl<'p, 't> Emitter<'p, 't> {
         self.decl_of.get(&ty.index()).copied()
     }
 
-    /// A name no item and no reserved word has, now taken: for the SDK's own items.
+    /// A name no item and no reserved word has, now taken: for an item that is no type.
     pub(crate) fn fresh(&mut self, base: &str) -> String {
         self.names.take(base)
     }
@@ -148,7 +152,7 @@ impl<'p, 't> Emitter<'p, 't> {
     }
 
     /// A reference to an item, boxed where it closes a cycle of by-value holds.
-    fn item_ref(&mut self, cur: usize, to: usize, direct: bool) -> String {
+    pub(crate) fn item_ref(&mut self, cur: usize, to: usize, direct: bool) -> String {
         self.edges.push((cur, to, direct));
         let name = self.name(to).to_owned();
         if direct && self.plan.boxed.binary_search(&(cur, to)).is_ok() {
@@ -159,7 +163,13 @@ impl<'p, 't> Emitter<'p, 't> {
     }
 
     /// An unnamed item, named after its parent and `ctx`; the same key gives the same item.
-    fn alloc(&mut self, cur: usize, key: (usize, u8), ctx: &str, job: Job<'p, 't>) -> usize {
+    pub(crate) fn alloc(
+        &mut self,
+        cur: usize,
+        key: (usize, u32),
+        ctx: &str,
+        job: Job<'p, 't>,
+    ) -> usize {
         if let Some(&i) = self.memo.get(&key) {
             return i;
         }
@@ -181,7 +191,7 @@ impl<'p, 't> Emitter<'p, 't> {
     }
 
     pub(crate) fn never(&mut self) -> String {
-        self.uses.helpers.never = true;
+        self.uses.helpers.insert(Helper::Never);
         String::from("Never")
     }
 
@@ -245,7 +255,7 @@ impl<'p, 't> Emitter<'p, 't> {
     pub(crate) fn part(
         &mut self,
         cur: usize,
-        lits_key: (usize, u8),
+        lits_key: (usize, u32),
         part: Part<'p, 't>,
         ctx: &str,
         direct: bool,
@@ -256,7 +266,7 @@ impl<'p, 't> Emitter<'p, 't> {
             Part::Int => {
                 // JSON Schema's integer is any number with no fraction, `1.0` among them, which
                 // serde's `i64` refuses: the printed `Integer` reads both.
-                self.uses.helpers.integer = true;
+                self.uses.helpers.insert(Helper::Integer);
                 String::from("Integer")
             }
             Part::Num => String::from("f64"),
@@ -267,11 +277,30 @@ impl<'p, 't> Emitter<'p, 't> {
             }
             Part::Array(a) => self.array(cur, a, ctx),
             Part::Object(shape, src) => {
-                let to = self.alloc(cur, (src.index(), OBJECT), ctx, Job::Shape(shape, src));
-                self.item_ref(cur, to, direct)
+                let key = (src.ty.index(), OBJECT + STRUCT * src.nth);
+                self.object(cur, key, ctx, shape, src, direct)
             }
             Part::Ref(r) => self.reference(cur, r, ctx, direct),
         }
+    }
+
+    /// An object: a struct, or a map when it names no property.
+    pub(crate) fn object(
+        &mut self,
+        cur: usize,
+        key: (usize, u32),
+        ctx: &str,
+        shape: Shape<'p>,
+        src: Src,
+        direct: bool,
+    ) -> String {
+        if shape.is_map() {
+            let value = self.slot(cur, shape.extra, &format!("{ctx} value"), false);
+            self.uses.map = true;
+            return format!("BTreeMap<String, {value}>");
+        }
+        let to = self.alloc(cur, key, ctx, Job::Shape(shape, src));
+        self.item_ref(cur, to, direct)
     }
 
     /// An array: a `Vec` of its items, or a tuple when every position is fixed and nothing
@@ -288,6 +317,7 @@ impl<'p, 't> Emitter<'p, 't> {
             for &t in &a.prefix {
                 elems.push(self.slot(cur, Slot::of(p, t), &format!("{ctx} item"), true));
             }
+            self.uses.helpers.insert(Helper::Tuples);
             return if elems.len() == 1 {
                 format!("({},)", elems.join(""))
             } else {

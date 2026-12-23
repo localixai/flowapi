@@ -3,7 +3,7 @@
 Written by `cargo run --release --bin report` in `conformance/ledger/` from `requirements.json`,
 `scope.json` and the `req:` and `lossy:` markers under `crates/` and `conformance/`. Do not edit by hand.
 
-**Answered: 930 of 930 requirements in scope (100.0%): 831 covered by a test, 99 lossy with a reason; 0 missing.** Out of scope: 1787. Total: 2717.
+**Answered: 980 of 980 requirements in scope (100.0%): 881 covered by a test, 99 lossy with a reason; 0 missing.** Out of scope: 1789. Total: 2769.
 Scope: decided 2026-11-24, the SDK stage 2026-11-26 (triage-3.md), by the maintainers, owner delegated.
 
 | Text | Total | In scope | Out of scope | Covered | Lossy | Missing | Answered share |
@@ -19,7 +19,8 @@ Scope: decided 2026-11-24, the SDK stage 2026-11-26 (triage-3.md), by the mainta
 | rfc 7578 (`rfc/rfc7578.txt`) | 19 | 13 | 6 | 12 | 1 | 0 | 100.0% |
 | rfc 7617 (`rfc/rfc7617.txt`) | 10 | 3 | 7 | 3 | 0 | 0 | 100.0% |
 | rfc 9110 (`rfc/rfc9110.xml`) | 412 | 25 | 387 | 25 | 0 | 0 | 100.0% |
-| **All** | 2717 | 930 | 1787 | 831 | 99 | 0 | 100.0% |
+| json-rpc 2.0 (`jsonrpc/2.0.html`) | 52 | 50 | 2 | 50 | 0 | 0 | 100.0% |
+| **All** | 2769 | 980 | 1789 | 881 | 99 | 0 | 100.0% |
 
 ## By level
 
@@ -36,6 +37,7 @@ Scope: decided 2026-11-24, the SDK stage 2026-11-26 (triage-3.md), by the mainta
 | rfc 7578 (`rfc/rfc7578.txt`) | 8 | 7 | 4 | 0 | 0 |
 | rfc 7617 (`rfc/rfc7617.txt`) | 5 | 2 | 3 | 0 | 0 |
 | rfc 9110 (`rfc/rfc9110.xml`) | 200 | 116 | 96 | 0 | 0 |
+| json-rpc 2.0 (`jsonrpc/2.0.html`) | 25 | 4 | 6 | 17 | 0 |
 
 ## openapi 2.0 — `openapi/2.0.md`
 
@@ -416,6 +418,18 @@ Scope: decided 2026-11-24, the SDK stage 2026-11-26 (triage-3.md), by the mainta
 | `8` | 34 | 2 | 32 | 2 | 0 | 0 | 100.0% |
 | `9` | 46 | 6 | 40 | 6 | 0 | 0 | 100.0% |
 
+## json-rpc 2.0 — `jsonrpc/2.0.html`
+
+| Section (id after `jsonrpc-2.0.`) | Total | In scope | Out of scope | Covered | Lossy | Missing | Answered share |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `batch` | 7 | 6 | 1 | 6 | 0 | 0 | 100.0% |
+| `error-object` | 12 | 12 | 0 | 12 | 0 | 0 | 100.0% |
+| `extensions` | 2 | 1 | 1 | 1 | 0 | 0 | 100.0% |
+| `notification` | 1 | 1 | 0 | 1 | 0 | 0 | 100.0% |
+| `parameter-structures` | 5 | 5 | 0 | 5 | 0 | 0 | 100.0% |
+| `request-object` | 10 | 10 | 0 | 10 | 0 | 0 | 100.0% |
+| `response-object` | 15 | 15 | 0 | 15 | 0 | 0 | 100.0% |
+
 ## Markers per file
 
 | File | Requirements |
@@ -424,6 +438,10 @@ Scope: decided 2026-11-24, the SDK stage 2026-11-26 (triage-3.md), by the mainta
 | `conformance/sdk/cases.json` | 124 |
 | `crates/flowapi-cli/tests/documents_cli.rs` | 8 |
 | `crates/flowapi-cli/tests/openapi_cli.rs` | 30 |
+| `crates/flowapi-rpc-rust/tests/peer.rs` | 33 |
+| `crates/flowapi-rpc-rust/tests/spec.rs` | 14 |
+| `crates/flowapi-rpc-ts/tests/spec.mjs` | 13 |
+| `crates/flowapi-rpc/tests/diagnostics.rs` | 3 |
 | `crates/flowapi-sdk/tests/cases/defaults.json` | 12 |
 | `crates/flowapi-sdk/tests/cases/encoding-v30.json` | 6 |
 | `crates/flowapi-sdk/tests/cases/encoding-v32.json` | 19 |

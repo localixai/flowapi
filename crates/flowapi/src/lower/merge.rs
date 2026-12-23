@@ -96,7 +96,9 @@ impl<'t> Merger<'_, 't> {
         if let Some(&t) = self.made.get(&key) {
             return t;
         }
-        let t = self.graph.push(Type::of(Kind::Intersection(key.clone())));
+        let mut ty = Type::of(Kind::Intersection(key.clone()));
+        ty.merged.clone_from(&key);
+        let t = self.graph.push(ty);
         let k = self.kind_of(a).meet(self.kind_of(b));
         self.kinds.push(k);
         self.made.insert(key, t);
@@ -152,6 +154,7 @@ impl<'t> Merger<'_, 't> {
             }
         }
         dedupe(&mut parts);
+        self.keep_reserved(id, &parts);
         let allowed = parts
             .iter()
             .map(|&m| self.kind_of(m))
@@ -206,6 +209,20 @@ impl<'t> Merger<'_, 't> {
             return self.set(id, kind);
         }
         self.set(id, collapse(others));
+    }
+}
+
+impl Merger<'_, '_> {
+    /// What one part's `not` says of a property is true of the values of all of them.
+    fn keep_reserved(&mut self, id: TypeId, parts: &[TypeId]) {
+        let said = parts
+            .iter()
+            .find_map(|&m| self.graph.get(m).reserved.clone());
+        if let Some(ty) = self.graph.types.get_mut(id.index())
+            && ty.reserved.is_none()
+        {
+            ty.reserved = said;
+        }
     }
 }
 

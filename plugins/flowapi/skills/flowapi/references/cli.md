@@ -13,7 +13,7 @@ Usage: flowapi <description> [-o <types.ts>] [--target ts|rust] [--sdk] [--quiet
        flowapi config schema
        flowapi config check <flowapi-sdk.yml> [--spec <description>] [--json]
        flowapi generate <flowapi-sdk.yml> --out <dir> [--check]
-       flowapi rpc <protocol.json> [--extend <extension.json>]... -o <dir> [--as <side>] [--quiet]
+       flowapi rpc <protocol.json> [--extend <extension.json>]... -o <dir> [--target ts|rust] [--as <side>] [--only <method>]... [--quiet]
 
   -o, --output <file>   where to write the types (standard output by default)
   -t, --target <lang>   the language of the types: ts (the default) or rust (serde)
@@ -50,6 +50,10 @@ For a JSON-RPC protocol in the ACP convention (`x-methods` by side, `x-meta`, `x
                   the peer in runtime/ (frames in and out, no I/O) and index.ts. Each --extend is
                   an extension read over the protocol, in order. --as <side> writes it for that
                   side alone: decoders only for what it receives, its peer alone
+                  With --target rust, a Rust module: mod.rs, protocol.rs (a type per method and an
+                  enum of what each side is sent), types.rs and the peer in rpc/; it needs serde
+                  and serde_json with `raw_value`. Each --only names a method, and the module is
+                  of those alone: a program is smaller by the reading of the others
 
 A description named `summary`, `config`, `generate` or `rpc` is read by its path: `flowapi ./summary`.
 ```

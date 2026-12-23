@@ -14,6 +14,7 @@ mod model;
 mod program;
 mod protocol;
 mod read;
+mod tolerance;
 
 pub use model::{
     Cancellation, ErrorCode, Hint, HintKind, Message, MetaKey, MetaPlace, Method, Named, Params,
@@ -21,6 +22,7 @@ pub use model::{
 };
 pub use program::{Typed, program, program_keeping};
 pub use protocol::Protocol;
+pub use tolerance::{Instead, Reading, readings};
 
 use flowapi::id::DocId;
 use flowapi::{Diagnostics, Documents};
@@ -38,5 +40,6 @@ pub fn read(docs: &Documents<'_>, layers: &[DocId]) -> (Protocol, Diagnostics) {
         protocol = next;
         diags.extend(found);
     }
+    read::reserved(docs, &protocol, &mut diags);
     (protocol, diags)
 }

@@ -145,7 +145,7 @@ const CARDS: Card[] = [
           grid: [
             [['dim', 'oracle'], ['dim', 'result']],
             ['suite, TypeScript: valid in', ['hi', '779 of 779']],
-            ['suite, Rust (serde): valid in', ['hi', '787 of 787']],
+            ['suite, Rust (serde): valid in', ['hi', '819 of 819']],
             ['random schemas: valid in', ['hi', '4,319 of 4,319']],
             ['OAI examples: type-check', ['hi', '78 of 78']],
             ['SDK style examples: differ', ['hi', '0 of 51']],
@@ -153,7 +153,7 @@ const CARDS: Card[] = [
           align: 'lr',
         },
       ],
-      'The oracles: 779 of 779 valid suite values for TypeScript, 787 of 787 for Rust, 4,319 of 4,319 valid values of random schemas, 78 of 78 OAI example descriptions type-check, and none of the 51 style examples differ',
+      'The oracles: 779 of 779 valid suite values for TypeScript, 819 of 819 for Rust, 4,319 of 4,319 valid values of random schemas, 78 of 78 OAI example descriptions type-check, and none of the 51 style examples differ',
     ),
   },
 ];
@@ -183,7 +183,7 @@ const landing: LandingContent = {
     title: 'Generate your types',
     aside: 'Free · MIT license',
     steps: [
-      { title: 'Run it', text: '`npx @localix-ai/flowapi openapi.json -o types.ts`, JSON or YAML. The Rust command is the same: `cargo install --locked --git https://github.com/localixai/flowapi --tag v0.5.0 flowapi-cli`.' },
+      { title: 'Run it', text: '`npx @localix-ai/flowapi openapi.json -o types.ts`, JSON or YAML. The Rust command is the same: `cargo install --locked --git https://github.com/localixai/flowapi --tag v0.6.0 flowapi-cli`.' },
       { title: 'Import the types', text: 'Each component schema is a type of its own name, each operation one with its parameters and responses, and `Paths` maps every path to them.' },
       { title: 'Add the SDK if you want it', text: '`--sdk` prints the request and response functions after the types. `flowapi generate flowapi-sdk.yml --out sdk` writes a whole client package: resources, retries, errors, pagination, tests. `--target rust` prints serde types instead. For a JSON-RPC protocol, `flowapi rpc` writes the module for either side.' },
     ],

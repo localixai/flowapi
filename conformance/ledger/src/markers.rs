@@ -7,7 +7,7 @@
 //! files of `conformance/coverage/` (evidence grouped by oracle), except build output (`target/`,
 //! `out/`), installed packages (`node_modules/`), ignored work folders (`scratch/`), the pinned texts and suites
 //! (`conformance/specs/`, `conformance/suites/`) and the ledger's own files. A marker is `req:` or
-//! `lossy:` followed by an id that starts with `oas-`, `jsonschema-` or `rfc` and a digit
+//! `lossy:` followed by an id that starts with `oas-`, `jsonschema-`, `jsonrpc-` or `rfc` and a digit
 //! (`rfc6749.`), so `req: Request` in code is not one.
 
 use std::path::{Path, PathBuf};
@@ -113,13 +113,13 @@ fn walk(root: &Path, dir: &Path, files: &mut Vec<(String, PathBuf)>) -> Result<(
     Ok(())
 }
 
-/// Whether a word is a requirement id: one of OpenAPI (`oas-`), JSON Schema (`jsonschema-`) or
-/// an RFC (`rfc` and its number).
+/// Whether a word is a requirement id: one of OpenAPI (`oas-`), JSON Schema (`jsonschema-`),
+/// JSON-RPC (`jsonrpc-`) or an RFC (`rfc` and its number).
 fn is_spec_id(id: &str) -> bool {
     let rfc = id
         .strip_prefix("rfc")
         .is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit()));
-    rfc || id.starts_with("oas-") || id.starts_with("jsonschema-")
+    rfc || id.starts_with("jsonrpc-") || id.starts_with("oas-") || id.starts_with("jsonschema-")
 }
 
 /// The ids the `req:` markers of one line name.

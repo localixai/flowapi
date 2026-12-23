@@ -18,6 +18,7 @@ Never edit one by hand; take a new release as below.
 | `rfc/rfc7578.txt` | RFC 7578, Returning Values from Forms: multipart/form-data (July 2015) | https://www.rfc-editor.org/rfc/rfc7578.txt | same | same | `813277f91c6c65c9047da9e9a8f1f0c19c1fb4bb1aaeea944bcf3bbdcc2eef49` |
 | `rfc/rfc7617.txt` | RFC 7617, The 'Basic' HTTP Authentication Scheme (September 2015) | https://www.rfc-editor.org/rfc/rfc7617.txt | same | same | `bc941321da9912fbb1bc92ad1820848ddfd3283dbfbc30f26ea2800bdaf541db` |
 | `rfc/rfc9110.xml` | RFC 9110, HTTP Semantics (June 2022, STD 97) | https://www.rfc-editor.org/rfc/rfc9110.xml | the RFC Editor's RFCXML v3 source, as published (prepped) | same | `09ec9ad4d1664623adcb298577e3fb9cd5c285f1bbe6b24d8c715b29f218e721` |
+| `jsonrpc/2.0.html` | JSON-RPC 2.0 (2010-03-26, updated 2013-01-04) | https://www.jsonrpc.org/specification | the page | (last modified 2018-06-24) | `8fe1edfdca511d309e712e47447457ea5159b728ec02071a84593aed692aefeb` |
 
 The OpenAPI files under `versions/` are the published releases; `main` only gains new ones.
 3.0.4, 3.1.2 and 3.2.1 are the latest patch releases of their minor versions on that commit
@@ -73,3 +74,6 @@ The JSON Schema files are the sources of the 2020-12 publication as Internet-Dra
    `../scope.json` classifies, and on rules that no longer fit anything. Classify the new ids and
    re-read each changed section against the tests that mark it.
 5. Commit the text, this file, `requirements.json`, `scope.json` and `REPORT.md` together.
+- **JSON-RPC 2.0**: its own notice, at the end of the page, lets it be "copied and furnished to
+  others" without restriction as long as the notice stays and the document is not modified. The
+  copy is the page as it is served, its notice in it.

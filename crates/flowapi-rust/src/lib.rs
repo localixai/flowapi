@@ -7,11 +7,27 @@
 mod cycles;
 mod doc;
 mod emit;
+mod helpers;
 mod ident;
 mod item;
+mod lenient;
+mod objects;
 mod print;
 mod sdk;
 mod shape;
+mod union;
+
+pub use lenient::{Instead, Lenient};
+
+/// How this target writes names and doc comments, for what another crate prints beside its types.
+pub mod text {
+    pub use crate::ident::{Taken as Names, literal, pascal, snake};
+
+    /// `text` as a doc comment, each line indented by `indent`; nothing for an empty one.
+    pub fn doc(out: &mut String, indent: &str, text: &str) {
+        crate::doc::write(out, indent, &crate::doc::prose(std::iter::once(text)));
+    }
+}
 
 use flowapi::lower::Capabilities;
 use flowapi::{File, IdentifierRules, Output, Program, Target};
@@ -24,6 +40,14 @@ pub struct Rust {
     /// Whether the SDK follows the types: per operation a function that writes its request and
     /// one that reads its response, sending nothing (`sdk.rs`).
     pub sdk: bool,
+    /// Whether what reads a type is printed with it, in place of serde's derive: one piece of code
+    /// a type, whoever has the value, for a module that reads a large protocol (`item/reader.rs`).
+    pub reader: bool,
+    /// The properties a protocol says to read whatever they hold, and as what; read so by a
+    /// `reader` alone.
+    pub lenient: Vec<Lenient>,
+    /// Whether a struct has a `new` of its required properties, the others absent.
+    pub constructors: bool,
 }
 
 impl Default for Rust {
@@ -39,6 +63,9 @@ impl Rust {
         Self {
             path: path.into(),
             sdk: false,
+            reader: false,
+            lenient: Vec::new(),
+            constructors: false,
         }
     }
 
@@ -46,6 +73,34 @@ impl Rust {
     #[must_use]
     pub fn with_sdk(self) -> Self {
         Self { sdk: true, ..self }
+    }
+
+    /// The target printing what reads each type, these properties read as a protocol says.
+    #[must_use]
+    pub fn with_reader(self, lenient: Vec<Lenient>) -> Self {
+        Self {
+            reader: true,
+            lenient,
+            ..self
+        }
+    }
+
+    /// The names no item may take.
+    pub(crate) fn reserved(&self) -> &'static [&'static str] {
+        match (self.sdk, self.reader) {
+            (true, _) => RESERVED_SDK,
+            (false, true) => RESERVED_READER,
+            (false, false) => RESERVED,
+        }
+    }
+
+    /// The target with a `new` for each struct that has properties to leave out.
+    #[must_use]
+    pub fn with_constructors(self) -> Self {
+        Self {
+            constructors: true,
+            ..self
+        }
     }
 }
 
@@ -57,6 +112,11 @@ macro_rules! reserved {
         pub(crate) const RESERVED: &[&str] = &[$($name,)*];
         /// With the SDK: its runtime's module, `sdk`, too.
         pub(crate) const RESERVED_SDK: &[&str] = &[$($name,)* "sdk"];
+        /// With what reads each type printed: what that is made of, too.
+        pub(crate) const RESERVED_READER: &[&str] = &[
+            $($name,)*
+            "Read", "Held", "HeldTo", "HeldItems", "HeldEntries", "Hand", "Handed", "Among",
+        ];
     };
 }
 
@@ -94,6 +154,24 @@ reserved! {
     "deserialize_some",
     "Integer",
     "IntegerRepr",
+    "PAST_U64",
+    "LEAST_I64",
+    "PAST_I128",
+    "LEAST_I128",
+    "Tagged",
+    "IsTag",
+    "TagAmong",
+    "WithTag",
+    "Tag",
+    "Here",
+    "Soft",
+    "Parts",
+    "Key",
+    "Items",
+    "Kept",
+    "soft",
+    "soft_items",
+    "instead",
     "std",
     "core",
     "alloc",
@@ -167,7 +245,7 @@ impl Target for Rust {
 
     fn identifiers(&self) -> IdentifierRules {
         IdentifierRules {
-            reserved: if self.sdk { RESERVED_SDK } else { RESERVED },
+            reserved: self.reserved(),
         }
     }
 
@@ -175,7 +253,7 @@ impl Target for Rust {
         Output {
             files: vec![File {
                 path: self.path.clone(),
-                text: print::program(program, self.sdk),
+                text: print::program(program, self),
             }],
             diagnostics: flowapi::Diagnostics::default(),
         }

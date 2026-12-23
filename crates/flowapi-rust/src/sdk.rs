@@ -53,7 +53,7 @@ pub(crate) fn write(e: &mut Emitter<'_, '_>, out: &mut String) {
     out.push_str("\npub mod sdk {\n");
     out.push_str(RUNTIME);
     out.push('\n');
-    out.push_str(crate::print::printed(ERRORS));
+    out.push_str(crate::helpers::printed(ERRORS));
     out.push_str("\nmod write {\n");
     out.push_str(WRITE);
     out.push_str("}\n\nmod expand {\n");

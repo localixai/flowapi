@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.6.0 — 2026-12-23
+
+- `bin/flowapi` runs flowapi 0.6.0. The `flowapi` skill knows that a JSON-RPC protocol is written in
+  Rust too (`flowapi rpc --target rust`), all of it or the methods a program names (`--only`).
+
 ## 0.5.0 — 2026-12-15
 
 - `bin/flowapi` runs flowapi 0.5.0. The `flowapi` skill knows that a JSON Schema of definitions

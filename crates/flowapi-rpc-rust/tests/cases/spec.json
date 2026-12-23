@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The methods of JSON-RPC 2.0's own examples (section 7)",
+  "x-methods": {
+    "server": {
+      "subtract": { "request": "#/$defs/Subtract", "result": "#/$defs/Number" },
+      "sum": { "request": "#/$defs/Numbers", "result": "#/$defs/Number" },
+      "get_data": { "request": "#/$defs/GetData", "result": "#/$defs/Data" },
+      "update": { "notification": "#/$defs/Numbers" },
+      "notify_hello": { "notification": "#/$defs/Numbers" },
+      "notify_sum": { "notification": "#/$defs/Numbers" }
+    }
+  },
+  "$defs": {
+    "Number": { "type": "number" },
+    "Numbers": { "type": "array", "items": { "type": "number" } },
+    "Subtract": {
+      "anyOf": [
+        { "type": "array", "prefixItems": [{ "type": "number" }, { "type": "number" }], "items": false, "minItems": 2 },
+        {
+          "type": "object",
+          "properties": { "minuend": { "type": "number" }, "subtrahend": { "type": "number" } },
+          "required": ["minuend", "subtrahend"]
+        }
+      ]
+    },
+    "GetData": { "type": "object", "properties": {} },
+    "Data": { "type": "array" }
+  }
+}

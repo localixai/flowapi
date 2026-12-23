@@ -4,9 +4,9 @@ Written by `cd conformance/suite-rust && cargo run --release`; do not edit.
 
 A valid case is accepted when `serde_json::from_str::<Root>` reads it and the value written back equals it; an invalid case is rejected when it is not read. Rows named `flowapi-*` are our own cases in the suite's format (`own/`), counted in the totals.
 
-- Soundness: 100.0% (787 of 787 valid cases accepted)
-- Precision: 60.7% (330 of 543 invalid cases rejected)
-- Groups: 615 in the suite, 411 run, 411 generated
+- Soundness: 100.0% (819 of 819 valid cases accepted)
+- Precision: 61.4% (345 of 561 invalid cases rejected)
+- Groups: 622 in the suite, 418 run, 418 generated
 - Generation errors: 0; invalid Rust: 0
 
 | File | Groups | Run | Gen. errors | Invalid Rust | Valid | Accepted | Sound % | Invalid | Rejected | Precision % |
@@ -81,7 +81,8 @@ A valid case is accepted when `serde_json::from_str::<Root>` reads it and the va
 | uniqueItems | 10 | 6 | 0 | 0 | 46 | 46 | 100.0 | 19 | 0 | 0.0 |
 | vocabulary | 4 | 2 | 0 | 0 | 3 | 3 | 100.0 | 2 | 1 | 50.0 |
 | flowapi-integers | 2 | 2 | 0 | 0 | 8 | 8 | 100.0 | 3 | 3 | 100.0 |
-| **total** | 615 | 411 | 0 | 0 | 787 | 787 | 100.0 | 543 | 330 | 60.7 |
+| flowapi-told | 7 | 7 | 0 | 0 | 32 | 32 | 100.0 | 18 | 15 | 83.3 |
+| **total** | 622 | 418 | 0 | 0 | 819 | 819 | 100.0 | 561 | 345 | 61.4 |
 
 ## Unsound cases
 

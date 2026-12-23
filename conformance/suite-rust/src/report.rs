@@ -87,10 +87,22 @@ pub(crate) fn json(files: &[FileReport]) -> String {
     s
 }
 
-pub(crate) fn markdown(files: &[FileReport]) -> String {
+/// The results as a page; `reader`: of the types read by the code printed with them.
+pub(crate) fn markdown(files: &[FileReport], reader: bool) -> String {
     let t = totals(files);
-    let mut s = String::from("# O3 for the Rust target: JSON-Schema-Test-Suite through serde\n\n");
-    s.push_str("Written by `cd conformance/suite-rust && cargo run --release`; do not edit.\n\n");
+    let (by, flag) = if reader {
+        (
+            "the types' own reading, as in a protocol's module",
+            " -- --reader",
+        )
+    } else {
+        ("serde", "")
+    };
+    let mut s = format!("# O3 for the Rust target: JSON-Schema-Test-Suite through {by}\n\n");
+    let _ = writeln!(
+        s,
+        "Written by `cd conformance/suite-rust && cargo run --release{flag}`; do not edit.\n"
+    );
     s.push_str(
         "A valid case is accepted when `serde_json::from_str::<Root>` reads it and the value \
          written back equals it; an invalid case is rejected when it is not read. Rows named \

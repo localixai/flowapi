@@ -5,6 +5,7 @@
 use super::MAX_INLINE;
 use crate::graph::{Graph, Kind};
 use crate::id::TypeId;
+use crate::program::Program;
 
 /// A type to declare, and the name the description gives it, if any.
 pub(super) struct Wanted {
@@ -194,5 +195,31 @@ fn place(graph: &Graph<'_>, stack: &[Frame<'_>]) -> (TypeId, Vec<String>) {
 fn mark(flags: &mut [bool], id: TypeId) {
     if let Some(slot) = flags.get_mut(id.index()) {
         *slot = true;
+    }
+}
+
+impl Program<'_> {
+    /// The program with no declaration but those these types and its operations reach, each under
+    /// the name it has in the whole: a program that uses a part of a description names its types
+    /// as any other does.
+    #[must_use]
+    pub fn reaching(mut self, types: impl IntoIterator<Item = TypeId>) -> Self {
+        let mut reached = vec![false; self.graph.len()];
+        let operations = self.graph.endpoints().iter().map(|e| e.ty);
+        let mut stack: Vec<TypeId> = types.into_iter().chain(operations).collect();
+        while let Some(ty) = stack.pop() {
+            if let Some(seen @ false) = reached.get_mut(ty.index()) {
+                *seen = true;
+                stack.extend(children(&self.graph, ty));
+            }
+        }
+        (self.decls).retain(|d| reached.get(d.ty.index()).copied().unwrap_or_default());
+        self.names.fill(None);
+        for (i, decl) in self.decls.iter().enumerate() {
+            if let Some(name) = self.names.get_mut(decl.ty.index()) {
+                *name = Some(i);
+            }
+        }
+        self
     }
 }

@@ -95,11 +95,29 @@ fn decode_vs_zod(decode: &Value, rule: &Value) -> (bool, String) {
     (x >= min, format!("session/update {x:.1}x (>= {min})"))
 }
 
+/// The Rust module of a protocol against its official Rust types and serde_json's `Value`, as
+/// `rpc-rust` measured them (`results/rpc-rust.json`): how many times faster it reads a message.
+fn rpc_rust(found: &Value, rule: &Value) -> (bool, String) {
+    let ns = |by: &str| found["ns"]["message"][by].as_f64().unwrap_or(f64::NAN);
+    let min = |key: &str| rule[key].as_f64().unwrap_or(f64::NAN);
+    let (official, value) = (ns("official") / ns("flowapi"), ns("value") / ns("flowapi"));
+    let holds = official >= min("minRatio") && value >= min("minOverValue");
+    let found = format!(
+        "a message {official:.2}x the official types (>= {}), {value:.2}x a Value (>= {})",
+        min("minRatio"),
+        min("minOverValue")
+    );
+    (holds, found)
+}
+
 /// Whether `rule` holds, and what was found; `None` when its results are missing.
 fn judge(rule: &Value) -> Option<(bool, String)> {
     let id = rule["id"].as_str().unwrap_or("");
     if id == "decode-vs-zod" {
         return Some(decode_vs_zod(&read(&results("decode.json"))?, rule));
+    }
+    if id == "rpc-rust" {
+        return Some(rpc_rust(&read(&results("rpc-rust.json"))?, rule));
     }
     let speed = read(&results("speed.json"))?;
     Some(match id {

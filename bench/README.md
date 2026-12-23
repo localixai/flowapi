@@ -99,6 +99,11 @@ own TypeScript SDK checks it with (`@agentclientprotocol/sdk` and `zod`, pinned 
 `results/decode.md` and `results/decode.json`. Alone, from the repository root, after
 `cargo test -p flowapi-decode --test protocol`, which writes the decoders it loads.
 
+The same stream in Rust is timed by `rpc-rust/` (`cargo run --release` there): a whole JSON-RPC
+message read by the peer `flowapi rpc --target rust` prints, by ACP's own Rust types and into a
+`serde_json::Value`, then a request and its answer. It writes `results/rpc-rust.md` and
+`results/rpc-rust.json`.
+
 `./run.sh` builds flowapi's release first (`cargo build --release` at the workspace root). The
 competitors are installed with `npm ci` in `competitors/` when `node_modules` is missing; Node.js
 22.18 or later.
@@ -111,6 +116,7 @@ competitors are installed with `npm ci` in `competitors/` when `node_modules` is
 | `faster` | flowapi is at least 10x faster than the fastest other generator on every description |
 | `memory` | flowapi's peak memory is no more than the leanest other generator's on every description |
 | `decode-vs-zod` | flowapi's decoder for ACP's `session/update` is at least 50x faster than the ACP SDK's zod validator |
+| `rpc-rust` | the Rust module of ACP reads a whole message at least 1.4x faster than ACP's own Rust types, and no slower than serde_json into a `Value` |
 
 A number changes only together with its reason, in the change that moves it.
 

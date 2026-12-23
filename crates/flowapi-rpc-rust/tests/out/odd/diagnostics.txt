@@ -1,0 +1,2 @@
+warning[rpc.rust.tolerance]: `x-deserialize-skip-invalid-items` is on a property that is not an array of one kind of item alone: its items are read strictly
+  at odd.json:28:23

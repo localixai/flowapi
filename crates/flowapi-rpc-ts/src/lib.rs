@@ -31,8 +31,7 @@ mod tables;
 mod text;
 
 use flowapi::{Diagnostics, Documents, File, Target};
-use flowapi_rpc::{Message, Params, Protocol, TypeRef};
-use std::collections::BTreeSet;
+use flowapi_rpc::{Protocol, TypeRef};
 
 /// The runtime, file by file: the same for every protocol.
 const RUNTIME: &[(&str, &str)] = &[
@@ -65,7 +64,7 @@ pub fn generate(
         return (None, diags);
     }
     let target = flowapi_ts::TypeScript::new("types.ts");
-    let used = referenced(protocol);
+    let used = protocol.used();
     let keep = |t: TypeRef| used.contains(&t) || protocol.get(t).is_some_and(|n| !n.internal);
     let (typed, mut diags) = flowapi_rpc::program_keeping(docs, protocol, &target, &keep);
     let Some(typed) = typed else {
@@ -112,31 +111,4 @@ pub fn generate(
         text: index::print(&ctx, &names, &mut diags),
     });
     (Some(files), diags)
-}
-
-/// Every type the model points at: what its methods send and answer, its error codes' `data`,
-/// its `_meta` values and their carriers. Each is printed, internal or not.
-fn referenced(protocol: &Protocol) -> BTreeSet<TypeRef> {
-    let mut out = BTreeSet::new();
-    let params = |p: &Params, out: &mut BTreeSet<TypeRef>| {
-        if let Params::Schema { ty, .. } = p {
-            out.insert(*ty);
-        }
-    };
-    for m in protocol.methods() {
-        match &m.message {
-            Message::Request(r) => {
-                params(&r.params, &mut out);
-                out.insert(r.result);
-                out.extend(r.partial);
-            }
-            Message::Notification(p) => params(p, &mut out),
-        }
-    }
-    out.extend(protocol.errors().iter().filter_map(|e| e.data));
-    for place in protocol.meta().iter().flat_map(|k| &k.places) {
-        out.insert(place.value);
-        out.extend(place.carriers.iter().copied());
-    }
-    out
 }

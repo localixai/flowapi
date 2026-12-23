@@ -7,6 +7,7 @@ import { formatDiagnostic, loadRpc } from './index.ts'
 import { readProtocol } from './node.ts'
 import { join, parent } from './paths.ts'
 import { Usage } from './sdk-cli.ts'
+import { typescriptOnly } from './target.ts'
 
 /** `rpc <protocol> [--extend <extension>]… -o <dir> [--as <side>] [--quiet]`, as `rpc.rs` reads it. */
 export interface Rpc {
@@ -39,6 +40,8 @@ export function parseRpc(args: readonly string[]): Rpc | 'help' {
     } else if (arg === '--as') {
       side = args[++i]
       if (side === undefined) throw new Usage('`--as` needs a side')
+    } else if (arg === '-t' || arg === '--target') {
+      typescriptOnly(args[++i])
     } else if (arg.startsWith('-')) throw new Usage(`unknown flag \`${arg}\` for \`rpc\``)
     else if (base !== undefined) throw new Usage('one protocol at a time: name an extension with `--extend`')
     else base = arg

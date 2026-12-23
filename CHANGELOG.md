@@ -2,6 +2,62 @@
 
 ## Unreleased
 
+## 0.6.0 — 2026-12-23
+
+### Added
+
+- `flowapi rpc --target rust`: a JSON-RPC protocol as a Rust module, for either side of it. Each
+  method is a type with its name, params and result; what a side is sent is an enum, each request
+  with the one reply it waits for, so a `match` that leaves a method out does not compile, and
+  neither does a request of a method the other side has not. The peer is JSON-RPC 2.0 with no I/O,
+  no async runtime and no clock: texts in and out, batches, ids kept as they came, the protocol's
+  cancel. `_meta` keys and error codes have the types of their values. A property the protocol
+  says to read in spite of its value (`x-deserialize-*`) is read so by its type, and a struct has
+  a `new` of its required properties. The module needs `serde` and `serde_json` (with `raw_value`).
+  What reads a type is printed with it, once, instead of derived for every way a value comes: ACP's
+  `session/update` takes 689 ns a whole message where ACP's own Rust types take 1,277 ns, and a
+  program carries less than half of the code.
+- `flowapi rpc --target rust --only <method>`, as often as there are methods: the module of those
+  alone, with the types they reach under the names they have in the whole. In Rust,
+  `flowapi_rpc_rust::generate_only`. A build script's folder is taken in by `include!`.
+- JSON-RPC 2.0 is in the requirements ledger, from the specification's own page
+  (`conformance/specs/jsonrpc/2.0.html`): each of its statements that a peer answers for is covered
+  by a test, and both peers, TypeScript and Rust, run the specification's twelve examples.
+- Oracle O10: values of ACP, each altered one node at a time, read by the TypeScript decoders and by
+  the Rust types; every value the decoders accept is read by Rust.
+- A protocol that names a method `rpc.…`, or an error code JSON-RPC keeps to itself, is told so
+  (`rpc.reserved`, a warning).
+
+### Changed
+
+- The TypeScript peer takes a request whose `id` is `null` and answers it with `null`, as JSON-RPC
+  2.0 allows: a handler's `ctx.id` is `string | number | null`. Code that stores it as an `RpcId`
+  has to allow `null`. `params: null` reaches a handler as no params.
+- Rust target: an object that names no property is a `BTreeMap<String, …>`, no longer a struct
+  whose one field is that map. Code that reads `.extra` of such a type has to drop it.
+- Rust target: a union whose members the value's JSON kind, or the string at one property they all
+  require, tells apart is read by that: the object is read up to the property and handed to the one
+  member it names, so an error says what is wrong with that member, and reading ACP's
+  `session/update` takes a third to a half less time. A union told apart no such way is read as before,
+  each member tried in turn. A member no type states but the schema writes as
+  `not: {anyOf: [{properties: {kind: {const}}, …}]}`, "any other `kind`", takes the strings the
+  other members do not name.
+- Rust target: a variant is named by the type it holds, the string that tells it apart or its
+  short title, no longer `Object`, `Object2`…; objects common to every member of a union
+  (`S & (A | B)`) are structs with both sides' fields, no longer `serde_json::Value`. Code that
+  names the old variants has to rename them.
+
+### Fixed
+
+- The TypeScript peer, held to the letter of JSON-RPC 2.0: a message with neither `method`,
+  `result` nor `error` is answered "Invalid Request" (it was only reported to `onIssue`); so is one
+  whose `params` are a string, a number or a boolean; an answer with both a `result` and an
+  `error`, or of another version, rejects its request with a `decode` failure (the first was taken
+  for an error, the second left the request waiting).
+- Rust target: `Integer`, printed with the types, passes clippy's `lossy_float_literal`,
+  `cast_possible_truncation`, `cast_precision_loss`, `float_arithmetic`, `allow_attributes` and
+  `allow_attributes_without_reason`.
+
 ## 0.5.0 — 2026-12-15
 
 ### Added

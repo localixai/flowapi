@@ -56,14 +56,7 @@ pub struct GetPetsResponses2XX {
 #[serde(deny_unknown_fields)]
 pub struct GetPetsResponses2XXContent {
     #[serde(rename = "application/*")]
-    pub application: GetPetsResponses2XXContentApplication,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct GetPetsResponses2XXContentApplication {
-    /// Every other property.
-    #[serde(flatten)]
-    pub extra: BTreeMap<String, serde_json::Value>,
+    pub application: BTreeMap<String, serde_json::Value>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -146,14 +139,7 @@ pub struct PatchPet {
 #[serde(deny_unknown_fields)]
 pub struct PatchPetRequestBody {
     #[serde(rename = "application/merge-patch+json")]
-    pub application_merge_patch_json: PatchPetRequestBodyApplicationMergePatchJson,
-}
-
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub struct PatchPetRequestBodyApplicationMergePatchJson {
-    /// Every other property.
-    #[serde(flatten)]
-    pub extra: BTreeMap<String, serde_json::Value>,
+    pub application_merge_patch_json: BTreeMap<String, serde_json::Value>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -1679,7 +1665,7 @@ pub struct PatchPetInput {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub enum PatchPetBody {
     #[serde(rename = "application/merge-patch+json")]
-    ApplicationMergePatchJson(PatchPetRequestBodyApplicationMergePatchJson),
+    ApplicationMergePatchJson(BTreeMap<String, serde_json::Value>),
 }
 
 /// `PATCH /pets`: the request `input` makes; it sends nothing, and refuses a value that would change what the request means (`sdk::RequestError`).

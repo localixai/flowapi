@@ -74,7 +74,7 @@ ones than the two generators measured beside it, and never print broken output
 The crates are not on crates.io. Install the command from a release tag:
 
 ```sh
-cargo install --locked --git https://github.com/localixai/flowapi --tag v0.5.0 flowapi-cli
+cargo install --locked --git https://github.com/localixai/flowapi --tag v0.6.0 flowapi-cli
 flowapi openapi.json -o types.ts
 ```
 
@@ -82,8 +82,8 @@ It prints the same bytes as the npm package. A Rust program takes the crates at 
 
 ```toml
 [dependencies]
-flowapi = { git = "https://github.com/localixai/flowapi", tag = "v0.5.0" }
-flowapi-ts = { git = "https://github.com/localixai/flowapi", tag = "v0.5.0" }
+flowapi = { git = "https://github.com/localixai/flowapi", tag = "v0.6.0" }
+flowapi-ts = { git = "https://github.com/localixai/flowapi", tag = "v0.6.0" }
 ```
 
 </details>
@@ -110,7 +110,7 @@ repository and checks it with a judge. Node 20 or newer must be on `PATH`. More 
 | **Request and response functions** | `--sdk`: `<op>Request` writes a request by each parameter's style and the body's media type, multipart included; `<op>Response` reads the answer. No HTTP library, no I/O. |
 | **A whole SDK** | `flowapi generate` writes a TypeScript client package from a short `flowapi-sdk.yml`: resources, auth, retries, pagination, a mock server, tests, a README and CI. |
 | **Help for the config** | `summary`, `config draft` and `config check` read the description, so a person or an agent writing the config does not have to. |
-| **JSON-RPC protocols** | `flowapi rpc` turns a protocol in ACP's convention into types, method tables, a peer with no I/O and decoders that accept exactly what each schema accepts. |
+| **JSON-RPC protocols** | `flowapi rpc` turns a protocol in ACP's convention into types, method tables, a peer with no I/O and decoders that accept exactly what each schema accepts; with `--target rust`, into a Rust module with the same peer. |
 | **Diagnostics** | Every error names the document, the line and column, and a code; an error writes nothing. |
 
 ## Example: an SDK repository for your API
@@ -193,14 +193,16 @@ written, in [`bench/results/history/`](bench/results/history/).</sub>
 The JSON-RPC decoders decode all 1314 of the suite's cases as it marks them, valid and invalid
 ([`suite-decode.md`](conformance/results/suite-decode.md)), and on ACP's `session/update` a
 decoder takes 86 ns against 15,158 ns for the zod validator of ACP's own SDK, 176 times faster
-([`decode.md`](bench/results/decode.md)). How each check works, and the random schemas and OAI
+([`decode.md`](bench/results/decode.md)). In Rust, the generated peer reads a whole message in 689 ns
+against 1,277 ns for ACP's own Rust types ([`rpc-rust.md`](bench/results/rpc-rust.md)). Both peers
+are held to every statement of JSON-RPC 2.0 they answer for. How each check works, and the random schemas and OAI
 examples past the suite: [Conformance](https://flowapi.localix.ai/docs/conformance).
 
 ## Use
 
 The npm package (`npx @localix-ai/flowapi`) and the Rust command (`flowapi`) take the same
 arguments, but for `--target rust`: the package writes TypeScript, and Rust types come from the
-Rust command (`cargo install --locked --git https://github.com/localixai/flowapi --tag v0.5.0
+Rust command (`cargo install --locked --git https://github.com/localixai/flowapi --tag v0.6.0
 flowapi-cli`).
 
 | Command | What it does |
@@ -213,6 +215,7 @@ flowapi-cli`).
 | `flowapi config check flowapi-sdk.yml` | Every issue of the config at once: code, JSON Pointer, YAML line, hint |
 | `flowapi generate flowapi-sdk.yml --out .` | The SDK's whole repository; `--check` in CI |
 | `flowapi rpc <protocol> --as client -o src/acp` | A JSON-RPC protocol's TypeScript module, for one side or both |
+| `flowapi rpc <protocol> --target rust -o src/acp` | The same protocol as a Rust module, with a peer that does no I/O |
 
 `flowapi --help` lists every flag. From code, `generate`, `rpc` and the config commands are
 functions of the npm package: [npm/README.md](npm/README.md).

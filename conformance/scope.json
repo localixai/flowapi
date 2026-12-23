@@ -765,6 +765,9 @@
     { "match": "rfc9110.15.5.should-user-agents-display-any-included-representation", "class": "out-of-scope", "reason": "Showing a response to a user: the client has no user interface; it gives the response's body to the caller in the error it raises." },
     { "match": "rfc9110.15.6.should-user-agent-display-any-included-representation", "class": "out-of-scope", "reason": "Showing a response to a user: the client has no user interface; it gives the response's body to the caller in the error it raises." },
     { "match": "rfc9110.10.2.2.must-location-value-provided-3xx-redirection-response", "class": "in-scope", "note": "The SDK's client runtime (crates/flowapi-sdk/src/client/core, map FA-018): what it sends and how, held by the tests of crates/flowapi-sdk/tests/client/*.mjs." },
-    { "match": "rfc9110.4.3.4", "class": "out-of-scope", "reason": "TLS itself (certificate validation, versions, cipher suites): the platform's fetch does it; the client sets no TLS option." }
+    { "match": "rfc9110.4.3.4", "class": "out-of-scope", "reason": "TLS itself (certificate validation, versions, cipher suites): the platform's fetch does it; the client sets no TLS option." },
+    { "match": "jsonrpc-2.0", "class": "in-scope", "note": "The peers of `flowapi rpc`, in TypeScript (crates/flowapi-rpc-ts/tests/spec.mjs, peer.mjs) and in Rust (crates/flowapi-rpc-rust/tests/spec.rs, peer.rs), each run on the specification's own examples; what a protocol's document says is the reader's (crates/flowapi-rpc)." },
+    { "match": "jsonrpc-2.0.batch.may-send-several-request-objects-same-time", "class": "out-of-scope", "reason": "A permission not taken: a peer sends each request on its own, and reads and answers the batches it is sent." },
+    { "match": "jsonrpc-2.0.extensions.optional-all-system-extensions", "class": "out-of-scope", "reason": "A permission not taken: no system extension is implemented." }
   ]
 }

@@ -19,7 +19,7 @@ another job.
     field by its `collectionFormat`) and media types lifted into the 3.x model in `swagger.rs`).
   - `graph`: schemas into types. `build.rs` (a queue, no recursion), `read.rs` (one keyword),
     `own.rs` (a schema's own values), `narrow.rs` and `literal.rs` (`enum`, `const`), `ops.rs`
-    (operations as types).
+    (operations as types), `reserve.rs` (the strings a `not` keeps from a property).
   - `lower`: the graph made ready for a target: Any/Never edges made canonical, kinds as a
     fixpoint, unions and intersections simplified and merged, direct cycles broken.
   - `program`, `names`: the [`Target`](crates/flowapi/src/program.rs) contract and the one pass
@@ -29,7 +29,13 @@ another job.
   printed once (`sdk/runtime.ts` writes requests, `sdk/form.ts` their form bodies by the
   Encoding Objects, `sdk/multipart.ts` their `multipart` bodies, `sdk/read.ts` reads responses);
   `tests/sdk/*.json` kept like the cases.
-- `crates/flowapi-rust`: the Rust target (serde types). `tests/cases/*.rs`, kept like the TypeScript ones.
+- `crates/flowapi-rust`: the Rust target (serde types). `union.rs` how a union's members are told
+  apart (the value's kind, or the string at one property), `item/told.rs` and `item/read.rs` it
+  printed; `objects.rs` intersections as structs; `lenient.rs` the properties a protocol says to
+  read in spite of their value; `item/reader.rs` what reads each type printed with it, in place of
+  serde's derive, for a protocol's module (`Rust::with_reader`: one copy of it in a program, whoever
+  has the value); `src/print/*.rs` what the output defines beside its types, and `src/print/reader/*.rs`
+  the same for such a module, kept as Rust and printed when used (`helpers.rs`). `tests/cases/*.rs`, kept like the TypeScript ones.
   `src/sdk.rs` the opt-in SDK (`--target rust --sdk`): `sdk/request.rs`, `sdk/param.rs` (a
   parameter's style, and a form's members by the description's Encoding Objects, printed into each
   call), `sdk/response.rs`, and the runtime printed once as `pub mod sdk` (`sdk/runtime.rs` and
@@ -91,7 +97,8 @@ another job.
   `read/methods.rs` `x-methods`, `read/derive.rs` the methods of a document without it from its
   message unions (ACP v1), `read/places.rs` `x-meta` and `x-errors`, `read/cancel.rs` ACP's
   documented cancellation (`$/cancel_request`, `requestId`, -32800 kept where the document's own
-  error object lists it) as the model's `Cancellation`. `program.rs` builds the
+  error object lists it) as the model's `Cancellation`. `tolerance.rs` what each
+  property with a tolerance rule is read as, for a target. `program.rs` builds the
   named types with the core's pipeline (each a root of `graph::build`), so the core names only a
   JSON Schema's root and needs no change. No I/O (G5). `tests/data/` the ACP schemas, their
   licence and hashes, and an extension written here; `tests/acp.rs`, `tests/extension.rs`,
@@ -119,6 +126,19 @@ another job.
   `tests/cases/mini/` a small protocol and extension, `tests/compile/<case>/` what must compile
   and what must not (`fail-*.ts`, the error each names); `tests/tsc.mjs` type-checks the kept
   files under `strict`, compiles them and runs `tests/peer.mjs`, the peer (P<n>).
+- `crates/flowapi-rpc-rust`: a protocol in Rust, for either side (`generate`; `flowapi rpc --target
+  rust`): `types.rs` by the Rust target, told by `flowapi_rpc::readings` which properties to read in
+  spite of their value; `mod.rs`, the module, which `include!` takes too; `protocol.rs`, per side a type that stands for it, a module of its methods as
+  types and the enums of what it is sent (`sides.rs`), then the `_meta` keys and error codes with
+  the types of their values (`places.rs`); all of it, or of some methods alone (`generate_only`, the
+  command's `--only`). `src/runtime.rs` and `src/runtime/*.rs` the peer, kept as Rust and
+  printed as it is into `rpc.rs` and `rpc/`: `wire.rs` JSON-RPC 2.0's messages, `params` and `result` left as text until
+  their type is known; `direct.rs` a call or a result read in one pass; `side.rs` what a protocol tells the peer, a call, the reply it waits for;
+  `peer.rs` the peer; `event.rs`, `error.rs`, `known.rs` what it gives. No I/O (G5), no runtime, no
+  clock. `tests/out/<case>/` the files kept, `rpc.rs` and `rpc/` there links to the runtime (`--test print`,
+  FLOWAPI_BLESS=1); `tests/spec.rs` the specification's own examples word for word, `tests/peer.rs`
+  the peer, `tests/acp.rs` ACP's messages and each tolerance rule, `tests/odd.rs` what a
+  protocol may write that ACP does not.
 - `crates/flowapi-decode`: decoders in TypeScript with no dependency, `decode<Name>` per named
   type, that accept exactly what the JSON Schema accepts (not the wider type): compiled from the
   schemas through the core's schema layer (`compile.rs`, `compile/role.rs` every keyword's part,
@@ -151,7 +171,7 @@ another job.
   `src/generate.rs` `generate`, `generate/disk.rs` what is on disk for the SDK layer's `plan`,
   `generate/apply.rs` the writes, staged first (`tests/generate_cli.rs`; its warnings, the core's
   and the SDK layer's, each once: `tests/generate_warnings_cli.rs`); `src/rpc.rs` `rpc`, a
-  protocol and its extensions written as a TypeScript module (`tests/rpc_cli.rs`).
+  protocol and its extensions written as a TypeScript or a Rust module (`tests/rpc_cli.rs`).
 - `crates/flowapi-yaml`: a description's text as the core reads it, shared by the command and the
   WebAssembly module: which document is YAML (`is_yaml`), YAML 1.2 read into JSON with each node's
   YAML place (`reader.rs`, `saphyr-parser`), and the line and column of an offset. No I/O (G5).
@@ -175,8 +195,8 @@ another job.
   `bun run check` in `npm/` builds it and holds it to the Rust command byte for byte.
 - `conformance/`: the oracles that hold flowapi to the specifications
   ([conformance/README.md](conformance/README.md)): the official suites' pinned copies
-  (`suites/`), the suite oracle (`suite/`, O3; `suite-rust/` for the Rust target), the same
-  oracle run on the other generators (`compare/`; `suite-rust/own/` our own cases in the suite's
+  (`suites/`), the suite oracle (`suite/`, O3; `suite-rust/` for the Rust target), ACP's values read
+  alike in TypeScript and Rust (`rpc-pairs/`, O10), the same oracle run on the other generators (`compare/`; `suite-rust/own/` our own cases in the suite's
   format, run beside it), random schemas against flowschema (`props/`, O5), the same two for the
   decoders (`suite-decode/`, O3d: each case's `valid` both ways; `props-decode/`, O5d),
   the OAI's example descriptions (`oai/`, O2), MCP's revisions against its own `schema.ts` and
@@ -187,7 +207,9 @@ another job.
 - `bench/`: the benchmarks against the other generators, their budgets and results
   ([bench/README.md](bench/README.md)); `bench/competitors/` the other tools, pinned;
   `bench/decode/` decoding ACP's `session/update` beside `JSON.parse` and the zod validator of
-  ACP's own SDK, written to `bench/results/decode.md` and `decode.json` (budget `decode-vs-zod`).
+  ACP's own SDK, written to `bench/results/decode.md` and `decode.json` (budget `decode-vs-zod`);
+  `bench/rpc-rust/` a protocol's messages read in Rust beside ACP's own types, written to
+  `bench/results/rpc-rust.md` and `rpc-rust.json` (budget `rpc-rust`).
 - `plugins/flowapi/`: the agent plugin `flowapi`, a Claude Code plugin and an Agent Plugins
   1.1.0 core package in one folder ([plugins/flowapi/AGENTS.md](plugins/flowapi/AGENTS.md) is
   its guide): the `flowapi` skill (how to use flowapi), the `sdk` skill (`/flowapi:sdk`, an SDK

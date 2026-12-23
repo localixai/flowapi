@@ -14,6 +14,8 @@ target/release/speed "$@"
 # The decoders of a JSON-RPC protocol against the zod validator of ACP's own SDK: the test writes
 # the decoders the run loads (decode/run.mjs, results/decode.json).
 (cd .. && cargo test --quiet -p flowapi-decode --test protocol && node bench/decode/run.mjs)
+# A protocol's messages in Rust against ACP's own types (rpc-rust, results/rpc-rust.json).
+(cd rpc-rust && cargo run --quiet --release)
 target/release/check
 # The README's pictures, drawn from what was just measured and from the oracles' last results
 # (../conformance/results/compare.json): the comparison chart, and what flowapi prints.

@@ -12,13 +12,13 @@
 #   scripts/check               every check, in order; stops at the first failure
 #   scripts/check --only NAME   one check, by the name `scripts/check --list` prints
 #
-# Some checks read what an earlier one left: `decode` the decoders `test` writes into target/tmp,
+# Some checks read what an earlier one left: `decode` and `o10` the decoders `test` writes into target/tmp,
 # and `o2`, `o9`, `o8*` and the `sdk-*` checks the command `cli` builds. A check run alone after those
 # is as the whole run would run it.
 set -eu
 cd "$(dirname "$0")/.."
 
-names='fmt clippy test wasm fmt-oracles rpc-tsc decode o3 o3-rust o3d o5 o5d cli plugin o2 o9 o8 o8-extract sdk-tsc sdk-client sdk-texts o8-rust ledger'
+names='fmt clippy test wasm fmt-oracles rpc-tsc decode o3 o3-rust o3d o5 o5d cli plugin o2 o9 o8 o8-extract o10 sdk-tsc sdk-client sdk-texts o8-rust ledger'
 only=
 case "${1:-}" in
     --list) printf '%s\n' "$names" | tr ' ' '\n'; exit 0 ;;
@@ -43,6 +43,8 @@ needs_tsc() {
 }
 
 want fmt && step cargo fmt --check
+# The Rust printed into the output as it is, which no module of the workspace holds.
+want fmt && step rustfmt --edition 2024 --check crates/flowapi-rust/src/print/*.rs crates/flowapi-rpc-rust/src/runtime.rs
 want clippy && step cargo clippy --locked --all-targets -- -D warnings
 want test && step cargo test --locked
 if want wasm; then
@@ -53,7 +55,7 @@ if want wasm; then
     step cargo build --locked --release -p flowapi-wasm-rpc --target wasm32-unknown-unknown
 fi
 if want fmt-oracles; then
-    for crate in bench conformance/suite conformance/suite-rust conformance/suite-decode conformance/ledger conformance/props conformance/props-decode; do
+    for crate in bench bench/rpc-rust conformance/rpc-pairs conformance/suite conformance/suite-rust conformance/suite-decode conformance/ledger conformance/props conformance/props-decode; do
         step cargo fmt --check --manifest-path "$crate/Cargo.toml"
     done
 fi
@@ -62,7 +64,7 @@ fi
 want rpc-tsc && needs_tsc rpc-tsc && step node crates/flowapi-rpc-ts/tests/tsc.mjs
 want decode && needs_tsc decode && step node crates/flowapi-decode/tests/decode.mjs
 want o3 && needs_tsc O3 && (cd conformance/suite && step cargo run --locked --release --quiet)
-want o3-rust && (cd conformance/suite-rust && step cargo run --locked --release --quiet -j 1 --bin suite-rust)
+want o3-rust && (cd conformance/suite-rust && step cargo run --locked --release --quiet -j 1 --bin suite-rust && step cargo run --locked --release --quiet -j 1 --bin suite-rust -- --reader)
 # O3d and O5d write their results files only for a whole run (as O3 and O5 do), so this is it.
 want o3d && (cd conformance/suite-decode && step cargo run --locked --release --quiet)
 want o5 && needs_tsc O5 && (cd conformance/props && step cargo run --locked --release --quiet)
@@ -79,6 +81,9 @@ want o9 && needs_tsc O9 && step node conformance/mcp/run.mjs
 # run with the corpus writes that file whole.
 want o8 && needs_tsc O8 && step node conformance/sdk/run.mjs
 want o8-extract && step node conformance/sdk/extract.mjs --check
+# O10: ACP's values, altered one node at a time, read alike by the TypeScript decoders (written by
+# `test`, as for `decode`) and by the Rust types.
+want o10 && step node conformance/rpc-pairs/run.mjs
 want sdk-tsc && needs_tsc sdk-tsc && step node crates/flowapi-sdk/tests/tsc.mjs
 want sdk-client && needs_tsc sdk-client && step node crates/flowapi-sdk/tests/client.mjs
 want sdk-texts && needs_tsc sdk-texts && step node crates/flowapi-sdk/tests/texts.mjs
