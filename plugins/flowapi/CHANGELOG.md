@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The skills no longer let an agent run any shell command or install any npm package without asking.
+  The judge's `--generate "<command>"` is gone (`FLOWAPI_PLUGIN_FLOWAPI` in the environment still
+  names another flowapi), and only `npm install --no-audit --no-fund` and `npm pack --dry-run`, with no
+  package named, run unasked. Text in an API's description could have talked an agent into either.
+- `/flowapi:sdk` and `/flowapi:update` given a URL download the description into the SDK's folder
+  first. They offered to keep the URL, which no command reads.
+
 ## 0.6.0 — 2026-12-23
 
 - `bin/flowapi` runs flowapi 0.6.0. The `flowapi` skill knows that a JSON-RPC protocol is written in

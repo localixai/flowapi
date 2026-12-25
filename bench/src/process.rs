@@ -2,8 +2,7 @@
 //! started to when it was reaped, and its peak resident memory (`ru_maxrss` of `wait4`), which
 //! counts the process and any child it waited for. A process past its time limit is killed.
 //!
-//! `ru_maxrss` is in kilobytes on Linux and in bytes on macOS; both are given here in KB. The
-//! bench is run and its results taken on Linux.
+//! `ru_maxrss` is in kilobytes on Linux and in bytes on macOS; both are given here in KB.
 
 use std::fs::File;
 use std::path::Path;

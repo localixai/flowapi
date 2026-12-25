@@ -42,7 +42,7 @@ export function tests(built) {
       assert.deepEqual(await all(shop(built, fetch).pets.list()), [1, 2, 3])
       assert.deepEqual(fetch.calls.map((c) => query(c).page_token), [undefined, 'a', 'b'])
     }],
-    ['P5: a cursor that is empty, null, missing or no string ends the list', async () => {
+    ['P5: a cursor that is empty, null, missing or 0 ends the list; an integer leads on', async () => {
       for (const next of ['', null, undefined, 0]) {
         const fetch = pages({ data: [1], next_page_token: next })
         const page = await shop(built, fetch).pets.list()
@@ -50,6 +50,9 @@ export function tests(built) {
         assert.deepEqual(await all(page), [1])
         assert.equal(fetch.calls.length, 1)
       }
+      const fetch = pages({ data: [1], next_page_token: 7 }, { data: [2], next_page_token: 1734 }, { data: [3], next_page_token: 0 })
+      assert.deepEqual(await all(shop(built, fetch).pets.list()), [1, 2, 3])
+      assert.deepEqual(fetch.calls.map((c) => query(c).page_token), [undefined, '7', '1734'])
     }],
     ['P7 P10: the next request is the last with the cursor changed; the input is not', async () => {
       const fetch = pages({ data: [1], next_page_token: 'a' }, { data: [2] })
@@ -87,13 +90,33 @@ export function tests(built) {
       assert.deepEqual(await all(shop(built, empty).users.list()), [])
       assert.equal(empty.calls.length, 1)
     }],
-    ['P3 P4: an offset grows by the items read; total and a short page end without a request', async () => {
+    ['P3 P4: an offset grows by the items read, to total; with no total a short page ends without a request', async () => {
       const fetch = pages({ items: ['a', 'b', 'c'], total: 5 }, { items: ['d', 'e'], total: 5 })
       assert.deepEqual(await all(shop(built, fetch).pets.photos.list({ path: { pet_id: 'p' } })), ['a', 'b', 'c', 'd', 'e'])
       assert.deepEqual(fetch.calls.map((c) => query(c).offset), [undefined, '3'])
-      const short = pages({ items: ['a', 'b', 'c'], total: 100 })
+      const short = pages({ items: ['a', 'b', 'c'] })
       assert.deepEqual(await all(shop(built, short).pets.photos.list({ path: { pet_id: 'p' }, query: { limit: 5 } })), ['a', 'b', 'c'])
       assert.equal(short.calls.length, 1)
+    }],
+    ['P3 P4: a server that gives fewer items than asked: total, total_pages or has_more leads on past a short page', async () => {
+      const photos = pages({ items: ['a', 'b'], total: 5 }, { items: ['c', 'd'], total: 5 }, { items: ['e'], total: 5 })
+      assert.deepEqual(await all(shop(built, photos).pets.photos.list({ path: { pet_id: 'p' }, query: { limit: 1000 } })), ['a', 'b', 'c', 'd', 'e'])
+      assert.deepEqual(photos.calls.map((c) => query(c).offset), [undefined, '2', '4'])
+      const numbered = pages({ items: [1], total_pages: 2 }, { items: [2], total_pages: 2 })
+      assert.deepEqual(await all(shop(built, numbered).pages.list({ query: { per_page: 1000 } })), [1, 2])
+      const guess = pages({ items: [1] })
+      assert.deepEqual(await all(shop(built, guess).pages.list({ query: { per_page: 1000 } })), [1])
+      const next = (body) => built.core.nextPage({ type: 'page', page: ['query', 'page'], perPage: ['query', 'per_page'], items: ['items'], hasMore: ['more'], start: 1 }, { query: { per_page: 1000 } }, body, () => null, '')
+      assert.deepEqual(next({ items: [1], more: true }), { input: { query: { per_page: 1000, page: 2 } } })
+      assert.deepEqual([next({ items: [1], more: false }), next({ items: [1] }), next({ items: [], more: true })], [null, null, null])
+    }],
+    ['P3 P4: an offset scheme reads no has_more: a short page ends it, unless the scheme leaves limit out', () => {
+      const scheme = { type: 'offset', offset: ['query', 'offset'], items: ['items'] }
+      const next = (paging, body) => built.core.nextPage(paging, { query: { limit: 1000 } }, body, () => null, '')
+      const capped = { items: ['a', 'b'], has_more: true }
+      assert.equal(next({ ...scheme, limit: ['query', 'limit'] }, capped), null)
+      assert.deepEqual(next(scheme, capped), { input: { query: { limit: 1000, offset: 2 } } })
+      assert.equal(next(scheme, { items: [], has_more: false }), null)
     }],
     ['P3: page numbers from 1, to total_pages, with no request past it', async () => {
       const fetch = pages({ items: [1], total_pages: 3 }, { items: [2], total_pages: 3 }, { items: [3], total_pages: 3 })
@@ -114,6 +137,24 @@ export function tests(built) {
       assert.deepEqual(page.items, ['o1'])
       assert.throws(() => page.getNextPage(), (e) => e instanceof SdkError && /another origin/.test(e.message))
       assert.equal(away.calls.length, 1)
+    }],
+    ['P12: a page answered by another origin, its redirect allowed, leads no further there', async () => {
+      const away = 'https://mirror.example'
+      const fetch = stub((url) => {
+        const { origin, search } = new URL(url)
+        if (origin !== away && search === '') return reply(200, ['o1'], { link: '</v1/owners?page=2>; rel="next"' })
+        if (origin !== away) return reply(307, null, { location: `${away}/owners${search}` })
+        return reply(200, ['o2'], { link: '</owners?page=3>; rel="next"' })
+      })
+      const first = await shop(built, fetch, { allowCrossOriginRedirects: true }).owners.list()
+      const second = await first.getNextPage()
+      assert.deepEqual(second.items, ['o2'])
+      assert.equal(second.hasNextPage(), true)
+      assert.throws(() => second.getNextPage(), (e) => e instanceof SdkError && /another origin/.test(e.message))
+      assert.deepEqual(fetch.calls.map((c) => [new URL(c.url).origin === away, c.headers['x-api-key']]), [[false, 'k'], [false, 'k'], [true, undefined]])
+      // A mirror that links back to the API's own origin is followed.
+      const back = stub((url, _, n) => (n === 1 ? reply(307, null, { location: `${away}/owners` }) : n === 2 ? reply(200, ['o1'], { link: '<https://api.shop.example/v1/owners?page=2>; rel="next"' }) : reply(200, ['o2'])))
+      assert.deepEqual(await all(shop(built, back, { allowCrossOriginRedirects: true }).owners.list()), ['o1', 'o2'])
     }],
     ['P13: a cursor that repeats ends the list with a warning; maxPages refuses an endless one', async () => {
       const log = recorder()

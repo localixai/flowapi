@@ -26,12 +26,14 @@ pub type Components = Integer;
 
 pub type Webhooks = Integer;
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct getPets {
     pub responses: getPetsResponses,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct getPetsResponses {
@@ -39,12 +41,14 @@ pub struct getPetsResponses {
     pub _200: getPetsResponses200,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct getPetsResponses200 {
     pub content: getPetsResponses200Content,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct getPetsResponses200Content {
@@ -52,12 +56,14 @@ pub struct getPetsResponses200Content {
     pub application_json: GetPets,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct post__pets {
     pub responses: post__petsResponses,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct post__petsResponses {
@@ -65,12 +71,14 @@ pub struct post__petsResponses {
     pub _200: post__petsResponses200,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct post__petsResponses200 {
     pub content: post__petsResponses200Content,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct post__petsResponses200Content {
@@ -78,6 +86,7 @@ pub struct post__petsResponses200Content {
     pub application_json: Paths,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct get_pets {
@@ -85,18 +94,21 @@ pub struct get_pets {
     pub responses: get_petsResponses,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct get_petsParameters {
     pub path: get_petsParametersPath,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct get_petsParametersPath {
     pub id: String,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct get_petsResponses {
@@ -104,6 +116,7 @@ pub struct get_petsResponses {
     pub _200: get_petsResponses200,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct get_petsResponses200 {

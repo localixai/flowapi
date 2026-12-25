@@ -6,11 +6,12 @@ mod constructor;
 mod read;
 mod reader;
 mod told;
+mod tried;
 
 use crate::doc::{self, Says};
 use crate::emit::Emitter;
 use crate::helpers::Helper;
-use crate::ident::{Taken, literal, pascal};
+use crate::ident::{Taken, cased, literal, pascal, says};
 use crate::lenient;
 use crate::objects::called;
 use crate::shape::{Choice, Part, Shape, Slot, expand, nullable};
@@ -19,7 +20,7 @@ use flowapi::id::TypeId;
 use std::fmt::Write as _;
 
 const DERIVE: &str = "#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]\n";
-/// Of a type whose `Read` is printed.
+/// Of a type whose `Read` or `Deserialize` is printed.
 const DERIVE_READ: &str = "#[derive(Serialize, Debug, Clone, PartialEq)]\n";
 const INDENT: &str = "    ";
 
@@ -40,7 +41,7 @@ pub(crate) fn decl(e: &mut Emitter<'_, '_>, i: usize, id: TypeId, out: &mut Stri
         Choice::Parts(mut parts) => {
             let nullable_pair = parts.len() == 2 && parts.iter().any(|x| matches!(x, Part::Null));
             if parts.len() > 1 && !nullable_pair {
-                body_untagged(e, i, &parts, out);
+                body_untagged(e, i, id, &parts, out);
                 return;
             }
             match parts.pop() {
@@ -58,19 +59,22 @@ pub(crate) fn decl(e: &mut Emitter<'_, '_>, i: usize, id: TypeId, out: &mut Stri
     }
 }
 
-fn derive(e: &Emitter<'_, '_>) -> &'static str {
-    if e.target.reader { DERIVE_READ } else { DERIVE }
+/// The attributes of an item whose own name and variants' are `names`.
+fn derive<'a>(e: &Emitter<'_, '_>, names: impl IntoIterator<Item = &'a str>, out: &mut String) {
+    out.push_str(cased(names));
+    out.push_str(if e.target.reader { DERIVE_READ } else { DERIVE });
 }
 
 fn alias(e: &mut Emitter<'_, '_>, i: usize, text: &str, out: &mut String) {
     let name = e.name(i).to_owned();
     if e.plan.newtype.binary_search(&i).is_ok() {
-        out.push_str(derive(e));
+        derive(e, [name.as_str()], out);
         let _ = writeln!(out, "#[serde(transparent)]\npub struct {name}(pub {text});");
         if e.target.reader {
             reader::newtype(&name, out);
         }
     } else {
+        out.push_str(cased([name.as_str()]));
         let _ = writeln!(out, "pub type {name} = {text};");
         if let Some(item) = e.items.get_mut(i) {
             item.alias = true;
@@ -103,10 +107,11 @@ pub(crate) fn lits(e: &mut Emitter<'_, '_>, i: usize, lits: &[&Lit<'_>], out: &m
 pub(crate) fn untagged<'p, 't>(
     e: &mut Emitter<'p, 't>,
     i: usize,
+    id: TypeId,
     parts: &[Part<'p, 't>],
     out: &mut String,
 ) {
-    body_untagged(e, i, parts, out);
+    body_untagged(e, i, id, parts, out);
 }
 
 fn body_struct(e: &mut Emitter<'_, '_>, i: usize, s: &Shape<'_>, out: &mut String) {
@@ -115,7 +120,7 @@ fn body_struct(e: &mut Emitter<'_, '_>, i: usize, s: &Shape<'_>, out: &mut Strin
     let mut functions = String::new();
     let mut entries = reader::Entries::default();
     let reader = e.target.reader;
-    out.push_str(derive(e));
+    derive(e, [name.as_str()], out);
     if s.extra == Slot::Never && !reader {
         out.push_str("#[serde(deny_unknown_fields)]\n");
     }
@@ -132,7 +137,7 @@ fn body_struct(e: &mut Emitter<'_, '_>, i: usize, s: &Shape<'_>, out: &mut Strin
             doc::write(out, INDENT, &doc::lines(p.get(d), says));
         }
         let mut attrs: Vec<String> = Vec::new();
-        if ident.strip_prefix("r#").unwrap_or(&ident) != f.name {
+        if !says(ident.strip_prefix("r#").unwrap_or(&ident), f.name) {
             attrs.push(format!("rename = {}", literal(f.name)));
         }
         let ty = e.slot(i, f.ty, f.name, true);
@@ -210,13 +215,13 @@ fn attributes(e: &mut Emitter<'_, '_>, required: bool, null_ok: bool, ty: &str) 
 }
 
 fn body_lits(e: &Emitter<'_, '_>, i: usize, lits: &[&Lit<'_>], out: &mut String) {
-    out.push_str(derive(e));
+    derive(e, [e.name(i)], out);
     let _ = writeln!(out, "pub enum {} {{", e.name(i));
     let mut idents = Taken::default();
     let mut variants: Vec<(String, &str)> = Vec::with_capacity(lits.len());
     for l in lits {
         let ident = idents.take(&pascal(&l.norm, "Empty", "V"));
-        if ident != l.norm {
+        if !says(&ident, &l.norm) {
             let _ = writeln!(out, "{INDENT}#[serde(rename = {})]", literal(&l.norm));
         }
         let _ = writeln!(out, "{INDENT}{ident},");
@@ -231,6 +236,7 @@ fn body_lits(e: &Emitter<'_, '_>, i: usize, lits: &[&Lit<'_>], out: &mut String)
 fn body_untagged<'p, 't>(
     e: &mut Emitter<'p, 't>,
     i: usize,
+    id: TypeId,
     parts: &[Part<'p, 't>],
     out: &mut String,
 ) {
@@ -240,8 +246,6 @@ fn body_untagged<'p, 't>(
     }
     let mut parts = parts.to_vec();
     crate::shape::order(p, &mut parts);
-    out.push_str(derive(e));
-    out.push_str("#[serde(untagged)]\n");
     let mut variants: Vec<(String, bool)> = Vec::with_capacity(parts.len());
     let mut body = String::new();
     let mut idents = Taken::default();
@@ -264,11 +268,19 @@ fn body_untagged<'p, 't>(
         let _ = writeln!(body, "{INDENT}{ident}({payload}),");
         variants.push((ident, false));
     }
-    let _ = writeln!(out, "pub enum {} {{", e.name(i));
+    let said = tried::named(p, id, &parts);
+    let names = variants.iter().map(|(ident, _)| ident.as_str());
+    out.push_str(cased(names.chain([e.name(i)])));
+    // What picks the member named first is written out, as a module's `Read` is.
+    let by_hand = e.target.reader || said.is_some();
+    out.push_str(if by_hand { DERIVE_READ } else { DERIVE });
+    let _ = writeln!(out, "#[serde(untagged)]\npub enum {} {{", e.name(i));
     out.push_str(&body);
     out.push_str("}\n");
-    if e.target.reader {
-        reader::tried(e.name(i), &variants, out);
+    match said {
+        said if e.target.reader => reader::tried(e.name(i), &variants, said.as_ref(), out),
+        Some(said) => tried::print(e.name(i), &variants, &said, out),
+        None => {}
     }
 }
 

@@ -3,18 +3,21 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub enum Foo_Bar {
     #[serde(rename = "dot")]
     Dot,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub enum foo_bar {
     #[serde(rename = "dash")]
     Dash,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub enum foo_bar2 {
     #[serde(rename = "underscore")]
@@ -27,6 +30,7 @@ pub enum FooBar {
     Pascal,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub enum foo_bar3 {
     #[serde(rename = "space")]
@@ -46,7 +50,7 @@ pub enum Dollar {
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-pub enum Caf {
+pub enum Café {
     #[serde(rename = "accent")]
     Accent,
 }
@@ -84,7 +88,7 @@ pub struct Uses {
     pub e: foo_bar3,
     pub f: T1Thing,
     pub g: Dollar,
-    pub h: Caf,
+    pub h: Café,
     pub i: _2,
     pub j: Result1SystemString,
     pub k: ABC,

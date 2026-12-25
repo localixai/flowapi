@@ -7,7 +7,7 @@ use super::{DERIVE, INDENT, variant};
 use crate::doc::{self, Says};
 use crate::emit::{Emitter, ITEM_LITS, MEMBER, STRUCT};
 use crate::helpers::Helper;
-use crate::ident::{Taken, literal, pascal};
+use crate::ident::{Taken, cased, literal, pascal};
 use crate::shape::Part;
 use crate::union::{Dispatch, Objects, objects, wrapped};
 use flowapi::graph::Lit;
@@ -53,6 +53,8 @@ pub(super) fn print<'p, 't>(
         }
         variants.push(Variant { name, tag });
     }
+    let names = variants.iter().map(|v| v.name.as_str());
+    out.push_str(cased(names.chain([e.name(i)])));
     let plain = variants.iter().all(|v| v.tag == Tag::Kept);
     if plain {
         out.push_str(&DERIVE.replace("Deserialize, ", ""));

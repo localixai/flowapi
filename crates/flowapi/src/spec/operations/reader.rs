@@ -14,7 +14,7 @@ use std::sync::Arc;
 /// where `consumes`, `produces` and security say what they would).
 const IGNORED_HEADERS: [&str; 3] = ["accept", "content-type", "authorization"];
 
-/// RFC 9110's `token` (5.6.2): what a header's name is, and RFC 6265's cookie name.
+/// RFC 9110's `token` (5.6.2): what a method and a header's name are, and RFC 6265's cookie name.
 fn token(s: &str) -> bool {
     let tchar = |b: &u8| b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(b);
     !s.is_empty() && s.bytes().all(|b| tchar(&b))
@@ -104,8 +104,13 @@ impl<'t> Reader<'_, 't> {
     }
 
     /// The operations of a Path Item, the first item's before those its `$ref` names: the fixed
-    /// methods in the spec's order, then 3.2's `additionalOperations` as written.
-    pub(super) fn methods(&self, items: &[(DocId, NodeId)]) -> Vec<(String, (DocId, NodeId))> {
+    /// methods in the spec's order, then 3.2's `additionalOperations` as written, but
+    /// for one that is not a token: no request has such a method.
+    pub(super) fn methods(
+        &self,
+        items: &[(DocId, NodeId)],
+        diags: &mut Diagnostics,
+    ) -> Vec<(String, (DocId, NodeId))> {
         let mut out: Vec<(String, (DocId, NodeId))> = Vec::new();
         // `query` and `additionalOperations` are 3.2's: in 3.0 and 3.1 they are not fields;
         // `trace` is not one in Swagger 2.0.
@@ -129,7 +134,11 @@ impl<'t> Reader<'_, 't> {
                 let Some(name) = t.string(m.key) else {
                     continue;
                 };
-                if out.iter().all(|(n, _)| *n != name) {
+                if !token(&name) {
+                    let message =
+                        format!("method {name:?} is not a token (RFC 9110, 9.1): left out");
+                    diags.warn("operation.token", self.docs.loc(doc, m.value), message);
+                } else if out.iter().all(|(n, _)| *n != name) {
                     out.push((name.into_owned(), (doc, m.value)));
                 }
             }

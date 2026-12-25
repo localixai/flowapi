@@ -126,6 +126,57 @@ test('D14 every pattern flowapi takes compiles under the `u` flag, and every one
   assert.deepEqual(wrong, [])
 })
 
+test('D15 base64 is checked by a loop: a file of 4.5 MB passes, and the loop answers as the pattern does', () => {
+  const pattern = new RegExp('^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/][AQgw]==|[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=)?$', 'u')
+  const data = (n) => mini.decodeNewResult({ sessionId: 's', data: n })
+  // 6 million characters: the pattern itself throws RangeError in V8 and answers false in JSC.
+  assert.equal(data(Buffer.alloc(4_500_000, 7).toString('base64')).ok, true)
+  assert.equal(data(`${'QUJD'.repeat(1_500_000)}Q`).ok, false)
+  const same = (s) => assert.equal(data(s).ok, pattern.test(s), JSON.stringify(s))
+  // Every string of up to four characters over the kinds the pattern tells apart, alone and
+  // after a whole group: a last character both endings take, one only `=` takes, one neither does.
+  const alphabet = ['A', 'E', 'B', '/', '=', '-', '\n', '\u00e9', '\ud83d']
+  let strings = ['']
+  for (let n = 0; n <= 4; n++) {
+    for (const s of strings) for (const before of ['', 'QUJD']) same(before + s)
+    strings = strings.flatMap((s) => alphabet.map((c) => s + c))
+  }
+  // Every ASCII character at each place of a last group, whole and padded either way.
+  for (const group of ['QUJD', 'QUI=', 'QQ==']) {
+    for (let at = 0; at < 4; at++) {
+      for (let c = 0; c < 128; c++) same(`QUJD${group.slice(0, at)}${String.fromCharCode(c)}${group.slice(at + 1)}`)
+    }
+  }
+  for (let n = 0; n < 40; n++) {
+    const s = Buffer.from(Array.from({ length: n }, (_, i) => (i * 37 + n) % 256)).toString('base64')
+    assert.equal(data(s).ok, true, s)
+  }
+})
+
+test('D16 uniqueItems: plain values are read in one pass, and the answer is that of comparing every pair', () => {
+  const holds = (ids) => mini.decodeNewResult({ sessionId: 's', ids }).ok
+  const many = Array.from({ length: 1000 }, (_, i) => `id ${i}`)
+  // The reads of an item are counted, not timed: a few each, where comparing pairs takes a thousand.
+  let reads = 0
+  const counted = new Proxy(many, {
+    get: (ids, key) => {
+      if (/^\d+$/.test(String(key))) reads++
+      return Reflect.get(ids, key)
+    },
+  })
+  assert.equal(holds(counted), true)
+  assert.ok(reads <= 10 * many.length, `${reads} reads`)
+  assert.equal(holds([...many, 'id 7']), false)
+  // Values in groups of equal ones: a pair is unique when its two are of different groups.
+  const groups = [[0, -0], [1, 1], ['1', '1'], [true, true], [false], [null, null], [''], [{}, {}], [[], []], [{ a: 1, b: [0] }, { b: [-0], a: 1 }], [{ a: 1 }], [[1, 2], [1, 2]], [[2, 1]]]
+  const values = groups.flatMap((g, of) => g.map((v) => ({ v, of })))
+  values.forEach((a, i) => values.forEach((b, j) => {
+    if (i === j) return
+    assert.equal(holds([a.v, 'between', b.v]), a.of !== b.of, JSON.stringify([a.v, b.v]))
+  }))
+  assert.equal(holds(groups.map((g) => g[0])), true)
+})
+
 for (const [name, run] of tests) {
   try {
     run()

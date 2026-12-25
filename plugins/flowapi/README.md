@@ -55,13 +55,13 @@ node bin/judge.mjs ./my-sdk --json    # the report as JSON
 | 6 | test | `scripts/test`, against a mock server made from the description |
 
 It stops at the first failure (`--keep-going` runs the rest), shows the first 40 lines of what
-failed, and reports a missing script as skipped, never as passed. `--steps 1,3` runs some steps;
-`--generate "<command>"` replaces the generate command, with `{out}` for the folder. The judge
+failed, and reports a missing script as skipped, never as passed. `--steps 1,3` runs some steps. No
+option takes a command to run, since the skills let an agent run the judge without asking. The judge
 installs nothing and publishes nothing; install the SDK's dependency first (`npm install`).
 
 `bin/flowapi` is flowapi at the version this plugin pins (`lib/flowapi-version`), through `npx`.
 Every command and the judge's step 0 go through it. `FLOWAPI_PLUGIN_FLOWAPI` names another
-flowapi command to use instead, such as a local build.
+flowapi command to use instead, such as a local build; it is read from the environment alone.
 
 ## Files it relies on
 

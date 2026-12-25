@@ -19,23 +19,27 @@ another job.
     field by its `collectionFormat`) and media types lifted into the 3.x model in `swagger.rs`).
   - `graph`: schemas into types. `build.rs` (a queue, no recursion), `read.rs` (one keyword),
     `own.rs` (a schema's own values), `narrow.rs` and `literal.rs` (`enum`, `const`), `ops.rs`
-    (operations as types), `reserve.rs` (the strings a `not` keeps from a property).
+    (operations as types), `reserve.rs` (the strings a `not` keeps from a property),
+    `discriminator.rs` (which of a union's members a property's string names).
   - `lower`: the graph made ready for a target: Any/Never edges made canonical, kinds as a
     fixpoint, unions and intersections simplified and merged, direct cycles broken.
   - `program`, `names`: the [`Target`](crates/flowapi/src/program.rs) contract and the one pass
-    that names every type.
+    that names every type (`letters.rs`: what an identifier may hold, of every alphabet).
 - `crates/flowapi-ts`: the TypeScript target. `tests/cases/*.json` and the `.ts` kept beside each.
   `src/sdk.rs` the opt-in SDK (`--sdk`): `sdk/request.rs`, `sdk/response.rs` and the runtime
   printed once (`sdk/runtime.ts` writes requests, `sdk/form.ts` their form bodies by the
   Encoding Objects, `sdk/multipart.ts` their `multipart` bodies, `sdk/read.ts` reads responses);
   `tests/sdk/*.json` kept like the cases.
-- `crates/flowapi-rust`: the Rust target (serde types). `union.rs` how a union's members are told
+- `crates/flowapi-rust`: the Rust target (serde types). `doc/markdown.rs` a description's Markdown as a
+  doc comment, no code block of it a doctest (`tests/hostile.rs`); `union.rs` how a union's members are told
   apart (the value's kind, or the string at one property), `item/told.rs` and `item/read.rs` it
-  printed; `objects.rs` intersections as structs; `lenient.rs` the properties a protocol says to
+  printed, `item/tried.rs` a union told apart no such way, the member its `discriminator` names tried
+  first; `objects.rs` intersections as structs; `lenient.rs` the properties a protocol says to
   read in spite of their value; `item/reader.rs` what reads each type printed with it, in place of
   serde's derive, for a protocol's module (`Rust::with_reader`: one copy of it in a program, whoever
   has the value); `src/print/*.rs` what the output defines beside its types, and `src/print/reader/*.rs`
-  the same for such a module, kept as Rust and printed when used (`helpers.rs`). `tests/cases/*.rs`, kept like the TypeScript ones.
+  the same for such a module, kept as Rust and printed when used (`helpers.rs`). `tests/cases/*.rs`, kept like the TypeScript ones;
+  `tests/built.rs` builds four of them under this workspace's lints, and reads values by one.
   `src/sdk.rs` the opt-in SDK (`--target rust --sdk`): `sdk/request.rs`, `sdk/param.rs` (a
   parameter's style, and a form's members by the description's Encoding Objects, printed into each
   call), `sdk/response.rs`, and the runtime printed once as `pub mod sdk` (`sdk/runtime.rs` and
@@ -64,7 +68,7 @@ another job.
   a method's name without its resource's words in `draft/naming/trim.rs`) a first config,
   `prose.rs` a description's CommonMark as plain text, `summary.rs` the compact summary. `tests/config/*.yml` with the issues kept
   beside each (`--test config`), `tests/schema.json` (`--test schema`, the reader and the schema
-  agree both ways), `tests/draft/` (`--test draft`), `tests/summary/` (`--test summary`).
+  agree both ways; the site serves a copy at its `$id`, `site/public/schemas/`), `tests/draft/` (`--test draft`), `tests/summary/` (`--test summary`).
   `encoding.rs` a form or `multipart` body's Encoding Objects, put in the table (`encoding/inspect.rs`
   a part's type from its schema, `encoding/swagger.rs` 2.0's forms from the core's
   `Media::encoding`, which alone reads `collectionFormat`; `encoding/print.rs` the table's literal). `client.rs` the whole
@@ -166,7 +170,7 @@ another job.
 - `crates/flowapi-cli`: the `flowapi` command, all of flowapi's I/O. `src/load.rs` the description
   and the files its references reach (a text whose bytes show no reference to another file is not
   parsed for them: the core parses it once), `src/out.rs` standard output (a reader that closes it
-  ends the output, not the command: `tests/pipe_cli.rs`). `src/sdk.rs` the subcommands
+  ends the output, not the command: `tests/pipe_cli.rs`). `src/usage.rs` what a wrong command line is answered with. `src/sdk.rs` the subcommands
   put before the path (`summary`, `config draft|schema|check`; `tests/sdk_cli.rs`);
   `src/generate.rs` `generate`, `generate/disk.rs` what is on disk for the SDK layer's `plan`,
   `generate/apply.rs` the writes, staged first (`tests/generate_cli.rs`; its warnings, the core's

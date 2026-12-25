@@ -15,7 +15,7 @@
 // longer than `maxRetryDelay` is not waited: the answer's error is thrown instead, as the server
 // asked for more than the caller allows.
 
-import { APIUserAbortError } from "./errors.js";
+import { endedBy } from "./errors.js";
 import { type Signal, platform } from "./platform.js";
 
 /** The longest a timer can wait: a longer one fires at once. */
@@ -63,18 +63,18 @@ export function backoff(n: number): number {
   return base * (1 - Math.random() * 0.25) * 1000;
 }
 
-/** Waits `ms`, or until the signal aborts, then throws `APIUserAbortError`. The timer and the
+/** Waits `ms`, or until the signal aborts, then throws what the signal ended the call with. The timer and the
  * listener are removed either way. */
 export function sleep(ms: number, signal: Signal | undefined): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
-      reject(new APIUserAbortError());
+      reject(endedBy(signal));
       return;
     }
     const g = platform();
     const onAbort = (): void => {
       g.clearTimeout(timer);
-      reject(new APIUserAbortError());
+      reject(endedBy(signal ?? {}));
     };
     const timer = g.setTimeout(() => {
       signal?.removeEventListener("abort", onAbort);

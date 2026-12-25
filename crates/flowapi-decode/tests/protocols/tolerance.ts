@@ -41,8 +41,49 @@ class Seen {
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
 
+/** Whether an object holds `k`. A key set to `undefined` is absent, as JSON writes it. */
+const has = (v: Record<string, unknown>, k: string): boolean =>
+  v[k] !== undefined && Object.hasOwn(v, k)
+
+/** The keys of an object that hold a value. */
+function keys(v: Record<string, unknown>): string[] {
+  const out = Object.keys(v)
+  return out.every((k) => v[k] !== undefined) ? out : out.filter((k) => v[k] !== undefined)
+}
+
 /** A refusal at `k`. */
 const fail = (k: string | number, message: string): Fail => new Fail('', message).at(k)
+
+/** JSON Schema's equality: numbers by value, arrays item by item, objects key by key. */
+function equal(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (Array.isArray(a)) {
+    if (!Array.isArray(b) || a.length !== b.length) return false
+    return a.every((x, i) => equal(x, b[i]))
+  }
+  if (!isObject(a) || !isObject(b)) return false
+  const ka = keys(a)
+  return ka.length === keys(b).length && ka.every((k) => has(b, k) && equal(a[k], b[k]))
+}
+
+/**
+ * Whether no two items are equal. Strings, numbers, booleans and `null` are looked up in a set,
+ * which holds `0` and `-0` as one, as `equal` does; only objects and arrays are compared in pairs.
+ */
+function unique(items: readonly unknown[]): boolean {
+  const plain = new Set<unknown>()
+  const deep: unknown[] = []
+  for (const item of items) {
+    if (typeof item === 'object' && item !== null) {
+      if (deep.some((other) => equal(item, other))) return false
+      deep.push(item)
+    } else {
+      if (plain.has(item)) return false
+      plain.add(item)
+    }
+  }
+  return true
+}
 
 /** A string's length in code points, as JSON Schema counts it. */
 function length(s: string): number {
@@ -58,6 +99,25 @@ function length(s: string): number {
     }
   }
   return n
+}
+
+/**
+ * Whether a string is canonical padded base64, as the pattern
+ * `^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/][AQgw]==|[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=)?$` says,
+ * in one pass: the engines' regular expressions fail on strings of millions of characters.
+ */
+function base64(s: string): boolean {
+  const n = s.length
+  if (n % 4 !== 0) return false
+  const pad = n === 0 || s[n - 1] !== '=' ? 0 : s[n - 2] === '=' ? 2 : 1
+  for (let i = 0; i < n - pad; i++) {
+    const c = s.charCodeAt(i)
+    const ok = (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c === 43 || c === 47
+    if (!ok) return false
+  }
+  if (pad === 2) return 'AQgw'.includes(s[n - 3] ?? '')
+  if (pad === 1) return 'AEIMQUYcgkosw048'.includes(s[n - 2] ?? '')
+  return true
 }
 
 /** The deeper of two refusals: the one that got further into the value. */
@@ -239,11 +299,21 @@ function NewResult$(v: unknown): unknown {
   if (x1 !== undefined) {
     if (!(typeof x1 === 'string')) return new Fail("/sessionId", "expected string")
   }
-  const x2 = v["first"]
+  const x2 = v["ids"]
   if (x2 !== undefined) {
-    const r3 = Update$(x2)
-    if (r3 instanceof Fail) return r3.at("first")
-    if (r3 !== x2) o = put(o, v, "first", r3)
+    const r3 = NewResult$2(x2)
+    if (r3 instanceof Fail) return r3.at("ids")
+  }
+  const x4 = v["first"]
+  if (x4 !== undefined) {
+    const r5 = Update$(x4)
+    if (r5 instanceof Fail) return r5.at("first")
+    if (r5 !== x4) o = put(o, v, "first", r5)
+  }
+  const x6 = v["data"]
+  if (x6 !== undefined) {
+    if (!(typeof x6 === 'string')) return new Fail("/data", "expected string")
+    if (!base64(x6)) return new Fail("/data", "expected a string matching /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/][AQgw]==|[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=)?$/")
   }
   return o
 }
@@ -340,6 +410,13 @@ function Update$10(v: unknown): unknown {
 /** #/$defs/Update/properties/kind/anyOf/1 */
 function Update$15(v: unknown): unknown {
   if (!(v === null)) return new Fail('', "expected null")
+  return v
+}
+
+/** #/$defs/NewResult/properties/ids */
+function NewResult$2(v: unknown): unknown {
+  if (!(Array.isArray(v))) return new Fail('', "expected array")
+  if (!unique(v)) return new Fail('', "expected unique items")
   return v
 }
 

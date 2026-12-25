@@ -9,6 +9,7 @@ static AUTH_TYPE: Shape = Shape::Str(Str::OneOf(
     "config.auth.type",
     &["apiKey", "http", "oauth2", "mutualTLS"],
 ));
+static HTTP_SCHEME: Shape = Shape::Str(Str::AuthScheme);
 static KEY_IN: Shape = Shape::Str(Str::OneOf("config.auth.in", &["header", "query", "cookie"]));
 static TEXTS: Shape = Shape::List(&TEXT);
 
@@ -23,7 +24,7 @@ pub(crate) const AUTH: &[Field] = &[
     ),
     f(
         "scheme",
-        &TEXT,
+        &HTTP_SCHEME,
         "`http`: the HTTP authentication scheme (`bearer`, `basic`, or another of IANA's registry)",
     ),
     f(

@@ -72,7 +72,7 @@ A response whose status is not a success throws an `APIError` with its `status`,
 | 429 | `RateLimitError` |
 | 500 and above | `InternalServerError` |
 
-A request that gets no answer throws `APIConnectionError`: `APIConnectionTimeoutError` when an attempt took longer than its `timeout`, `APIUserAbortError` when its `signal` aborted it. These, and every other error the client throws itself, are `SdkError`s. A parameter the description does not allow throws `FlowapiRequestError` before anything is sent.
+A request that gets no answer throws `APIConnectionError`: `APIConnectionTimeoutError` when an attempt took longer than its `timeout` or the deadline of the call's `signal` (`AbortSignal.timeout`) passed, `APIUserAbortError` when the `signal` aborted it for another reason. These, and every other error the client throws itself, are `SdkError`s. A parameter the description does not allow throws `FlowapiRequestError` before anything is sent.
 
 ```ts
 import { APIError } from 'swagger-sdk'

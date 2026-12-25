@@ -13,6 +13,7 @@ pub enum A {}
 impl rpc::Handles<a::Any> for A {}
 impl rpc::Handles<a::D> for A {}
 impl rpc::Handles<a::Holds> for A {}
+impl rpc::Handles<a::Traits> for A {}
 
 /// What the `a` side handles.
 pub mod a {
@@ -46,6 +47,15 @@ pub mod a {
         type Params = types::Holds;
     }
 
+    /// `traits`
+    #[derive(Clone, Copy, Debug)]
+    pub enum Traits {}
+
+    impl rpc::Notification for Traits {
+        const METHOD: &'static str = "traits";
+        type Params = Option<types::Traits>;
+    }
+
     /// A request the `a` side answers.
     #[derive(Debug)]
     pub enum Request {
@@ -60,6 +70,8 @@ pub mod a {
         D(types::D),
         /// `holds`
         Holds(types::Holds),
+        /// `traits`
+        Traits(Option<types::Traits>),
     }
 }
 
@@ -79,6 +91,7 @@ impl rpc::Side for A {
         match call.method {
             "d" => Ok(a::Notification::D(call.read()?)),
             "holds" => Ok(a::Notification::Holds(call.read()?)),
+            "traits" => Ok(a::Notification::Traits(call.read()?)),
             _ => Err(rpc::Unread::Method),
         }
     }

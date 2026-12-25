@@ -9,6 +9,7 @@ mod branches;
 mod build;
 mod conditional;
 mod dependent;
+mod discriminator;
 mod exclusive;
 mod keys;
 mod limits;
@@ -26,6 +27,7 @@ mod vocab;
 pub use affix::Affix;
 pub use branches::{Array, Bools, Branches, Kinds, Lit, Numbers, Object, Pattern, Prop, Strings};
 pub use build::{build, build_with};
+pub use discriminator::Discriminator;
 pub use reserve::Reserved;
 
 use crate::id::{DocId, NodeId, TypeId};
@@ -88,6 +90,8 @@ pub struct Type<'t> {
     pub lossy: Vec<Keyword>,
     /// The strings a property of its objects never holds, as its `not` says.
     pub reserved: Option<Reserved<'t>>,
+    /// What names a union's member. Boxed: few types have it.
+    pub discriminator: Option<Box<Discriminator<'t>>>,
     /// The types a merge made it from; empty for a type of a schema's own.
     pub merged: Vec<TypeId>,
     /// `deprecated: true`.
@@ -109,6 +113,7 @@ impl Type<'_> {
             description: None,
             lossy: Vec::new(),
             reserved: None,
+            discriminator: None,
             merged: Vec::new(),
             deprecated: false,
             read_only: false,

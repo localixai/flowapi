@@ -6,9 +6,9 @@
 //! typed by the tables. A method's doc comment is its description with `@experimental` or
 //! `@deprecated` as its stability says.
 
-use crate::text::{Context, doc, lit, pascal, tags};
+use crate::text::{Context, comment, doc, lit, pascal, tags};
 use flowapi::Diagnostics;
-use flowapi_rpc::{Cancellation, Message, Method, Params, Protocol, Side};
+use flowapi_rpc::{Message, Method, Params, Protocol, Side};
 use std::fmt::Write as _;
 
 /// The names `protocol.ts` exports: the tables', then the others'.
@@ -80,7 +80,7 @@ pub(crate) fn print(
     let _ = writeln!(out, "export type Side = {union};");
     for (side, start) in &names.sides {
         let named = Side::Named(side.clone());
-        let what = format!("the `{side}` side");
+        let what = format!("the `{}` side", comment(side));
         side_tables(out, ctx, start, &what, &named, diags);
     }
     side_tables(out, ctx, "Either", "either side", &Side::Either, diags);
@@ -151,12 +151,7 @@ fn side_tables(
 }
 
 /// `ProtocolTables`, `protocol` and the constructors: for `role`, of that side's peer alone.
-pub(crate) fn peer(
-    out: &mut String,
-    names: &Names,
-    cancel: Option<&Cancellation>,
-    role: Option<&str>,
-) {
+pub(crate) fn peer(out: &mut String, names: &Names, protocol: &Protocol, role: Option<&str>) {
     out.push_str("\n/** Every table of the protocol, as the peer reads them. */\nexport interface ProtocolTables {\n  sides: {\n");
     for (side, start) in &names.sides {
         let _ = writeln!(
@@ -168,23 +163,37 @@ pub(crate) fn peer(
     out.push_str(
         "  };\n  either: { requests: EitherRequests; notifications: EitherNotifications };\n",
     );
+    let cancel = protocol.cancellation();
     let method = cancel.map_or_else(|| String::from("never"), |c| lit(&c.method));
     let _ = writeln!(out, "  cancel: {method};\n}}");
     out.push_str(
-        "\n/**\n * What the peer is told of the protocol: the notification that cancels a request, where it has\n * one, its property naming the request, and the code a cancelled request is answered with.\n */\n",
+        "\n/**\n * What the peer is told of the protocol: the notification that cancels a request, where it has\n * one, its property naming the request, and the code a cancelled request is answered with; and the\n * notifications each side takes, so that one it does not know is told of.\n */\n",
     );
-    let value = cancel.map_or_else(
-        || String::from("{}"),
-        |c| {
-            let code = c.code.map(|n| format!(", code: {n}")).unwrap_or_default();
-            format!(
-                "{{ cancel: {{ method: {}, id: {}{code} }} }}",
-                lit(&c.method),
-                lit(&c.id)
-            )
-        },
-    );
-    let _ = writeln!(out, "export const protocol: ProtocolDescriptor = {value};");
+    out.push_str("export const protocol: ProtocolDescriptor = {\n");
+    if let Some(c) = cancel {
+        let code = c.code.map(|n| format!(", code: {n}")).unwrap_or_default();
+        let _ = writeln!(
+            out,
+            "  cancel: {{ method: {}, id: {}{code} }},",
+            lit(&c.method),
+            lit(&c.id)
+        );
+    }
+    out.push_str("  notifications: {\n");
+    for (side, _) in &names.sides {
+        // A module for one side makes its peer alone.
+        if role.is_some_and(|r| r != side) {
+            continue;
+        }
+        let named = Side::Named(side.clone());
+        let taken: Vec<String> = protocol
+            .handled_by(&named)
+            .filter(|m| matches!(m.message, Message::Notification(_)))
+            .map(|m| lit(&m.name))
+            .collect();
+        let _ = writeln!(out, "    {}: [{}],", lit(side), taken.join(", "));
+    }
+    out.push_str("  },\n};\n");
     // The host names a cancelled request's error only where the protocol names none.
     let options = if cancel.is_some_and(|c| c.code.is_some()) {
         " & { readonly cancelled?: never }"
@@ -194,31 +203,33 @@ pub(crate) fn peer(
     let side = role.map_or_else(|| String::from("Side"), lit);
     let what = role.map_or_else(
         || String::from("A peer of side `as`"),
-        |r| format!("A peer of side `{r}`, the one this module was written for,"),
+        |r| {
+            format!(
+                "A peer of side `{}`, the one this module was written for,",
+                comment(r)
+            )
+        },
     );
-    out.push_str(
-        &CONSTRUCTORS
-            .replace("{OPTIONS}", options)
-            .replace("{SIDE}", &side)
-            .replace("{WHAT}", &what),
-    );
-}
-
-const CONSTRUCTORS: &str = "
+    // Written at once, so that nothing in the side's name is read as a place of this text.
+    let _ = write!(
+        out,
+        "
 /**
- * {WHAT} talking to side `to`, with a handler for every request its side handles:
+ * {what} talking to side `to`, with a handler for every request its side handles:
  * one left out does not compile. What arrives is read by the protocol's decoders (`decoders.ts`)
  * before any handler or caller sees it, unless `decoders` names others, or `false` for none.
  */
-export function createPeer<As extends {SIDE}, To extends Exclude<Side, As>>(options: PeerOptions<ProtocolTables, As, To>{OPTIONS}): Peer<ProtocolTables, As, To> {
-  return fullPeer<ProtocolTables, As, To>(protocol, { ...options, decoders: options.decoders ?? decoders });
-}
+export function createPeer<As extends {side}, To extends Exclude<Side, As>>(options: PeerOptions<ProtocolTables, As, To>{options}): Peer<ProtocolTables, As, To> {{
+  return fullPeer<ProtocolTables, As, To>(protocol, {{ ...options, decoders: options.decoders ?? decoders }});
+}}
 
 /**
  * A peer with any of its handlers: a request it has none for is answered \"method not found\".
  * Its decoders as `createPeer`'s.
  */
-export function createPartialPeer<As extends {SIDE}, To extends Exclude<Side, As>>(options: PartialPeerOptions<ProtocolTables, As, To>{OPTIONS}): Peer<ProtocolTables, As, To> {
-  return partialPeer<ProtocolTables, As, To>(protocol, { ...options, decoders: options.decoders ?? decoders });
+export function createPartialPeer<As extends {side}, To extends Exclude<Side, As>>(options: PartialPeerOptions<ProtocolTables, As, To>{options}): Peer<ProtocolTables, As, To> {{
+  return partialPeer<ProtocolTables, As, To>(protocol, {{ ...options, decoders: options.decoders ?? decoders }});
+}}
+"
+    );
 }
-";

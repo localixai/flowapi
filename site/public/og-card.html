@@ -5,8 +5,10 @@
   <meta name="robots" content="noindex">
   <title>Social card</title>
   <!-- The source of og.png, the picture a link preview shows. Edit the words, then render it at
-       twice 1200×630 with a headless browser:
-       chrome --headless --hide-scrollbars --force-device-scale-factor=2 --screenshot=public/og.png --window-size=1200,630 public/og-card.html -->
+       twice 1200×630 with a headless browser. Serve it: from a file the browser may refuse the
+       fonts. The time budget waits for them; look at the picture, a missing font falls back in silence.
+       python3 -m http.server 8630 --bind 127.0.0.1 -d public
+       chrome --headless --hide-scrollbars --force-device-scale-factor=2 --virtual-time-budget=5000 --screenshot=public/og.png --window-size=1200,630 http://127.0.0.1:8630/og-card.html -->
   <style>
     @font-face { font-family: 'Display'; src: url(fonts/dm-sans.woff2) format('woff2'); font-weight: 100 1000; }
     @font-face { font-family: 'Text'; src: url(fonts/inter.woff2) format('woff2'); font-weight: 100 900; }
@@ -28,7 +30,7 @@
     <div class="og-name">flowapi</div>
     <div class="og-tag">Types from API descriptions that follow the specification</div>
   </div>
-  <div class="og-url">flowapi.localix.ai</div>
+  <div class="og-url">localix.ai/flowapi</div>
   <div class="og-frame"><span class="og-dim">the schema</span>
 <span class="og-soft">{"type": "object", "required": ["id", "kind"], "properties": {</span>
 <span class="og-soft">  "id": {"type": "integer"}, "kind": {"enum": ["cat", "dog"]}}}</span>

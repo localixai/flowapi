@@ -1,7 +1,7 @@
 ---
 name: sdk
 description: Build a TypeScript SDK repository from an OpenAPI description with flowapi - write flowapi-sdk.yml, generate, and fix the config until the judge passes - and the rule that generated files change only through flowapi-sdk.yml. Use when asked to make, fix, update or release an SDK, when a file listed in .flowapi/lock.json needs a change, or when the person runs /flowapi:sdk <description> [folder].
-allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/flowapi:*) Bash(node ${CLAUDE_PLUGIN_ROOT}/bin/judge.mjs:*) Bash(npm install:*)
+allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/flowapi:*) Bash(node ${CLAUDE_PLUGIN_ROOT}/bin/judge.mjs:*) Bash(npm install --no-audit --no-fund)
 ---
 
 # An SDK repository with flowapi
@@ -27,8 +27,10 @@ the person's own goes in `src/lib/` and `examples/`, which flowapi never touches
 
 ## The pipeline
 
-1. **Folder.** Create the SDK folder. Copy the description into it, or keep its URL. The config
-   lives in the folder's root and every command runs from there.
+1. **Folder.** Create the SDK folder and copy the description into it. Given a URL, download it
+   there first (`curl -fsSL <url> -o openapi.json`, or `openapi.yaml` when it is YAML) and use that
+   file as `<spec>`: flowapi reads files and fetches nothing. The config lives in the folder's root
+   and every command runs from there.
 2. **Read the API.** `F summary <spec>`: servers, security schemes, each operation with its
    parameters, media types and the pagination its response looks like it has (with a reason and
    how sure). Over 60 KB it prints the tags alone: read on with `--tag <tag>` or

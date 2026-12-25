@@ -37,10 +37,9 @@ the sha256 and size of the JSON measured; [`corpus/fetch.sh`](corpus/fetch.sh) f
 | `github` | GitHub's REST API, OpenAPI 3.0 | github/rest-api-description, `api.github.com.json` |
 | `cloudflare` | Cloudflare's API, OpenAPI 3.0 | cloudflare/api-schemas, `openapi.json` |
 
-APIs-guru keeps its descriptions as YAML only, and flowapi reads JSON, so `fetch.sh` converts
-those three with [`competitors/yaml2json.mjs`](competitors/yaml2json.mjs) (the `yaml` package at
-its pinned version); both the YAML and the JSON are pinned by hash, and every generator reads the
-same JSON. A file is copied from a local clone of its repository when one is checked out at the
+APIs-guru keeps its descriptions as YAML only, and every generator is timed on the same JSON, so
+`fetch.sh` converts those three with [`competitors/yaml2json.mjs`](competitors/yaml2json.mjs) (the `yaml` package at
+its pinned version); both the YAML and the JSON are pinned by hash. A file is copied from a local clone of its repository when one is checked out at the
 pinned commit (`CLONES`, by default the workspace's reference clones), else downloaded from
 raw.githubusercontent.com at that commit.
 
@@ -67,7 +66,7 @@ what the generator said, and the description is kept as it is, a real one.
   on each description and keeps the median; `--quick` runs it once. Runs are sequential, one
   process at a time, and the machine should be otherwise idle.
 - **Memory** is the peak resident set of the process, as the kernel accounts for it (`ru_maxrss`
-  of `wait4`). Read this way on Linux and macOS; the results are taken on Linux.
+  of `wait4`). Read this way on Linux and macOS; each result names the system it was taken on.
 - **Type-checks.** Each output is checked by the TypeScript compiler of the conformance harness
   (`../conformance/ts`, TypeScript 7) as
   `tsc --ignoreConfig --strict --exactOptionalPropertyTypes --noEmit --target es2022 --skipLibCheck <out.ts>`.

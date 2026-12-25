@@ -5,7 +5,7 @@
 use super::sub::subschemas;
 use crate::id::{DocId, NodeId};
 use crate::json::Tree;
-use crate::source::{Dialect, Documents, resolve_pointer};
+use crate::source::{Dialect, Document, Documents, resolve_pointer};
 use crate::uri;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -193,9 +193,12 @@ impl Index {
             return Target::Found(root);
         }
         if !fragment.starts_with('/') {
-            return self
-                .anchors
-                .get(&absolute)
+            // An anchor is recorded under its document's own spelling, which the reference may
+            // not share (`api.json#pet` for a document given as `./api.json`).
+            let own = |d: &Document<'_>| self.anchors.get(&format!("{}#{fragment}", d.uri));
+            let found = self.anchors.get(&absolute);
+            return found
+                .or_else(|| docs.find(resource).and_then(|d| docs.get(d)).and_then(own))
                 .cloned()
                 .map_or(Target::Missing(absolute), Target::Found);
         }

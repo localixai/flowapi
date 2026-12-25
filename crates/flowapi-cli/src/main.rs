@@ -9,13 +9,15 @@ mod out;
 mod rpc;
 mod sdk;
 mod source;
+mod usage;
 
 use flowapi::{Documents, Severity};
 use std::process::ExitCode;
 
 #[expect(clippy::print_stderr, reason = "the command's errors")]
 fn main() -> ExitCode {
-    let args = match args::parse(std::env::args().skip(1)) {
+    let given: Vec<String> = std::env::args().skip(1).collect();
+    let args = match args::parse(given.iter().cloned()) {
         Ok(args::Command::Help) => return printed(&format!("{}\n", args::HELP)),
         Ok(args::Command::Version) => {
             return printed(&format!("flowapi {}\n", env!("CARGO_PKG_VERSION")));
@@ -24,7 +26,7 @@ fn main() -> ExitCode {
         Ok(args::Command::Sdk(command)) => return sdk::run(command),
         Ok(args::Command::Rpc(command)) => return rpc::run(&command),
         Err(message) => {
-            eprintln!("flowapi: {message}\n\n{}", args::HELP);
+            eprintln!("{}", usage::wrong(&message, &given, args::HELP));
             return ExitCode::from(2);
         }
     };

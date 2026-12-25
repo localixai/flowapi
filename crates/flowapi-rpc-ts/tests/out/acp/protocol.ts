@@ -812,9 +812,17 @@ export interface ProtocolTables {
 
 /**
  * What the peer is told of the protocol: the notification that cancels a request, where it has
- * one, its property naming the request, and the code a cancelled request is answered with.
+ * one, its property naming the request, and the code a cancelled request is answered with; and the
+ * notifications each side takes, so that one it does not know is told of.
  */
-export const protocol: ProtocolDescriptor = { cancel: { method: "$/cancel_request", id: "requestId", code: -32800 } };
+export const protocol: ProtocolDescriptor = {
+  cancel: { method: "$/cancel_request", id: "requestId", code: -32800 },
+  notifications: {
+    "agent": ["mcp/message", "session/cancel", "$/cancel_request"],
+    "client": ["auth/status_update", "elicitation/complete", "session/update", "$/cancel_request"],
+    "proxy": ["$/cancel_request", "proxy/successor"],
+  },
+};
 
 /**
  * A peer of side `as` talking to side `to`, with a handler for every request its side handles:

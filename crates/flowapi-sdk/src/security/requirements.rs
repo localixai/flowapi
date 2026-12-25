@@ -84,8 +84,8 @@ impl Doc<'_, '_> {
         }
         let (resource, fragment) = flowapi::uri::split_fragment(written);
         let here = resource.is_empty()
-            || flowapi::uri::decoded(&flowapi::uri::resolve(&self.base, resource))
-                == flowapi::uri::decoded(flowapi::uri::split_fragment(&self.base).0);
+            || flowapi::uri::name(&flowapi::uri::resolve(&self.base, resource))
+                == flowapi::uri::name(&self.base);
         let pointer = flowapi::uri::decoded(fragment);
         let name = format!("#{pointer}")
             .strip_prefix(COMPONENT)

@@ -1,7 +1,7 @@
 ---
 description: Improve an SDK made with the flowapi plugin - names that read badly, operations left out, pagination missed - by changing flowapi-sdk.yml and generating again.
 argument-hint: "[sdk folder] [what to improve]"
-allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/flowapi:*) Bash(node ${CLAUDE_PLUGIN_ROOT}/bin/judge.mjs:*) Bash(npm install:*)
+allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/flowapi:*) Bash(node ${CLAUDE_PLUGIN_ROOT}/bin/judge.mjs:*) Bash(npm install --no-audit --no-fund)
 ---
 
 # Refine an SDK

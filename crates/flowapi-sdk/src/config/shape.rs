@@ -26,6 +26,8 @@ pub(crate) enum Str {
     EnvVar,
     /// An HTTP header field's name, a token (RFC 9110, 5.1).
     Header,
+    /// An HTTP authentication scheme's name, a token (RFC 9110, 11.1).
+    AuthScheme,
     /// An absolute `http` or `https` URL.
     Url,
     /// An npm package name.
@@ -170,7 +172,7 @@ pub(crate) const DEFAULTS: &[Field] = &[
         "timeout",
         &SECONDS,
         "60",
-        "Seconds a request may take, its body read",
+        "Seconds a request may take, its body read (a stream's, up to its headers)",
     ),
     def(
         "max_retry_delay",
@@ -288,7 +290,7 @@ pub(crate) const ROOT: &[Field] = &[
     req(
         "spec",
         &TEXT,
-        "The description: a path, relative to the config, or a URL",
+        "The description: a file's path, relative to the config (a URL is not fetched)",
     ),
     req("package", &Shape::Obj(PACKAGE), "The package"),
     f(

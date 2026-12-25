@@ -58,16 +58,17 @@ pub struct Generated {
 pub fn client_files(docs: &Documents<'_>, program: &Program<'_>, config: &str) -> Generated {
     let mut checked = checked(docs, config);
     let issues = std::mem::take(&mut checked.issues);
-    print(docs, program, issues, &checked)
+    print(docs, program, issues, &checked).0
 }
 
-/// [`client_files`] of a config read and checked already; `issues` are the check's.
+/// [`client_files`] of a config read and checked already, and the service they are printed from;
+/// `issues` are the check's.
 pub(crate) fn print(
     docs: &Documents<'_>,
     program: &Program<'_>,
     issues: Vec<Issue>,
-    checked: &Checked,
-) -> Generated {
+    checked: &Checked<'_, '_>,
+) -> (Generated, Service) {
     let (service, diagnostics) = service(docs, program, checked);
     let mut out = Generated {
         files: Vec::new(),
@@ -75,10 +76,10 @@ pub(crate) fn print(
         issues,
     };
     let (Some(ops), false) = (
-        Ops::read(docs).0,
+        checked.ops.as_ref(),
         out.issues.iter().any(|i| i.severity == Severity::Error),
     ) else {
-        return out;
+        return (out, service);
     };
     let c = &checked.config;
     let target = flowapi_ts::TypeScript::new("src/api.ts").with_sdk();
@@ -90,12 +91,12 @@ pub(crate) fn print(
         out.files
             .push(file(&format!("src/core/{name}"), (*text).to_owned()));
     }
-    let methods = endpoints(program, &ops, checked);
+    let methods = endpoints(program, ops, checked);
     let mut issues = Issues::default();
     let ctx = resources::Context {
         config: c,
         program,
-        ops: &ops,
+        ops,
         resolved: &checked.resolved,
         endpoints: &methods,
         bases: flowapi_ts::sdk_bases(program),
@@ -105,11 +106,15 @@ pub(crate) fn print(
         .push(file("src/client.ts", entry::client(c, &service)));
     out.files.push(file("src/index.ts", entry::index(c)));
     out.issues.extend(issues.list);
-    out
+    (out, service)
 }
 
 /// Each method's endpoint in the program, by its operation's route.
-fn endpoints(program: &Program<'_>, ops: &Ops<'_, '_>, checked: &Checked) -> Vec<Option<usize>> {
+fn endpoints(
+    program: &Program<'_>,
+    ops: &Ops<'_, '_>,
+    checked: &Checked<'_, '_>,
+) -> Vec<Option<usize>> {
     let endpoints: BTreeMap<String, usize> = program
         .endpoints()
         .iter()
@@ -128,14 +133,14 @@ fn endpoints(program: &Program<'_>, ops: &Ops<'_, '_>, checked: &Checked) -> Vec
 
 /// The service a config's client is printed from: the description's, with the schemes the
 /// config declares and its `security` over the operations' (`config/auth.rs`).
-pub(crate) fn service(
+fn service(
     docs: &Documents<'_>,
     program: &Program<'_>,
-    checked: &Checked,
+    checked: &Checked<'_, '_>,
 ) -> (Service, Diagnostics) {
     let (mut service, diagnostics) = crate::read(docs, program);
-    if let Some(ops) = Ops::read(docs).0 {
-        let methods = endpoints(program, &ops, checked);
+    if let Some(ops) = &checked.ops {
+        let methods = endpoints(program, ops, checked);
         crate::config::auth::apply(&checked.config, &mut service, &methods);
     }
     (service, diagnostics)

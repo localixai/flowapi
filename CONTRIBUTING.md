@@ -31,4 +31,6 @@ The rules, with their ids, are in [AGENTS.md](AGENTS.md).
 ## Releases
 
 A change a user can see adds a line under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md). A tag
-`v<version>`, the version in `Cargo.toml`, will make the release once the repository is public.
+`v<version>`, the version in `Cargo.toml` and `npm/package.json`, makes the release: the checks run
+on it, then the GitHub release is made and the npm package published
+([release.yml](.github/workflows/release.yml)).

@@ -1,7 +1,8 @@
 //! The generated crate: a module per group, and a binary that reads every case of a list and
 //! says, per case, whether its group's root type read it and what it wrote back. It is built
 //! once (`cargo build --release -j 2`); a group whose module does not compile is taken out and
-//! the crate built again without it.
+//! the crate built again without it. An import no type of a module uses, or a name rustc wants
+//! otherwise, is an error here: the output answers for both itself.
 
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
@@ -68,8 +69,8 @@ pub(crate) fn write(dir: &Path, modules: &[(String, String)], skip: &BTreeSet<us
     std::fs::create_dir_all(&src).expect("the sources' directory is creatable");
     std::fs::write(dir.join("Cargo.toml"), MANIFEST).expect("the manifest is writable");
     let mut main = String::from(
-        "//! Written by conformance/suite-rust.\n#![allow(dead_code, non_camel_case_types, \
-         non_snake_case, unused_imports, clippy::all)]\n\n",
+        "//! Written by conformance/suite-rust.\n#![allow(dead_code, non_snake_case, \
+         clippy::all)]\n#![deny(non_camel_case_types, unused_imports)]\n\n",
     );
     for (i, (key, text)) in modules.iter().enumerate() {
         if skip.contains(&i) {

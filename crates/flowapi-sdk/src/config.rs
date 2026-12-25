@@ -19,7 +19,7 @@ mod strings;
 pub(crate) use check::streams;
 pub use issue::{Issue, issues_json, issues_text};
 pub(crate) use names::{CLIENT_MEMBERS, RESOURCE_MEMBERS, reserved};
-pub(crate) use strings::is_url;
+pub(crate) use strings::{is_token, is_url};
 
 use crate::ops::Ops;
 use flowapi::Documents;
@@ -36,16 +36,19 @@ pub fn check(docs: &Documents<'_>, config: &str) -> Vec<Issue> {
 }
 
 /// A config read and held to its description: what the generator prints by.
-pub(crate) struct Checked {
+pub(crate) struct Checked<'d, 't> {
     pub(crate) config: Config,
-    /// The operation each method calls, by index into `config.methods` (into [`Ops::read`]'s list).
+    /// The description's operations; none when it is no OpenAPI or Swagger description, or the
+    /// config is not JSON.
+    pub(crate) ops: Option<Ops<'d, 't>>,
+    /// The operation each method calls, by index into `config.methods` (into `ops`'s list).
     pub(crate) resolved: Vec<Option<usize>>,
     /// Every issue, in the order of the members they are about.
     pub(crate) issues: Vec<Issue>,
 }
 
 /// [`check`], keeping what it read.
-pub(crate) fn checked(docs: &Documents<'_>, config: &str) -> Checked {
+pub(crate) fn checked<'d, 't>(docs: &'d Documents<'t>, config: &str) -> Checked<'d, 't> {
     let mut issues = Issues::default();
     let tree = match flowapi::json::parse(config) {
         Ok(tree) => tree,
@@ -61,6 +64,7 @@ pub(crate) fn checked(docs: &Documents<'_>, config: &str) -> Checked {
             );
             return Checked {
                 config: Config::default(),
+                ops: None,
                 resolved: Vec::new(),
                 issues: issues.list,
             };
@@ -70,13 +74,13 @@ pub(crate) fn checked(docs: &Documents<'_>, config: &str) -> Checked {
     let c = build::build(&tree, &declared, &mut issues);
     let (ops, _) = Ops::read(docs);
     let mut resolved = Vec::new();
-    match ops {
+    match &ops {
         Some(ops) => {
-            resolved = check::references(&c, &ops, &mut issues);
+            resolved = check::references(&c, ops, &mut issues);
             names::check(&c, &ops.schema_names, &mut issues);
-            check::methods(&c, &ops, &resolved, &mut issues);
+            check::methods(&c, ops, &resolved, &mut issues);
             check::rest(&c, &resolved, &mut issues);
-            auth::check(&c, &ops, &resolved, &mut issues);
+            auth::check(&c, ops, &resolved, &mut issues);
         }
         None => {
             let message = String::from("the description is not an OpenAPI or Swagger description");
@@ -87,6 +91,7 @@ pub(crate) fn checked(docs: &Documents<'_>, config: &str) -> Checked {
     issues.list.sort_by_key(|i| i.offset);
     Checked {
         config: c,
+        ops,
         resolved,
         issues: issues.list,
     }

@@ -115,6 +115,7 @@ impl<'t> Merger<'_, 't> {
 
     fn union(&mut self, id: TypeId, ms: &[TypeId]) {
         let mut out: Vec<TypeId> = Vec::new();
+        let mut taken: Vec<TypeId> = Vec::new();
         for &m in ms {
             // An unnamed alias is what it stands for: `Any` or `Never` behind one counts as such.
             let m = self.through(m).unwrap_or(m);
@@ -123,12 +124,14 @@ impl<'t> Merger<'_, 't> {
                 Kind::Never => {}
                 Kind::Union(inner) if !self.is_named(m) && m != id => {
                     out.extend(inner.iter().copied().filter(|t| *t != id));
+                    taken.push(m);
                 }
                 Kind::Union(_) | Kind::Intersection(_) | Kind::Value(_) | Kind::Alias(_) => {
                     out.push(m)
                 }
             }
         }
+        self.keep_discriminator(id, &taken);
         dedupe(&mut out);
         let kind = match out.as_slice() {
             [] => Kind::Never,
@@ -213,6 +216,18 @@ impl<'t> Merger<'_, 't> {
 }
 
 impl Merger<'_, '_> {
+    /// What names a member of a union taken into `id` names it there.
+    fn keep_discriminator(&mut self, id: TypeId, taken: &[TypeId]) {
+        let said = taken
+            .iter()
+            .find_map(|&m| self.graph.get(m).discriminator.clone());
+        if let Some(ty) = self.graph.types.get_mut(id.index())
+            && ty.discriminator.is_none()
+        {
+            ty.discriminator = said;
+        }
+    }
+
     /// What one part's `not` says of a property is true of the values of all of them.
     fn keep_reserved(&mut self, id: TypeId, parts: &[TypeId]) {
         let said = parts

@@ -70,10 +70,21 @@ function equal(a: unknown, b: unknown): boolean {
   return ka.length === keys(b).length && ka.every((k) => has(b, k) && equal(a[k], b[k]))
 }
 
-/** Whether no two items are equal. */
+/**
+ * Whether no two items are equal. Strings, numbers, booleans and `null` are looked up in a set,
+ * which holds `0` and `-0` as one, as `equal` does; only objects and arrays are compared in pairs.
+ */
 function unique(items: readonly unknown[]): boolean {
-  for (let i = 1; i < items.length; i++) {
-    for (let j = 0; j < i; j++) if (equal(items[i], items[j])) return false
+  const plain = new Set<unknown>()
+  const deep: unknown[] = []
+  for (const item of items) {
+    if (typeof item === 'object' && item !== null) {
+      if (deep.some((other) => equal(item, other))) return false
+      deep.push(item)
+    } else {
+      if (plain.has(item)) return false
+      plain.add(item)
+    }
   }
   return true
 }

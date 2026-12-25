@@ -168,3 +168,16 @@ fn security_names_resolve_from_the_entry_document() {
         assert!(diags.all().is_empty(), "{version}: {:?}", diags.all());
     }
 }
+
+/// A requirement may name its scheme by the description's URI, which need not be spelled as the
+/// description's path was given.
+#[test]
+fn a_requirement_names_the_description_in_another_spelling() {
+    let case = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/cases/security32.json");
+    let text = std::fs::read_to_string(case).unwrap();
+    assert!(text.contains("\"security32.json#/components/securitySchemes/cookieKey\""));
+    assert_eq!(
+        table("./security32.json", &text),
+        table("security32.json", &text)
+    );
+}

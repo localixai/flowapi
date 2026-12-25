@@ -27,7 +27,7 @@
     "spec": {
       "type": "string",
       "pattern": "\\S",
-      "description": "The description: a path, relative to the config, or a URL"
+      "description": "The description: a file's path, relative to the config (a URL is not fetched)"
     },
     "package": {
       "type": "object",
@@ -131,7 +131,7 @@
         "timeout": {
           "type": "number",
           "exclusiveMinimum": 0,
-          "description": "Seconds a request may take, its body read",
+          "description": "Seconds a request may take, its body read (a stream's, up to its headers)",
           "default": 60
         },
         "max_retry_delay": {
@@ -227,7 +227,7 @@
         },
         "scheme": {
           "type": "string",
-          "pattern": "\\S",
+          "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$",
           "description": "`http`: the HTTP authentication scheme (`bearer`, `basic`, or another of IANA's registry)"
         },
         "in": {

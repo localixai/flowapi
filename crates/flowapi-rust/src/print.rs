@@ -1,6 +1,6 @@
 //! The file: two passes of the emitter, the first to find the references that close cycles,
-//! the second to print with them boxed; then the header, the items in order, and the helpers
-//! the items used.
+//! the second to print with them boxed; then the header, the imports the rest uses, the items in
+//! order, and the helpers the items used.
 
 use crate::cycles::on_cycle;
 use crate::emit::{Emitter, Plan};
@@ -36,21 +36,33 @@ pub(crate) fn program(p: &Program<'_>, target: &crate::Rust) -> String {
     };
     let mut second = Emitter::new(p, target, plan, reserved);
     let order = second.run();
-    let mut out = String::with_capacity(4096 + n * 256);
-    out.push_str(HEADER);
-    out.push_str("\nuse serde::{Deserialize, Serialize};\n");
-    if second.uses.map || target.reader {
-        out.push_str("use std::collections::BTreeMap;\n");
-    }
+    let mut body = String::with_capacity(4096 + n * 256);
+    // Every item but an alias has both of serde's traits.
+    let mut serde = false;
     for i in order {
         if let Some(item) = second.items.get(i) {
-            out.push('\n');
-            out.push_str(&item.text);
+            serde |= !item.alias;
+            body.push('\n');
+            body.push_str(&item.text);
         }
     }
-    crate::helpers::print(&second.uses.helpers, target.reader, &mut out);
+    crate::helpers::print(&second.uses.helpers, target.reader, &mut body);
     if target.sdk {
-        crate::sdk::write(&mut second, &mut out);
+        crate::sdk::write(&mut second, &mut body);
     }
+    let mut out = String::with_capacity(HEADER.len() + 80 + body.len());
+    out.push_str(HEADER);
+    let mut imports = Vec::new();
+    if serde || second.uses.serde() {
+        imports.push("use serde::{Deserialize, Serialize};\n");
+    }
+    if second.uses.map || target.reader {
+        imports.push("use std::collections::BTreeMap;\n");
+    }
+    if !imports.is_empty() {
+        out.push('\n');
+        out.extend(imports);
+    }
+    out.push_str(&body);
     out
 }

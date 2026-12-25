@@ -5,7 +5,8 @@
     "a": {
       "any": { "request": "#/$defs/Anything", "result": "#/$defs/Reader" },
       "d": { "notification": "#/$defs/D" },
-      "holds": { "notification": "#/$defs/Holds" }
+      "holds": { "notification": "#/$defs/Holds" },
+      "traits": { "notification": "#/$defs/Traits" }
     }
   },
   "$defs": {
@@ -13,6 +14,25 @@
     "D": { "anyOf": [{ "type": "object", "properties": { "a": { "$ref": "#/$defs/A" } } }, { "type": "array", "items": { "$ref": "#/$defs/E" } }] },
     "A": { "anyOf": [{ "type": "string" }, { "type": "array", "items": { "type": "integer" } }] },
     "E": { "anyOf": [{ "type": "string" }, { "type": "boolean" }] },
+    "Traits": {
+      "type": "object",
+      "properties": {
+        "default": { "$ref": "#/$defs/Default" }, "from": { "$ref": "#/$defs/From" }, "into": { "$ref": "#/$defs/Into" },
+        "eq": { "$ref": "#/$defs/Eq" }, "ord": { "$ref": "#/$defs/Ord" }, "partialOrd": { "$ref": "#/$defs/PartialOrd" },
+        "sized": { "$ref": "#/$defs/Sized" }, "fnMut": { "$ref": "#/$defs/FnMut" }, "told": { "$ref": "#/$defs/Told" }
+      }
+    },
+    "Default": { "type": "string" },
+    "From": { "type": "string" },
+    "Into": { "type": "string" },
+    "Eq": { "type": "string" },
+    "Ord": { "type": "string" },
+    "PartialOrd": { "type": "string" },
+    "Sized": { "type": "string" },
+    "FnMut": { "type": "string" },
+    "Told": { "oneOf": [{ "$ref": "#/$defs/Cat" }, { "$ref": "#/$defs/Dog" }] },
+    "Cat": { "type": "object", "required": ["kind"], "properties": { "kind": { "const": "cat" }, "lives": { "type": "integer" } } },
+    "Dog": { "type": "object", "required": ["kind"], "properties": { "kind": { "const": "dog" } } },
     "Reader": { "anyOf": [{ "type": "string" }, { "type": "null" }, { "type": "object", "properties": {} }] },
     "Holds": {
       "allOf": [

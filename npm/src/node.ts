@@ -5,7 +5,7 @@
 // into and the YAML line a diagnostic names are decided there, never here.
 
 import { readFile, stat } from 'node:fs/promises'
-import { dirname, join, normalize } from 'node:path'
+import { dirname, isAbsolute, join, normalize } from 'node:path'
 import { load, type Source } from './index.ts'
 import type { Document, Options, Result } from './types.ts'
 
@@ -23,16 +23,27 @@ export async function readDescription(path: string, source?: Source): Promise<Do
   const flowapi = await load(source)
   const out: Document[] = []
   const queue = [path]
+  // Each path met, by its one spelling (the description keeps the one given, which its diagnostics
+  // name): whether it is a file still to be read.
+  const unread = new Map<string, boolean>()
   for (let next = queue.pop(); next !== undefined; next = queue.pop()) {
     const uri = next
-    if (out.some((d) => d.uri === uri)) continue
+    const name = normalize(uri)
+    if (unread.get(name) === false) continue
+    unread.set(name, false)
     const text = await read(uri)
     for (const reference of flowapi.references(text, uri)) {
       const hash = reference.indexOf('#')
       const resource = hash === -1 ? reference : reference.slice(0, hash)
       if (resource === '' || resource.includes('://') || resource.startsWith('urn:')) continue
-      const reached = normalize(join(dirname(uri), resource))
-      if (await isFile(reached)) queue.push(reached)
+      const file = decoded(resource)
+      const reached = normalize(isAbsolute(file) ? file : join(dirname(uri), file))
+      let read = unread.get(reached)
+      if (read === undefined) {
+        read = await isFile(reached)
+        unread.set(reached, read)
+      }
+      if (read) queue.push(reached)
     }
     out.push({ uri, text })
   }
@@ -64,6 +75,19 @@ export async function readProtocol(
 export async function generateFile(path: string, options?: Options): Promise<Result> {
   const flowapi = await load()
   return flowapi.generate(await readDescription(path), options)
+}
+
+/**
+ * A reference is a URI: `a%20b.yaml` is the file `a b.yaml`. Its escapes decoded as the core decodes
+ * them (`uri::decoded`): one that is not two hex digits is kept, and all of them when the bytes are
+ * not UTF-8.
+ */
+function decoded(resource: string): string {
+  try {
+    return decodeURIComponent(resource.replace(/%(?![0-9a-f]{2})/gi, '%25'))
+  } catch {
+    return resource
+  }
 }
 
 async function read(path: string): Promise<string> {

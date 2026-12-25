@@ -86,7 +86,7 @@ pub fn generate(
     let received = role.map(|side| flowapi_decode::received(docs, protocol, side));
     places::print(&mut module, &ctx, received.as_deref(), &mut diags);
     open::print(&mut module, &open);
-    tables::peer(&mut module, &names, protocol.cancellation(), role);
+    tables::peer(&mut module, &names, protocol, role);
     files.push(File {
         path: String::from("protocol.ts"),
         text: module,

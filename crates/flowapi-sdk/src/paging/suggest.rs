@@ -9,6 +9,7 @@ use super::schema::{self, Prop, Types};
 use super::{Paging, fit};
 use crate::doc::{At, Doc};
 use flowapi::spec::{Location, Operation};
+use std::fmt::Write as _;
 
 const LIMIT: &[&str] = &[
     "limit",
@@ -237,7 +238,7 @@ impl Signals<'_> {
             res.push(("items", p));
         }
         let mut req = req.to_vec();
-        if let Some(l) = self.limit {
+        if let Some(l) = self.limit.filter(|_| kind != "offset" || !self.untold()) {
             req.push((if kind == "page" { "per_page" } else { "limit" }, l));
         }
         let items = self.items.map_or_else(
@@ -249,6 +250,12 @@ impl Signals<'_> {
             score: score + 1 + u32::from(self.limit.is_some()),
             reason: format!("{why}; {items}"),
         }
+    }
+
+    /// Whether an answer says there is more in a member no `offset` scheme reads. Told its limit, the
+    /// client would take a page the server cut short for the last; without it, it reads to an empty one.
+    fn untold(&self) -> bool {
+        self.total.is_none() && self.has_more.is_some()
     }
 
     fn verdicts(&self) -> Vec<Suggestion> {
@@ -282,13 +289,11 @@ impl Signals<'_> {
                 .map(|t| vec![("total", t)])
                 .unwrap_or_default();
             let score = 1 + u32::from(self.total.is_some());
-            out.push(self.make(
-                "offset",
-                &[("offset", o)],
-                &res,
-                score,
-                &format!("the parameter `{o}`"),
-            ));
+            let mut why = format!("the parameter `{o}`");
+            if let (Some(l), true) = (self.limit, self.untold()) {
+                let _ = write!(why, ", read to an empty page: `{l}` is left out");
+            }
+            out.push(self.make("offset", &[("offset", o)], &res, score, &why));
         }
         if let Some(p) = self.page {
             let mut res = Vec::new();

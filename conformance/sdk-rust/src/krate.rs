@@ -191,10 +191,6 @@ pub(crate) fn write(dir: &Path, modules: &[(String, String)], entries: &[Entry])
     let mut lib = String::from("//! Written by conformance/sdk-rust.\n\n");
     for (name, text) in modules {
         std::fs::write(src.join(format!("{name}.rs")), text).expect("a module is writable");
-        // A kept SDK names its types as its description does (`getPet`): the types' case.
-        if name.starts_with("kept_") {
-            lib.push_str("#[allow(non_camel_case_types)]\n");
-        }
         let _ = writeln!(lib, "pub mod {name};");
     }
     std::fs::write(src.join("lib.rs"), lib).expect("lib.rs is writable");

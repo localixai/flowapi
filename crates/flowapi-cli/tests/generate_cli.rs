@@ -134,10 +134,11 @@ fn a_generated_file_changed_by_hand_is_a_conflict_and_nothing_is_written() {
             stderr(&out)
         );
         assert!(
-            stderr(&out).contains("nothing was written"),
+            stderr(&out).contains("nothing was written. A generated file is changed in"),
             "{}",
             stderr(&out)
         );
+        assert!(!stderr(&out).contains("--out"), "{}", stderr(&out));
         assert_eq!(
             tree(&dir.join("sdk")),
             before,
@@ -160,6 +161,16 @@ fn a_file_in_the_way_that_the_lock_does_not_list_is_a_conflict() {
     assert!(
         stderr(&out).contains("package.json is in the way"),
         "{}",
+        stderr(&out)
+    );
+    assert!(
+        stderr(&out).contains("name another folder with --out"),
+        "{}",
+        stderr(&out)
+    );
+    assert!(
+        !stderr(&out).contains("delete it"),
+        "the file is the person's: {}",
         stderr(&out)
     );
     assert_eq!(tree(&dir.join("sdk")).len(), 1, "nothing written");
@@ -287,6 +298,33 @@ fn a_path_through_a_symbolic_link_is_refused() {
             .is_none()
     );
     assert_eq!(tree(&dir.join("sdk")).len(), 0, "nothing written");
+}
+
+/// The temporary name is as much the repository's to hold as any other: a link there, dangling or
+/// not, is replaced, never written through, and neither does what a run cut short left stop the next.
+#[cfg(unix)]
+#[test]
+fn a_link_at_a_temporary_name_is_not_written_through() {
+    let dir = scratch("temporary");
+    let outside = dir.join("outside");
+    std::fs::write(&outside, "keep me\n").expect("written");
+    std::fs::create_dir_all(dir.join("sdk/src")).expect("made");
+    let link = |to: &Path, at: &str| {
+        std::os::unix::fs::symlink(to, dir.join("sdk").join(at)).expect("linked");
+    };
+    link(&outside, "src/.api.ts.flowapi-new");
+    link(&dir.join("nowhere"), ".README.md.flowapi-new");
+    std::fs::write(dir.join("sdk/.api.md.flowapi-new"), "cut sh").expect("written");
+    let out = generate(&dir, &[]);
+    assert!(out.status.success(), "{}", stderr(&out));
+    assert_eq!(read(&dir, "../outside"), "keep me\n");
+    assert!(!dir.join("nowhere").exists());
+    for path in ["src/api.ts", "README.md", "api.md"] {
+        let at = dir.join("sdk").join(path);
+        let kind = std::fs::symlink_metadata(&at).expect("there").file_type();
+        assert!(kind.is_file(), "{path} is a file of its own");
+        assert!(read(&dir, path).contains("flowapi"), "{path}");
+    }
 }
 
 #[test]

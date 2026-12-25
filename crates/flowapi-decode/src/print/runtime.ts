@@ -62,10 +62,21 @@ function equal(a: unknown, b: unknown): boolean {
   return ka.length === keys(b).length && ka.every((k) => has(b, k) && equal(a[k], b[k]))
 }
 
-/** Whether no two items are equal. */
+/**
+ * Whether no two items are equal. Strings, numbers, booleans and `null` are looked up in a set,
+ * which holds `0` and `-0` as one, as `equal` does; only objects and arrays are compared in pairs.
+ */
 function unique(items: readonly unknown[]): boolean {
-  for (let i = 1; i < items.length; i++) {
-    for (let j = 0; j < i; j++) if (equal(items[i], items[j])) return false
+  const plain = new Set<unknown>()
+  const deep: unknown[] = []
+  for (const item of items) {
+    if (typeof item === 'object' && item !== null) {
+      if (deep.some((other) => equal(item, other))) return false
+      deep.push(item)
+    } else {
+      if (plain.has(item)) return false
+      plain.add(item)
+    }
   }
   return true
 }
@@ -84,6 +95,25 @@ function length(s: string): number {
     }
   }
   return n
+}
+
+/**
+ * Whether a string is canonical padded base64, as the pattern
+ * `^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/][AQgw]==|[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=)?$` says,
+ * in one pass: the engines' regular expressions fail on strings of millions of characters.
+ */
+function base64(s: string): boolean {
+  const n = s.length
+  if (n % 4 !== 0) return false
+  const pad = n === 0 || s[n - 1] !== '=' ? 0 : s[n - 2] === '=' ? 2 : 1
+  for (let i = 0; i < n - pad; i++) {
+    const c = s.charCodeAt(i)
+    const ok = (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c === 43 || c === 47
+    if (!ok) return false
+  }
+  if (pad === 2) return 'AQgw'.includes(s[n - 3] ?? '')
+  if (pad === 1) return 'AEIMQUYcgkosw048'.includes(s[n - 2] ?? '')
+  return true
 }
 
 /** A number as an integer and a power of ten, from its shortest decimal text. */

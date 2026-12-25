@@ -33,17 +33,7 @@ impl Builder<'_, '_> {
                     read.parts.push(t);
                 }
             }
-            Keyword::AnyOf | Keyword::OneOf => {
-                let nodes = items(value);
-                let members: Vec<TypeId> = nodes.iter().map(|&n| self.sub(at, n)).collect();
-                let union = self.make(Kind::Union(members));
-                let part = if keyword == Keyword::OneOf {
-                    self.one_of(at, &nodes, union, &mut read.lossy)
-                } else {
-                    union
-                };
-                read.parts.push(part);
-            }
+            Keyword::AnyOf | Keyword::OneOf => self.choice(at, keyword, &items(value), read),
             Keyword::Then => read.then_else.0 = Some(value),
             Keyword::Else => read.then_else.1 = Some(value),
             Keyword::If => read.test = Some(value),
@@ -126,6 +116,25 @@ impl Builder<'_, '_> {
 }
 
 impl Builder<'_, '_> {
+    /// `anyOf` or `oneOf` of the schemas at `nodes`: their union, and what the `discriminator`
+    /// beside it names.
+    fn choice(&mut self, at: &Resource, keyword: Keyword, nodes: &[NodeId], read: &mut Read) {
+        let members: Vec<TypeId> = nodes.iter().map(|&n| self.sub(at, n)).collect();
+        // Only a target that picks a member asks for it: the npm generator is 10 KB less without.
+        let named = cfg!(feature = "discriminator")
+            .then(|| self.discriminator(at, nodes, &members))
+            .flatten();
+        let union = self.make(Kind::Union(members));
+        if let Some(ty) = self.graph.types.get_mut(union.index()) {
+            ty.discriminator = named.map(Box::new);
+        }
+        read.parts.push(if keyword == Keyword::OneOf {
+            self.one_of(at, nodes, union, &mut read.lossy)
+        } else {
+            union
+        });
+    }
+
     /// `unevaluatedProperties` or `unevaluatedItems`: `false` closes the shape where it can
     /// (`own.rs`); a schema is not checked.
     fn unevaluated_keyword(

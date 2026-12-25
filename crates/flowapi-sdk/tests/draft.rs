@@ -7,7 +7,8 @@
 //! shop (`tests/config/spec.json`): tags, a cursor, an offset and a `Link` header, a stream, a
 //! resource named as a schema (`collision`, made `collisions`), an operation with no
 //! `operationId`. swagger.json: Swagger 2.0's `host` and `basePath` as the environment, no tags
-//! (resources by path), `skip` and `pageSize` as an offset, a page, a title opening with a digit.
+//! (resources by path), `skip` and `pageSize` as an offset (the size left out where
+//! the answer says only `has_more`), a page, a title opening with a digit.
 //! rpc.json: dotted RPC paths that are no collection, a cursor one level down
 //! (`response_metadata.next_cursor`), a server variable, a relative server and `mutualTLS` left
 //! out, a tag that is no name (`2fa`), a resource named as the client. stripe.json: a title with

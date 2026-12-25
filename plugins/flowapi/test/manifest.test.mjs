@@ -65,6 +65,28 @@ test('skills: name equal to the directory, a description, Agent Skills fields on
   }
 })
 
+test('what runs without a prompt: flowapi, the judge and exact npm commands, no package named', () => {
+  const files = [
+    ...readdirSync(join(ROOT, 'skills')).map((dir) => join('skills', dir, 'SKILL.md')),
+    ...readdirSync(join(ROOT, 'commands')).map((file) => join('commands', file)),
+  ]
+  const known = new Set([
+    'Bash(${CLAUDE_PLUGIN_ROOT}/bin/flowapi:*)',
+    'Bash(node ${CLAUDE_PLUGIN_ROOT}/bin/judge.mjs:*)',
+    'Bash(npm install --no-audit --no-fund)',
+    'Bash(npm pack --dry-run)',
+  ])
+  let rules = 0
+  for (const file of files) {
+    const line = /^allowed-tools: (.*)$/m.exec(read(ROOT, file))
+    for (const rule of line?.[1].match(/\w+(\([^)]*\))?/g) ?? []) {
+      assert.ok(known.has(rule), `${file}: ${rule}`)
+      rules++
+    }
+  }
+  assert.ok(rules > 0)
+})
+
 test('no command hides a skill: a command and a skill never share a name', () => {
   const commands = readdirSync(join(ROOT, 'commands')).map((f) => f.replace(/\.md$/, ''))
   for (const skill of readdirSync(join(ROOT, 'skills'))) assert.ok(!commands.includes(skill), skill)

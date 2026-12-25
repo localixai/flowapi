@@ -10,9 +10,9 @@ import { beforeAll, describe, expect, test } from 'bun:test'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { both, buildRust, github, js, root, run, rust, type Run } from './commands.ts'
+import { both, BUILD_MS, buildRust, github, js, root, run, rust, type Run } from './commands.ts'
 
-beforeAll(buildRust)
+beforeAll(buildRust, BUILD_MS)
 
 const cases = readdirSync(join(root, 'crates', 'flowapi-ts', 'tests', 'cases'))
   .filter((name) => name.endsWith('.json'))
@@ -64,6 +64,58 @@ describe('the command prints what the Rust command prints', () => {
     const { rust: expected, js: actual } = both(['openapi.json', '-o', '-'], dir)
     expect(actual).toEqual(expected)
     expect(expected.stdout + expected.stderr).toContain('name')
+  })
+
+  test('a description outside the current folder, and a reference that climbs', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'flowapi-parity-'))
+    for (const name of ['sdk', 'specs', 'common']) mkdirSync(join(dir, name))
+    const openapi = {
+      openapi: '3.1.0',
+      info: { title: 'Climbs', version: '1' },
+      paths: {},
+      components: { schemas: { Pet: { $ref: 'pet.json' }, Owner: { $ref: '../common/owner.json' } } },
+    }
+    writeFileSync(join(dir, 'specs', 'api.json'), JSON.stringify(openapi, null, 2))
+    writeFileSync(join(dir, 'specs', 'pet.json'), '{"type": "string"}')
+    writeFileSync(join(dir, 'common', 'owner.json'), '{"type": "number"}')
+    for (const [cwd, path] of [['sdk', '../specs/api.json'], ['specs', 'api.json']] as const) {
+      const { rust: expected, js: actual } = both([path], join(dir, cwd))
+      expect(expected.stdout).toContain('export type Pet = string;')
+      expect(actual).toEqual(expected)
+    }
+  })
+
+  test('a reference back to the description, whose path is spelled another way', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'flowapi-parity-'))
+    mkdirSync(join(dir, 'models'))
+    const openapi = {
+      openapi: '3.1.0',
+      info: { title: 'Back', version: '1' },
+      paths: {},
+      components: { schemas: { Pet: { type: 'object' }, Owner: { $ref: 'models/owner.json' } } },
+    }
+    const owner = { properties: { pet: { $ref: '../api.json#/components/schemas/Pet' } } }
+    writeFileSync(join(dir, 'api.json'), JSON.stringify(openapi, null, 2))
+    writeFileSync(join(dir, 'models', 'owner.json'), JSON.stringify(owner, null, 2))
+    for (const path of ['api.json', './api.json', 'models/../api.json', './/api.json', 'models//../api.json']) {
+      const { rust: expected, js: actual } = both([path], dir)
+      expect(expected.stdout).toContain('pet?: Pet;')
+      expect(actual).toEqual(expected)
+    }
+  })
+
+  test('a file whose name a reference escapes, and one named by an absolute path', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'flowapi-parity-'))
+    const refs = ['my%20pet.json', '100%.json', 'b%25.json', 'a%ff.json', join(dir, 'whole.json')]
+    const schemas = Object.fromEntries(refs.map(($ref, i) => [`S${i}`, { $ref }]))
+    const openapi = { openapi: '3.1.0', info: { title: 'Names', version: '1' }, paths: {}, components: { schemas } }
+    writeFileSync(join(dir, 'api.json'), JSON.stringify(openapi, null, 2))
+    for (const name of ['my pet.json', '100%.json', 'b%.json', 'a%ff.json', 'whole.json']) {
+      writeFileSync(join(dir, name), '{"type": "string"}')
+    }
+    const { rust: expected, js: actual } = both(['api.json'], dir)
+    expect(expected).toMatchObject({ status: 0, stderr: '' })
+    expect(actual).toEqual(expected)
   })
 
   test('a document that is not JSON: the same error, line and column', () => {
@@ -253,7 +305,7 @@ describe('the commands about an SDK\'s config print what the Rust command prints
     }
   })
 
-  test('a bad command line: the same first line and exit code', () => {
+  test('a bad command line: the same answer and exit code', () => {
     for (const args of [
       ['summary'],
       ['summary', 'a', 'b'],
@@ -268,8 +320,7 @@ describe('the commands about an SDK\'s config print what the Rust command prints
       ['config', 'draft', 'x', '-o'],
     ]) {
       const { rust: expected, js: actual } = both(args)
-      const first = (r: Run) => ({ status: r.status, line: r.stderr.split('\n')[0] })
-      expect({ args, ...first(actual) }).toEqual({ args, ...first(expected) })
+      expect({ args, ...actual }).toEqual({ args, ...expected })
       expect(expected.status).toBe(2)
     }
   })

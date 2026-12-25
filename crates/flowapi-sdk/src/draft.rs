@@ -12,7 +12,7 @@ mod naming;
 use crate::doc::Doc;
 use crate::model::Server;
 use crate::ops::Ops;
-use crate::out::yaml_str;
+use crate::out::{one_line, yaml_str};
 use crate::paging::{Paging, suggest};
 use crate::words::{self, join, pascal, upper, words};
 use flowapi::{Diagnostics, Documents};
@@ -181,7 +181,7 @@ fn print_method(out: &mut String, m: &Method, names: &[String]) {
     let comment = if m.reference == m.route {
         String::new()
     } else {
-        format!("  # {}", m.route)
+        format!("  # {}", one_line(&m.route))
     };
     let scheme = m.paging.and_then(|i| names.get(i));
     if scheme.is_none() && !m.stream {

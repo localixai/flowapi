@@ -7,7 +7,7 @@
 use crate::Context;
 use flowapi::Diagnostics;
 use flowapi_rpc::{Message, Method, Params, Side, Stability};
-use flowapi_rust::text::{Names, doc, literal, pascal, snake};
+use flowapi_rust::text::{Names, doc, literal, one_line, pascal, snake};
 use std::fmt::Write as _;
 
 /// A method, as it is printed.
@@ -43,9 +43,12 @@ pub(crate) fn print(
         let own = items(ctx, &Side::Named(side.clone()), diags);
         let stands = names.take(&pascal(side, "Side", "Side"));
         let within = names.take(&snake(side));
+        let called = one_line(side);
+        out.push('\n');
+        doc(out, "", &format!("The `{called}` side."));
         let _ = write!(
             out,
-            "\n/// The `{side}` side.\n#[derive(Clone, Copy, Debug)]\npub enum {stands} {{}}\n"
+            "#[derive(Clone, Copy, Debug)]\npub enum {stands} {{}}\n"
         );
         // Each method by its path from the side's module, and from the file itself.
         let all: Vec<(&Item<'_>, String)> = (own.iter().map(|i| (i, i.name.clone())))
@@ -64,7 +67,7 @@ pub(crate) fn print(
         module(
             out,
             &within,
-            &format!("What the `{side}` side handles."),
+            &format!("What the `{called}` side handles."),
             &own,
         );
         let mut variants = Names::default();
@@ -76,7 +79,7 @@ pub(crate) fn print(
                 variant: variants.take(&item.name),
             })
             .collect();
-        enums(out, side, &calls);
+        enums(out, &called, &calls);
         out.push_str("}\n");
         reads(out, &stands, &within, &calls);
     }
@@ -139,10 +142,9 @@ fn items<'p>(ctx: &Context<'p, '_>, side: &Side, diags: &mut Diagnostics) -> Vec
 
 /// The module of a side's methods, left open for its enums.
 fn module(out: &mut String, name: &str, says: &str, items: &[Item<'_>]) {
-    let _ = write!(
-        out,
-        "\n/// {says}\npub mod {name} {{\n    use super::{{rpc, types}};\n"
-    );
+    out.push('\n');
+    doc(out, "", says);
+    let _ = write!(out, "pub mod {name} {{\n    use super::{{rpc, types}};\n");
     for item in items {
         out.push('\n');
         describe(out, item.method);
@@ -165,9 +167,14 @@ fn module(out: &mut String, name: &str, says: &str, items: &[Item<'_>]) {
     }
 }
 
+/// A method's name in a comment.
+fn named(method: &Method) -> String {
+    format!("`{}`", one_line(&method.name))
+}
+
 /// A method's doc comment: its name, what it does and how settled it is.
 fn describe(out: &mut String, method: &Method) {
-    let mut text = format!("`{}`", method.name);
+    let mut text = named(method);
     if let Some(docs) = &method.docs {
         text.push_str("\n\n");
         text.push_str(docs.trim());
@@ -189,27 +196,31 @@ struct Read<'i> {
 
 /// The requests and the notifications of a side.
 fn enums(out: &mut String, side: &str, calls: &[Read<'_>]) {
-    let _ = write!(
+    out.push('\n');
+    doc(
         out,
-        "\n    /// A request the `{side}` side answers.\n    #[derive(Debug)]\n    pub enum Request {{\n"
+        "    ",
+        &format!("A request the `{side}` side answers."),
     );
+    out.push_str("    #[derive(Debug)]\n    pub enum Request {\n");
     for call in calls.iter().filter(|c| c.item.result.is_some()) {
+        doc(out, "        ", &named(call.item.method));
         let _ = writeln!(
             out,
-            "        /// `{}`\n        {}({}, rpc::Reply<{}>),",
-            call.item.method.name, call.variant, call.item.params, call.path
+            "        {}({}, rpc::Reply<{}>),",
+            call.variant, call.item.params, call.path
         );
     }
-    let _ = write!(
+    out.push_str("    }\n\n");
+    doc(
         out,
-        "    }}\n\n    /// A notification the `{side}` side takes.\n    #[derive(Clone, Debug, PartialEq)]\n    pub enum Notification {{\n"
+        "    ",
+        &format!("A notification the `{side}` side takes."),
     );
+    out.push_str("    #[derive(Clone, Debug, PartialEq)]\n    pub enum Notification {\n");
     for call in calls.iter().filter(|c| c.item.result.is_none()) {
-        let _ = writeln!(
-            out,
-            "        /// `{}`\n        {}({}),",
-            call.item.method.name, call.variant, call.item.params
-        );
+        doc(out, "        ", &named(call.item.method));
+        let _ = writeln!(out, "        {}({}),", call.variant, call.item.params);
     }
     out.push_str("    }\n");
 }

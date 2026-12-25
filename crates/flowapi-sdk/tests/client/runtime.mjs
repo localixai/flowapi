@@ -165,6 +165,39 @@ export function tests(built) {
         assert.equal(f2.calls.length, 0)
       })
     }],
+    // What `AbortSignal.timeout` aborts with is a deadline, by its name; any other reason is a stop.
+    ...[
+      ['a deadline of the signal is a timeout, not retried', new DOMException('The operation was aborted due to timeout', 'TimeoutError'), 'APIConnectionTimeoutError'],
+      ['a stop with a reason of its own is an abort', new Error('stopped'), 'APIUserAbortError'],
+    ].map(([name, deadline, thrown]) => [`R12: ${name}, before the call, in an attempt, in its body and in a wait`, async () => {
+      await timed(async () => {
+        const cause = async (fetch, controller, calls = 1) => {
+          const e = await rejection(shop(built, fetch, { maxRetries: 1 }).system.health({}, { signal: controller.signal }))
+          assert.equal(e.name, thrown)
+          if (thrown === 'APIConnectionTimeoutError') assert.match(e.message, /deadline of its `signal`/)
+          assert.equal(fetch.calls.length, calls)
+          return e.cause
+        }
+        const before = new AbortController()
+        before.abort(deadline)
+        assert.equal(await cause(stub(ok), before, 0), deadline)
+        const during = new AbortController()
+        assert.equal(await cause(stub((_, init) => {
+          setImmediate(() => during.abort(deadline))
+          return hanging(init)
+        }), during), deadline)
+        const body = new AbortController()
+        assert.equal(await cause(stub((_, init) => {
+          setImmediate(() => body.abort(deadline))
+          return hangingBody(init)
+        }), body), deadline)
+        const waiting = new AbortController()
+        assert.equal(await cause(stub(() => {
+          setTimeout(() => waiting.abort(deadline), 100)
+          return reply(503, 'busy', { 'retry-after-ms': '5000' })
+        }), waiting), deadline)
+      })
+    }]),
     ['R13: a runtime\'s connect timeout, named in the cause, is a timeout and is retried', async () => {
       await timed(async () => {
         const cause = Object.assign(new Error('Connect Timeout Error (attempt timed out after 10000ms)'), { name: 'ConnectTimeoutError' })

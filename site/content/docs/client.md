@@ -2,6 +2,8 @@
 
 From a description and a short config, `flowapi-sdk.yml`, flowapi writes a TypeScript SDK's whole repository: the client, its runtime, a mock server, tests, a README and CI. This page covers the config, what the client does on every call, authentication, and how `generate` writes and rewrites the repository.
 
+With npm, write `npx @localix-ai/flowapi` for `flowapi` in the commands below; the [Rust command](getting-started.md#the-rust-command) is `flowapi` itself.
+
 ## The config
 
 `flowapi-sdk.yml` names what a description cannot: the resources, a name for each operation, pagination, environments and authentication. Four commands read the description, so the person or agent writing the config does not have to:
@@ -83,8 +85,8 @@ A GET or HEAD with content, and an OPTIONS with content but no `Content-Type`, a
 
 ### The rest of a call
 
-- Each attempt is timed out with its body read.
-- Its listener is removed from the caller's `AbortSignal`.
+- Each attempt is timed out with its body read; a stream's timer stops at its headers.
+- Its listener is removed from the caller's `AbortSignal`. A deadline there (`AbortSignal.timeout`) is a timeout error, on a stream too; any other abort is `APIUserAbortError` on a call and ends a stream quietly.
 - Credentials are masked in its logs.
 - Lists are read by each pagination scheme, with a guard against a server that loops.
 - Server-sent events and JSON lines are read whatever the chunks.

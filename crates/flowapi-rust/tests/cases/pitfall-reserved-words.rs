@@ -21,10 +21,12 @@ pub type Uint8Array = String;
 
 pub type Class = String;
 
-pub type Default = String;
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
+pub type default = String;
 
 pub type Unknown = String;
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 pub type never = String;
 
 pub type Type = String;
@@ -45,6 +47,7 @@ pub type Asserts = String;
 
 pub type Satisfies = String;
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 pub type readonly = String;
 
 pub type Abstract = String;
@@ -65,7 +68,8 @@ pub type Async = String;
 
 pub type Of = String;
 
-pub type From = String;
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
+pub type from = String;
 
 pub type Get = String;
 

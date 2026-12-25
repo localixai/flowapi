@@ -2,6 +2,7 @@
 //! `protocol.ts` refers to it (`T.<name>`, the TypeScript target's name), doc comments, names.
 
 use flowapi::graph::Origin;
+use flowapi::names::letters;
 use flowapi::{Diagnostics, Documents, Loc};
 use flowapi_rpc::{Protocol, Stability, TypeRef, Typed};
 
@@ -42,11 +43,16 @@ pub(crate) fn start() -> Loc {
     }
 }
 
+/// Text inside a doc comment: no `*/` in it can end the comment early.
+pub(crate) fn comment(text: &str) -> String {
+    text.replace("*/", "*\\/")
+}
+
 /// A doc comment of `text`'s lines and then `tags`, each line indented by `indent`; nothing when
 /// both are empty. No `*/` in the text can end it early.
 pub(crate) fn doc(out: &mut String, indent: &str, text: Option<&str>, tags: &[&str]) {
     let mut lines: Vec<String> = text
-        .map(|t| t.trim().lines().map(|l| l.replace("*/", "*\\/")).collect())
+        .map(|t| t.trim().lines().map(comment).collect())
         .unwrap_or_default();
     if !lines.is_empty() && !tags.is_empty() {
         lines.push(String::new());
@@ -81,15 +87,8 @@ pub(crate) fn tags(stability: Stability) -> &'static [&'static str] {
 
 /// A side's name as the start of a type's: its words, each capitalized (`agent` is `Agent`).
 pub(crate) fn pascal(side: &str) -> String {
-    let mut out = String::new();
-    for word in side.split(|c: char| !c.is_ascii_alphanumeric()) {
-        let mut chars = word.chars();
-        if let Some(first) = chars.next() {
-            out.push(first.to_ascii_uppercase());
-            out.push_str(chars.as_str());
-        }
-    }
-    if out.is_empty() || out.starts_with(|c: char| c.is_ascii_digit()) {
+    let mut out = letters::camel(side);
+    if !out.starts_with(letters::starts) {
         out.insert_str(0, "Side");
     }
     out

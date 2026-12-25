@@ -64,7 +64,7 @@ export function page<Item>(core: Core, op: Operation, input: unknown, paging: Pa
     const given = "input" in next ? next.input : input;
     return new PagePromise<Item>(async (raw) => {
       const sent = await core.send(op, write(op, given), o, raw ? "raw" : "data", "url" in next ? next.url : undefined);
-      return pageOf<Item>(paging, given, { ...outcome(sent), url: sent.answer.url, headers: sent.answer.headers }, chain, fetch);
+      return pageOf<Item>(paging, given, { ...outcome(sent), url: sent.answer.url, asked: sent.answer.asked, headers: sent.answer.headers }, chain, fetch);
     });
   };
   return fetch({ input }, chain);
@@ -77,7 +77,7 @@ export function stream<T>(core: Core, op: Operation, input: unknown, options?: R
     const sent = await core.send(op, write(op, input), o, raw ? "raw" : "stream");
     if (raw) return { data: Stream.of<T>(sent.response, how, () => undefined, () => undefined), response: sent.response, requestId: sent.requestId };
     const answer = sent.answer;
-    const s = Stream.of<T>(sent.response, how, answer.abort, () => answer.release(), () => o.signal?.aborted === true);
+    const s = Stream.of<T>(sent.response, how, answer.abort, () => answer.release(), o.signal);
     return { data: s, response: sent.response, requestId: sent.requestId };
   });
 }

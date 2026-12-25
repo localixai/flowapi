@@ -93,3 +93,34 @@ fn protocols_print_as_kept() {
         "printed otherwise than kept: {changed:#?}"
     );
 }
+
+/// A side's and a method's names are the protocol's text: a line break in one leaves no comment, so
+/// the module has the items it has with a space there.
+#[test]
+fn a_name_stays_in_its_comments() {
+    let module = |end: &str| {
+        let name = |s: &str| format!("{s}{end}pub fn planted() {{}}{end}//");
+        let protocol = serde_json::json!({
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "x-methods": { name("a"): {
+                name("ask"): { "request": "#/$defs/P", "result": "#/$defs/P" },
+                name("tell"): { "notification": "#/$defs/P" }
+            } },
+            "$defs": { "P": { "type": "object" } }
+        })
+        .to_string();
+        let (files, _) = generate(&[("p.json", protocol)]);
+        files
+            .into_iter()
+            .find(|f| f.path == "protocol.rs")
+            .expect("protocol.rs")
+            .text
+    };
+    let broken = module("\n");
+    assert!(
+        broken.contains("/// `ask pub fn planted() {} //`\n"),
+        "{broken}"
+    );
+    // The same but for the names sent, in string literals.
+    assert_eq!(broken.replace("\\n", " "), module(" "));
+}

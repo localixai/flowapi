@@ -19,9 +19,9 @@ pub struct Keys {
     #[serde(rename = "sep\u{2028}x", default, skip_serializing_if = "Option::is_none")]
     pub sep_x: Option<String>,
     #[serde(rename = "名前", default, skip_serializing_if = "Option::is_none")]
-    pub field: Option<String>,
+    pub 名前: Option<String>,
     #[serde(rename = "😀", default, skip_serializing_if = "Option::is_none")]
-    pub field2: Option<String>,
+    pub field: Option<String>,
     #[serde(rename = "__proto__")]
     pub proto: String,
     pub constructor: String,
@@ -30,7 +30,7 @@ pub struct Keys {
     #[serde(rename = "hasOwnProperty", default, skip_serializing_if = "Option::is_none")]
     pub has_own_property: Option<String>,
     #[serde(rename = "")]
-    pub field3: String,
+    pub field2: String,
     #[serde(rename = "123", default, skip_serializing_if = "Option::is_none")]
     pub _123: Option<String>,
     #[serde(rename = "1.5", default, skip_serializing_if = "Option::is_none")]
@@ -50,7 +50,7 @@ pub struct Keys {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub default: Option<String>,
     #[serde(rename = "*/", default, skip_serializing_if = "Option::is_none")]
-    pub field4: Option<String>,
+    pub field3: Option<String>,
     #[serde(rename = "${x}", default, skip_serializing_if = "Option::is_none")]
     pub x2: Option<String>,
     #[serde(rename = "</script>", default, skip_serializing_if = "Option::is_none")]

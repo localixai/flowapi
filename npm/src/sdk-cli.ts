@@ -10,7 +10,7 @@ import { readDescription } from './node.ts'
 import { join, parent } from './paths.ts'
 import type { Diagnostic, Document, Output, SummaryFilter } from './types.ts'
 
-/** A command line the command cannot run: exit 2, with the help. */
+/** A command line the command cannot run: exit 2, with the command's usage. */
 export class Usage extends Error {}
 
 /** A command about an SDK's config, as `args.rs` reads it. */
@@ -40,7 +40,7 @@ export function parseSummary(args: readonly string[]): Sdk | 'help' {
     else if (input !== undefined) throw new Usage('one description at a time')
     else input = arg
   }
-  if (input === undefined) throw new Usage('a description to summarize')
+  if (input === undefined) throw new Usage('name a description to summarize')
   return { kind: 'summary', input, filter }
 }
 

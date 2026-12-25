@@ -1,5 +1,5 @@
-//! A pagination scheme held to one operation: each request role names a parameter (or a member
-//! of the JSON body) of a type that can hold it, and each response role a path in the 2xx JSON
+//! A pagination scheme held to one operation: each request role names a parameter of a type
+//! that can hold it (the page's size may be a member of the JSON body instead), and each response role a path in the 2xx JSON
 //! body's schema of a type that fits (an array for `items`, a string or an integer for a token, a
 //! boolean for `has_more`). A method whose response cannot be paged so is an error of the config,
 //! not an SDK that pages nothing (study 03, pitfall 9).
@@ -142,7 +142,9 @@ pub(crate) fn fit(doc: &Doc<'_, '_>, op: &Operation, p: &Paging) -> Vec<Problem>
     out
 }
 
-/// A request role: a parameter not in the path, else a member of the JSON body.
+/// A request role: a parameter not in the path. The page's size may be a member of the JSON body,
+/// as it is the caller's to give; what the next page is asked for by may not, as the client sets
+/// parameters only and would ask for the first page again.
 fn request(
     doc: &Doc<'_, '_>,
     op: &Operation,
@@ -162,6 +164,18 @@ fn request(
             schema::Prop::Open | schema::Prop::Missing(_) => None,
         }),
     };
+    if param.is_none() && found.is_some() && matches!(role, "cursor" | "offset" | "page") {
+        let message = format!(
+            "`{name}` is a member of the request's body of `{}`: the client asks for the next page by a parameter only",
+            op.path
+        );
+        let mut p = problem("config.pagination.body", "request", role, message);
+        p.hint = Some(String::from(
+            "give the method `pagination: false` and page it by hand",
+        ));
+        out.push(p);
+        return;
+    }
     let Some(schema) = found else {
         let names: Vec<&str> = op
             .params

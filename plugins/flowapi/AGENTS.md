@@ -16,7 +16,7 @@ checks it, and the agent fixes the config until the judge passes. The repository
 | `plugin.json`, `hooks.json` | The Agent Plugins 1.1.0 core form: the same plugin for a core client. A client that reads both loads the Claude Code form alone (Agent Plugins Extended §1.3.1) |
 | `hooks/guard.mjs` | The guard, one script for both: no argument is Claude Code's PreToolUse on Edit, Write, MultiEdit, NotebookEdit, answering `hookSpecificOutput` with `permissionDecision: "deny"`; `core` reads the core's `file.modify` tool profile and answers `{ "decision": "deny", "reason" }` (core §7.3.6). Silence is no opinion: it never answers `allow`. Exit code 0 always |
 | `lib/guard.mjs` | The guard's decision: `decide` (Claude Code's event), `decideCore` (the core's), the nearest `.flowapi/lock.json`, its `files`, the custom zones |
-| `bin/judge.mjs` | The judge's command line: `judge.mjs <sdk-dir> [--steps] [--json] [--keep-going] [--generate] [--timeout]` |
+| `bin/judge.mjs` | The judge's command line: `judge.mjs <sdk-dir> [--steps] [--json] [--keep-going] [--timeout]` |
 | `lib/judge.mjs` | The judge's steps 0-6 and the report |
 | `bin/flowapi`, `lib/flowapi-version` | flowapi at the one pinned version, through `npx`; `FLOWAPI_PLUGIN_FLOWAPI` runs another flowapi instead |
 | `lib/run.mjs`, `lib/tree.mjs`, `lib/tools.mjs` | Running a command with a time limit; comparing two trees; the pinned tool versions (flowapi's read from `lib/flowapi-version`) and `FLOWAPI_PLUGIN_NPX` |
@@ -29,8 +29,8 @@ checks it, and the agent fixes the config until the judge passes. The repository
 
 ## The references are copies
 
-The `flowapi` skill's references are flowapi's own docs: the README's "Use" and "How it holds to
-the specification", `npm/README.md`, and the commands' help (`crates/flowapi-cli/src/args.rs`,
+The `flowapi` skill's references are flowapi's own docs: the site's pages
+(`site/content/docs/*.md`), `npm/README.md`, and the commands' help (`crates/flowapi-cli/src/args.rs`,
 `npm/src/cli.ts`). Those stay the source of truth. An installed plugin is a copy of this folder
 alone and cannot read a file outside it (core §4.1), so the skill carries copies, each with a
 first line naming its source. After a change to a source, run `node scripts/docs.mjs`; never edit
@@ -56,6 +56,9 @@ a reference by hand. `test/docs.test.mjs` fails when one differs from what the s
 - **The judge is deterministic and never passes silently.** A missing script is `skip` with its
   reason; the verdict is `pass` only when every step run passed. It installs nothing, publishes
   nothing, and reaches the network only through `npx` fetching a pinned tool.
+- **Nothing pre-approved takes a command.** What `allowed-tools` lets run unasked is flowapi, the
+  judge, and npm commands written out whole: the agent reads a stranger's description, and text in it
+  must not reach a shell or name a package. `test/manifest.test.mjs` lists the rules.
 - **Tool versions are pinned** in `lib/tools.mjs`; the flowapi version comes from the lock.
 - **Both forms stay equivalent.** The two manifests carry the same fields (the core one adds
   `$schema`); an event added to `hooks/hooks.json` that the core defines is added to `hooks.json`;

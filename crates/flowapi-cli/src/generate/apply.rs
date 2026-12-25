@@ -8,6 +8,7 @@
 
 use super::disk::inside;
 use flowapi_sdk::{Change, LOCK_PATH, Plan, RepoFile};
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
 /// A file written under its temporary name.
@@ -80,7 +81,7 @@ fn stage(
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
         let temp = folder.join(format!(".{name}.flowapi-new"));
-        std::fs::write(&temp, bytes)
+        write_new(&temp, bytes)
             .map_err(|e| format!("flowapi: cannot write {}: {e}", temp.display()))?;
         staged.push(Staged {
             temp: temp.clone(),
@@ -92,6 +93,22 @@ fn stage(
     }
     // The lock is the last renamed: it is the last write planned.
     Ok(())
+}
+
+/// A file made at a path that holds none: what is there (one a run cut short left, or a link,
+/// which a plain write would follow out of the repository) is removed first, itself and not what
+/// it names.
+fn write_new(path: &Path, text: &str) -> std::io::Result<()> {
+    if let Err(e) = std::fs::remove_file(path)
+        && e.kind() != std::io::ErrorKind::NotFound
+    {
+        return Err(e);
+    }
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)?;
+    file.write_all(text.as_bytes())
 }
 
 /// A folder and those above it that are missing, made; each one made is recorded.

@@ -6,6 +6,7 @@
 //! (a recursion; a shape nested past [`MAX_INLINE`] levels), or when several types use it.
 
 mod ident;
+pub mod letters;
 mod reach;
 
 use crate::diag::{Diagnostics, Loc};

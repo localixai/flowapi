@@ -47,7 +47,7 @@ test("Gnap: sent by others.gnap", async () => {
   await client.others.gnap()
   const r = last()
   if (r === null) return
-  assert.equal(r.headers.authorization, 'gnap test-credential')
+  assert.equal(r.headers.authorization, "gnap test-credential")
 })
 
 test("Oidc: sent by others.oidc", async () => {

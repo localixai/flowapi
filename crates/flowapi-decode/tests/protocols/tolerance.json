@@ -47,7 +47,12 @@
     },
     "NewResult": {
       "type": "object",
-      "properties": { "sessionId": { "type": "string" }, "first": { "$ref": "#/$defs/Update" } },
+      "properties": {
+        "sessionId": { "type": "string" },
+        "ids": { "type": "array", "uniqueItems": true },
+        "first": { "$ref": "#/$defs/Update" },
+        "data": { "type": "string", "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/][AQgw]==|[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=)?$" }
+      },
       "required": ["sessionId"]
     }
   }

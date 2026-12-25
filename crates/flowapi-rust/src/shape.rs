@@ -7,6 +7,7 @@ use crate::objects::spread;
 use flowapi::Program;
 use flowapi::graph::{Array, Branches, Kind, Kinds, Lit, Object};
 use flowapi::id::TypeId;
+use std::collections::BTreeSet;
 
 /// The type of a field, a map's value or an array's item: a type, or every value, or none.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -309,18 +310,13 @@ pub(crate) fn nullable(p: &Program<'_>, slot: Slot) -> bool {
     let Slot::Ref(start) = slot else {
         return matches!(slot, Slot::Any);
     };
-    let mut seen: Vec<bool> = Vec::new();
+    // The few types a field reaches, not the graph's every one: this is asked of every field.
+    let mut seen = BTreeSet::new();
     let mut stack = vec![start];
     while let Some(id) = stack.pop() {
         let id = p.resolve(id);
-        if seen.len() <= id.index() {
-            seen.resize(id.index() + 1, false);
-        }
-        if seen.get(id.index()).copied().unwrap_or(true) {
+        if !seen.insert(id.index()) {
             continue;
-        }
-        if let Some(s) = seen.get_mut(id.index()) {
-            *s = true;
         }
         match &p.get(id).kind {
             Kind::Any => return true,

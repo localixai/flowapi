@@ -13,6 +13,7 @@ import {
   readFileSync,
   renameSync,
   rmdirSync,
+  rmSync,
   statSync,
   unlinkSync,
   writeFileSync,
@@ -163,13 +164,22 @@ function stage(
     const name = target.slice(target.lastIndexOf('/') + 1)
     const temp = join(folder, `.${name}.flowapi-new`)
     try {
-      writeFileSync(temp, text(change.path))
+      writeNew(temp, text(change.path))
     } catch (error) {
       throw new Refused(`flowapi: cannot write ${temp}: ${reason(error)}`)
     }
     staged.push({ temp, target })
     if (change.executable) setExecutable(temp)
   }
+}
+
+/**
+ * A file made at a path that holds none: what is there (one a run cut short left, or a link, which
+ * a plain write would follow out of the repository) is removed first, itself and not what it names.
+ */
+function writeNew(path: string, text: string): void {
+  rmSync(path, { force: true })
+  writeFileSync(path, text, { flag: 'wx' })
 }
 
 /** A folder and those above it that are missing, made; each one made is recorded. */

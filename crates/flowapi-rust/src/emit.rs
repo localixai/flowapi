@@ -25,7 +25,8 @@ pub(crate) enum Job<'p, 't> {
     Decl(TypeId),
     Shape(Shape<'p>, Src),
     Lits(Vec<&'p Lit<'t>>),
-    Choice(Vec<Part<'p, 't>>),
+    /// The members of a union, and its type.
+    Choice(TypeId, Vec<Part<'p, 't>>),
 }
 
 /// An item: its name, what it is printed from, the items first named inside it.
@@ -43,6 +44,13 @@ pub(crate) struct Item<'p, 't> {
 pub(crate) struct Uses {
     pub(crate) map: bool,
     pub(crate) helpers: BTreeSet<Helper>,
+}
+
+impl Uses {
+    /// Whether a helper that an alias alone may use is written with serde's traits.
+    pub(crate) fn serde(&self) -> bool {
+        self.helpers.contains(&Helper::Never) || self.helpers.contains(&Helper::Integer)
+    }
 }
 
 /// Keys of the unnamed items, so that a type reached twice is one item.
@@ -130,7 +138,7 @@ impl<'p, 't> Emitter<'p, 't> {
             Job::Decl(id) => crate::item::decl(self, i, id, &mut out),
             Job::Shape(shape, src) => crate::item::shape(self, i, &shape, src.doc, &mut out),
             Job::Lits(lits) => crate::item::lits(self, i, &lits, &mut out),
-            Job::Choice(parts) => crate::item::untagged(self, i, &parts, &mut out),
+            Job::Choice(id, parts) => crate::item::untagged(self, i, id, &parts, &mut out),
         }
         if let Some(item) = self.items.get_mut(i) {
             item.text = out;
@@ -246,7 +254,7 @@ impl<'p, 't> Emitter<'p, 't> {
                 None => self.never(),
             },
             _ => {
-                let to = self.alloc(cur, (key.index(), CHOICE), ctx, Job::Choice(parts));
+                let to = self.alloc(cur, (key.index(), CHOICE), ctx, Job::Choice(key, parts));
                 self.item_ref(cur, to, direct)
             }
         }

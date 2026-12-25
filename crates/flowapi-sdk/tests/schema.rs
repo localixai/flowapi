@@ -1,5 +1,5 @@
 //! `flowapi config schema` says what `config check` reads, and nothing else. The schema is kept
-//! (`tests/schema.json`, `FLOWAPI_BLESS=1` writes it anew) and read here by a reader that is not
+//! (`tests/schema.json` and the site's copy, `FLOWAPI_BLESS=1` writes both anew) and read here by a reader that is not
 //! ours; from it, configs with every member it names (one for each pagination scheme's `type`)
 //! are made and checked: no member is unknown to the checker and none is left unread by its
 //! reader (`config.internal`). Then a member it does not name is put into each object of them in
@@ -136,15 +136,22 @@ fn objects(v: &Value, at: &str, out: &mut Vec<String>) {
 #[test]
 fn the_schema_is_kept() {
     let printed = flowapi_sdk::config_schema();
-    let kept = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/schema.json");
-    if std::env::var_os("FLOWAPI_BLESS").is_some() {
-        std::fs::write(&kept, &printed).expect("written");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    // The second is the copy the site serves at the schema's own `$id`.
+    for path in [
+        "tests/schema.json",
+        "../../site/public/schemas/flowapi-sdk-1.json",
+    ] {
+        let kept = root.join(path);
+        if std::env::var_os("FLOWAPI_BLESS").is_some() {
+            std::fs::write(&kept, &printed).expect("written");
+        }
+        assert_eq!(
+            std::fs::read_to_string(&kept).ok().as_deref(),
+            Some(printed.as_str()),
+            "{path}: the schema changed: bless it and read the diff"
+        );
     }
-    assert_eq!(
-        std::fs::read_to_string(&kept).ok().as_deref(),
-        Some(printed.as_str()),
-        "the schema changed: bless it and read the diff"
-    );
     assert_eq!(
         schema()["$schema"],
         "https://json-schema.org/draft/2020-12/schema"

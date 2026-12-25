@@ -7,7 +7,7 @@ import { resolve } from 'node:path'
 import { STEPS, judge } from '../lib/judge.mjs'
 
 const HELP = `usage: judge.mjs <sdk-dir> [--steps 0-6] [--json] [--keep-going]
-                 [--generate "<command>"] [--timeout <seconds>]
+                 [--timeout <seconds>]
 
 Checks a TypeScript SDK repository generated from flowapi-sdk.yml:
 ${STEPS.map((s) => `  ${s.id}  ${s.name}`).join('\n')}
@@ -15,11 +15,10 @@ ${STEPS.map((s) => `  ${s.id}  ${s.name}`).join('\n')}
   --steps       which steps: "0-6" (the default), "1,3", "2-4,6"
   --json        the report as JSON on stdout
   --keep-going  run every step even after one failed
-  --generate    the generate command for step 0, run in <sdk-dir> by the shell; {out} is the
-                empty folder to write into, {flowapi} the version from .flowapi/lock.json
-                (default: FLOWAPI_PLUGIN_FLOWAPI, else npx -y @localix-ai/flowapi@{flowapi}, then
-                generate flowapi-sdk.yml --out {out})
   --timeout     the limit for each command, in seconds (default 600)
+
+Step 0 runs flowapi at the version .flowapi/lock.json names, through npx; FLOWAPI_PLUGIN_FLOWAPI in
+the environment names another flowapi command.
 `
 
 function usage(message) {
@@ -63,10 +62,6 @@ function parse(argv) {
       } catch (error) {
         usage(error.message)
       }
-    } else if (arg === '--generate') {
-      options.generate = value()
-      if (!options.generate.includes('{out}'))
-        usage('--generate must contain {out}, the folder to write into')
     } else if (arg === '--timeout') {
       const seconds = Number(value())
       if (!(seconds > 0)) usage('--timeout takes a number of seconds')

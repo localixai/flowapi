@@ -9,7 +9,7 @@
 
 use super::{Op, bare, field, fields, is_json, type_of};
 use crate::emit::Emitter;
-use crate::ident::{Taken, literal, pascal};
+use crate::ident::{Taken, cased, literal, pascal};
 use std::fmt::Write;
 
 /// Which statuses a response is for.
@@ -155,9 +155,10 @@ fn print_enum(out: &mut String, op: &Op<'_>, name: &str, variants: &[Variant]) {
     let _ = writeln!(
         out,
         "\n/// The responses of `{}_request`, by status and media type. It serializes as its \
-         body: a range or `default` as the status and the body.\n#[derive(Serialize, Debug, \
+         body: a range or `default` as the status and the body.\n{}#[derive(Serialize, Debug, \
          Clone, PartialEq)]\n#[serde(untagged)]\npub enum {name} {{",
-        op.base
+        op.base,
+        cased([name])
     );
     for v in variants {
         if v.payload.is_empty() {

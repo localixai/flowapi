@@ -14,6 +14,10 @@ categories = ["development-tools", "parser-implementations"]
 publish = false
 include = ["/src/**", "/README.md", "/LICENSE", "/CHANGELOG.md"]
 
+[features]
+# A union's `discriminator` read into the graph, for a target that has to pick a member (Rust).
+discriminator = []
+
 # No dependency (G11): the JSON reader is our own, for the byte offset of every node (G8).
 [dependencies]
 

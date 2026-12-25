@@ -14,8 +14,10 @@ import { gzipSync } from 'node:zlib'
  * 2026-11-26 (537 KB, 207 KB: saphyr-parser is most of it; three of four real descriptions in the
  * corpus are YAML, and the package refused them), then the SDK's runtime for bytes and
  * multipart bodies on 2026-11-26 (553 KB, 213 KB: the TypeScript it prints, held as text), and
- * some room for the core to grow. A change that passes one is a change to read. */
-const GENERATOR = { raw: 580_000, gzip: 224_000 }
+ * some room for the core to grow; then the letters of every alphabet on 2026-12-25 (581 KB, 225 KB:
+ * 3 KB of tables, by which a schema named in Russian or Chinese keeps its name). A change that passes
+ * one is a change to read. */
+const GENERATOR = { raw: 584_000, gzip: 227_000 }
 
 /** `flowapi-sdk.wasm`, the second module: the first with the SDK layer's commands about a config
  * (`summary`, `config draft|schema|check`), as built on 2026-11-26 (864 KB, 323 KB: the config's

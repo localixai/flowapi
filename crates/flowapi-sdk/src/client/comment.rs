@@ -20,7 +20,7 @@ fn line(text: &str) -> String {
 /// The comment of a method calling `op` (`None` when the method's operation is not found) by
 /// `METHOD /path`, indented for a class member.
 pub(crate) fn method(op: Option<&Op>, method: &str, path: &str) -> String {
-    let route = format!("`{method} {}`", doc(path));
+    let route = format!("`{}`", doc(&format!("{method} {path}")));
     let mut lines: Vec<String> = Vec::new();
     if let Some(op) = op {
         let summary = op.summary.as_deref().map(prose::inline);

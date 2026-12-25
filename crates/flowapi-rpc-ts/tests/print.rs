@@ -146,7 +146,7 @@ fn the_cancellation_is_the_models() {
         .text;
     assert!(
         module.contains(
-            "export const protocol: ProtocolDescriptor = { cancel: { method: \"$/cancel_request\", id: \"requestId\", code: -32800 } };"
+            "export const protocol: ProtocolDescriptor = {\n  cancel: { method: \"$/cancel_request\", id: \"requestId\", code: -32800 },\n"
         ),
         "{module}"
     );
@@ -161,7 +161,7 @@ fn the_cancellation_is_the_models() {
         .expect("protocol.ts")
         .text;
     assert!(
-        module.contains("export const protocol: ProtocolDescriptor = {};"),
+        module.contains("export const protocol: ProtocolDescriptor = {\n  notifications: {\n    \"server\": [],\n  },\n};"),
         "{module}"
     );
     assert!(module.contains("  cancel: never;"), "{module}");
@@ -222,4 +222,37 @@ fn a_role_decodes_error_data() {
             .contains("ReceivedCarriers = Pick<MetaCarriers, \"ConfirmParams\" | \"AddResult\">;")
     );
     assert!(!protocol.contains("\"AddParams\" |"));
+}
+
+/// A side's name is the protocol's text: in a comment, none of it ends the comment, whichever side
+/// the module is written for.
+#[test]
+fn a_sides_name_stays_in_its_comments() {
+    let side = "agent*/ planted() /*{SIDE}{WHAT}";
+    let protocol = format!(
+        r##"{{"$schema": "https://json-schema.org/draft/2020-12/schema",
+          "x-methods": {{"{side}": {{"ping": {{"request": "#/$defs/P", "result": "#/$defs/P"}}}}}},
+          "$defs": {{"P": {{"type": "object"}}}}}}"##
+    );
+    for role in [None, Some(side)] {
+        let (files, _) = generate(&[(String::from("p.json"), protocol.clone())], role);
+        let module = &files
+            .iter()
+            .find(|f| f.path == "protocol.ts")
+            .expect("protocol.ts")
+            .text;
+        assert!(
+            module
+                .contains("/** The requests the `agent*\\/ planted() /*{SIDE}{WHAT}` side handles"),
+            "{module}"
+        );
+        // Outside a string, nothing ends a comment before the name's own code.
+        let code = module.replace(&format!("\"{side}\""), "SIDE");
+        assert!(!code.contains("*/ planted()"), "{code}");
+        assert_eq!(
+            code.contains("As extends SIDE,"),
+            role.is_some(),
+            "the side as the constructors take it: {code}"
+        );
+    }
 }

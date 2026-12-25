@@ -5,15 +5,18 @@
 
 use crate::source::Source;
 use flowapi::json::{self, Tree, Value};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 /// Each file (its path as given, then as reached) with its JSON, the description first.
 pub(crate) fn all(input: &str) -> Result<Vec<Source>, String> {
     let mut out: Vec<Source> = Vec::new();
     let mut queue: Vec<PathBuf> = vec![PathBuf::from(input)];
+    // Each path met, by its one spelling (the description keeps the one given, which its
+    // diagnostics name): whether it is a file still to be read. Looked up, never walked (G4).
+    let mut unread: HashMap<PathBuf, bool> = HashMap::new();
     while let Some(path) = queue.pop() {
-        let uri = path.to_string_lossy().into_owned();
-        if out.iter().any(|s| s.uri == uri) {
+        if unread.insert(normal(&path), false) == Some(false) {
             continue;
         }
         let source = Source::read(&path)?;
@@ -33,7 +36,8 @@ pub(crate) fn all(input: &str) -> Result<Vec<Source>, String> {
                         .unwrap_or_else(|| Path::new(""))
                         .join(resource.as_ref()),
                 );
-                if next.is_file() {
+                let read = unread.entry(next.clone()).or_insert_with(|| next.is_file());
+                if *read {
                     queue.push(next);
                 }
             }

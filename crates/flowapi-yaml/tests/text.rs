@@ -31,6 +31,22 @@ fn json_is_given_as_it_is() {
     assert_eq!(read.place(0), (1, 1));
 }
 
+/// Every offset's place is what counting from the start gives: CRLF, a line and a character of
+/// several bytes, a line longer than the places kept apart, the end, and past it.
+#[test]
+fn a_place_is_the_one_counted_from_the_start() {
+    let long = "é0123456789".repeat(1_000);
+    let text = format!("{{\r\n\"a\": \"ж\",\n\n\"b\": \"{long}\",\n\"c\": 1}}\n");
+    let read = Text::read("a.json", Cow::Borrowed(&text)).expect("JSON is not read");
+    for offset in 0..text.len() + 2 {
+        let before = text.get(..offset).unwrap_or("");
+        let line = before.matches('\n').count() + 1;
+        let column = before.rsplit('\n').next().map_or(0, |l| l.chars().count()) + 1;
+        let at = u32::try_from(offset).expect("small");
+        assert_eq!(read.place(at), (line, column), "{offset}");
+    }
+}
+
 #[test]
 fn yaml_is_read_into_json_placed_at_its_lines() {
     let read = Text::read("a.yaml", Cow::Borrowed("a:\n  - 1\n  - 2\n")).expect("YAML");

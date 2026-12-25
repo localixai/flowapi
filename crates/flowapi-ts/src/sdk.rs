@@ -14,7 +14,7 @@ mod response;
 pub use request::method;
 
 use flowapi::Program;
-use std::collections::BTreeSet;
+use std::collections::HashMap;
 
 /// The runtime every operation's functions call, printed once: writing a request, its form and
 /// multipart bodies, then reading a response.
@@ -110,17 +110,17 @@ fn function_bases(decls: &[Option<&str>]) -> Vec<String> {
             })
         })
         .collect();
-    let mut seen: BTreeSet<&str> = BTreeSet::new();
-    let twice: BTreeSet<&str> = camel
-        .iter()
-        .filter(|c| !seen.insert(c.as_str()))
-        .map(String::as_str)
-        .collect();
+    // Counted in a map the core already has code for: a `BTreeSet` collected here alone brought a
+    // sort of its own, 6 KB of the npm module.
+    let mut uses: HashMap<&str, usize> = HashMap::with_capacity(camel.len());
+    for c in &camel {
+        *uses.entry(c).or_default() += 1;
+    }
     camel
         .iter()
         .zip(decls)
         .map(|(c, d)| {
-            if twice.contains(c.as_str()) {
+            if uses.get(c.as_str()).is_some_and(|&n| n > 1) {
                 d.unwrap_or("").to_owned()
             } else {
                 c.clone()

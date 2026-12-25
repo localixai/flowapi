@@ -7,7 +7,7 @@ const GITHUB = 'https://github.com/localixai/flowapi';
 const NPM = 'https://www.npmjs.com/package/@localix-ai/flowapi';
 const URL = 'https://localix.ai/flowapi';
 const DESCRIPTION =
-  'Types from API descriptions that follow the specification: Swagger 2.0, OpenAPI 3.0 to 3.2 and JSON Schema in, TypeScript or Rust out; a JSON-RPC protocol in, a typed TypeScript client or server out.';
+  'Types from API descriptions that follow the specification: Swagger 2.0, OpenAPI 3.0 to 3.2 and JSON Schema in, TypeScript or Rust out; a JSON-RPC protocol in, a typed TypeScript or Rust client or server out.';
 
 const site: SiteConfig = {
   name: 'flowapi',
@@ -20,7 +20,7 @@ const site: SiteConfig = {
   sourceDir: 'site',
   install: [
     ['npm', 'npx @localix-ai/flowapi openapi.json -o types.ts'],
-    ['Cargo', `cargo install --locked --git ${GITHUB} --tag v0.6.0 flowapi-cli`],
+    ['Cargo', `cargo install --locked --git ${GITHUB} --tag v0.7.0 flowapi-cli`],
   ],
   image: {
     path: '/og.png',
@@ -35,7 +35,7 @@ const site: SiteConfig = {
       { label: 'Conformance', href: '/docs/conformance' },
       { label: 'GitHub', href: GITHUB },
     ],
-    action: { label: 'Install', href: '/#start' },
+    action: { label: 'Install', href: '/docs/getting-started' },
   },
   maker: { label: 'Localix Lab', href: 'https://localix.ai' },
   support: { label: 'Buy us a coffee', href: 'https://buymeacoffee.com/localix' },
@@ -57,7 +57,7 @@ const site: SiteConfig = {
         { label: 'Plugins', href: 'https://localix.ai/plugins' },
         { label: 'flowdown', href: 'https://localix.ai/flowdown' },
         { label: 'flowschema', href: 'https://localix.ai/flowschema' },
-        { label: 'flowapi', href: 'https://localix.ai/flowapi' },
+        { label: 'flowapi', href: 'https://localix.ai/flowapi/docs' },
         { label: 'Grammar', href: 'https://localix.ai/grammar' },
         { label: 'Privacy', href: 'https://localix.ai/privacy' },
         { label: 'X', href: 'https://x.com/localixai' },

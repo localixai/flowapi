@@ -5,7 +5,7 @@
 // `body` read by the operation's declared response for that status; its class by the status: a
 // 5xx, or a value that is no status code, `InternalServerError`, a status no class is for
 // `APIError`), and `APIConnectionError`, no answer came (the connection failed, the attempt
-// timed out, or the caller aborted). A request the input cannot make is `FlowapiRequestError`
+// or its signal timed out, or the caller aborted). A request the input cannot make is `FlowapiRequestError`
 // (the API module), thrown before anything is sent and never retried.
 
 /** The root of every error the client throws itself; `name` is the class's name. */
@@ -95,18 +95,27 @@ export class APIConnectionError extends SdkError {
   }
 }
 
-/** No answer came within the attempt's `timeout`, the body read included. */
+/** No answer came within the attempt's `timeout`, the body read included, or the deadline of the
+ * caller's signal passed (`AbortSignal.timeout`), which ends the call, a stream too. */
 export class APIConnectionTimeoutError extends APIConnectionError {
-  constructor(options?: { cause?: unknown }) {
-    super("the request timed out: no answer within `timeout`; raise it on the client or on the call", options);
+  constructor(options?: { cause?: unknown }, message = "the request timed out: no answer within `timeout`; raise it on the client or on the call") {
+    super(message, options);
   }
 }
 
-/** The caller's signal aborted the call. */
+/** The caller's signal aborted the call: `cause` is the signal's `reason`. */
 export class APIUserAbortError extends APIConnectionError {
-  constructor() {
-    super("the request was aborted by its `signal`");
+  constructor(options?: { cause?: unknown }) {
+    super("the request was aborted by its `signal`", options);
   }
+}
+
+/** What a call ended by its signal throws, the signal's `reason` its cause: a timeout for a
+ * deadline (`AbortSignal.timeout` aborts with a `TimeoutError`), else the caller's abort. */
+export function endedBy(signal: { readonly reason?: unknown }): APIConnectionTimeoutError | APIUserAbortError {
+  const options = { cause: signal.reason };
+  if ((signal.reason as { name?: unknown } | null | undefined)?.name !== "TimeoutError") return new APIUserAbortError(options);
+  return new APIConnectionTimeoutError(options, "the request timed out: the deadline of its `signal` passed");
 }
 
 /** The server redirected to another origin, which the client does not follow unless

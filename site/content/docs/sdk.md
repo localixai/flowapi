@@ -2,6 +2,8 @@
 
 With `--sdk`, flowapi prints two functions per operation after the types: one writes the request and sends nothing, the other reads the answer you got back. This page covers how parameters and bodies are written, how a response is read, what a request is refused for, and the Rust version.
 
+With npm, write `npx @localix-ai/flowapi` for `flowapi` in the commands below; the [Rust command](getting-started.md#the-rust-command) is `flowapi` itself.
+
 ## TypeScript
 
 ```sh
@@ -101,6 +103,8 @@ A response is matched by its status (the exact code, then `2XX`, then `default`)
 - any other type is a `Uint8Array`;
 - a media range is any of those its range allows.
 
+In TypeScript the JSON is read by `JSON.parse`, which rounds an integer past 2^53 to the nearest `number`. The [Rust SDK](#rust) keeps integers of up to 64 bits exact.
+
 Bytes given for JSON or text are read as UTF-8. A string given for a binary type is encoded as UTF-8, so give bytes: a string decoded from them has lost what was not UTF-8. What the description does not name, and a JSON or text body that is not UTF-8 or not JSON, comes back as `response: null` with the body as given. `flowapiReadsBytes(contentType)` says which bodies are read as bytes, for a client that reads the others with `text()`.
 
 ## What it refuses to write
@@ -137,6 +141,8 @@ A header name that is not a token is left out of the operation, with a warning.
 ```sh
 flowapi openapi.json --target rust --sdk -o src/api.rs
 ```
+
+`--target rust` is the [Rust command's](getting-started.md#the-rust-command): the npm package prints TypeScript alone.
 
 For each operation there is an input struct, `<op>_request(&input)`, which returns an `sdk::Request` (method, path, query, headers, and the body's content type and bytes) or an `sdk::RequestError` with the same `reason` codes (`Reason::code()`), and `<op>_response(status, headers, body)`, which returns an enum of the operation's responses or an `sdk::Error` that keeps the answer.
 

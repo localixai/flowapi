@@ -14,7 +14,7 @@
 // changes how a request goes.
 
 import { type Applied, type AuthSetting, type Context, type SchemeEntry, authorize, authorizeEvery, guard } from "./auth.js";
-import { APIConnectionError, APIError, APIUserAbortError, SdkError, handledAs } from "./errors.js";
+import { APIConnectionError, APIError, SdkError, handledAs } from "./errors.js";
 import { type LogLevel, type Secrets, makeLogger, maskHeaders, redactURL, secretsOf } from "./log.js";
 import { type Fetch, type FetchResponse, type Logger, type Signal, platform, randomKey, readEnv } from "./platform.js";
 import { type HeadersInput, type QueryInput, addPairs, joinURL, mergeHeaders, namedHeaders, setQuery } from "./request.js";
@@ -52,7 +52,7 @@ export type ClientOptions<Environment extends string = string> = {
   serverVariables?: ServerVariables | undefined;
   /** Where the description is served: a relative server URL is resolved against it. */
   descriptionURL?: string | undefined;
-  /** Milliseconds an attempt may take, its body read; `null` for no limit. */
+  /** Milliseconds an attempt may take, its body read (a stream's, up to its headers); `null` for no limit. */
   timeout?: number | null | undefined;
   /** How many times a failed attempt is tried again; a request that may not be sent twice (a
    * POST or a PATCH with no idempotency key) is not, unless the server says so. */
@@ -87,13 +87,14 @@ export type RequestOptions = {
   query?: QueryInput | undefined;
   /** The base URL of this call, over the client's. */
   baseURL?: string | undefined;
-  /** Milliseconds each attempt of this call may take, its body read; `null` for no limit. */
+  /** Milliseconds each attempt of this call may take, its body read (a stream's, up to its headers); `null` for no limit. */
   timeout?: number | null | undefined;
   /** How many times this call is tried again when it fails. */
   maxRetries?: number | undefined;
   /** The most pages this list is read to. */
   maxPages?: number | undefined;
-  /** Aborts the call: it then throws `APIUserAbortError`. */
+  /** Aborts the call: it then throws `APIUserAbortError`, or `APIConnectionTimeoutError` when the
+   * signal is a deadline (`AbortSignal.timeout`). */
   signal?: Signal | undefined;
   /** What this call's `fetch` is given beside the client's `fetchOptions`. */
   fetchOptions?: { readonly [option: string]: unknown } | undefined;
@@ -264,9 +265,9 @@ export class Core {
       this.log.info(`${id} ${wire.method} ${redactURL(wire.url, this.secrets)}${retries > 0 ? ` (retry ${retries})` : ""}`);
       this.log.debug(`${id} headers`, maskHeaders(wire.headers, this.secrets));
       // A connection that failed or timed out, before the headers or while the body was read, is
-      // tried again; the caller's abort and errors of ours are not.
+      // tried again; what the caller's signal ended and errors of ours are not.
       const failed = async (error: unknown): Promise<void> => {
-        const again = can && safe && error instanceof APIConnectionError && !(error instanceof APIUserAbortError);
+        const again = can && safe && error instanceof APIConnectionError && options.signal?.aborted !== true;
         this.log.info(`${id} failed: ${error instanceof Error ? error.message : String(error)}${again ? "; retrying" : ""}`);
         if (!again) throw error;
         await sleep(backoff(retries), options.signal);
@@ -296,6 +297,7 @@ export class Core {
       }
       if (ok && mode !== "data") {
         if (mode === "raw") answer.release();
+        else answer.stopTimer();
         return { data: undefined, response: r, requestId, answer };
       }
       let body: string | Uint8Array;

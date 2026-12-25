@@ -28,7 +28,7 @@ defaults:
   timeout: 60
   max_retry_delay: 60
 pagination:
-  offset:
+  offset_results:
     type: offset
     request:
       offset: skip
@@ -43,12 +43,18 @@ pagination:
     response:
       items: items
       total_pages: total_pages
+  offset_results_2:
+    type: offset
+    request:
+      offset: skip
+    response:
+      items: results
 resources:
   listings:
     methods:
       list:  # GET /listings
         op: Listings_List
-        pagination: offset
+        pagination: offset_results
       create: Listings_Create  # POST /listings
       delete: "DELETE /listings/{id}"
       retrieve: Listings_Get  # GET /listings/{id}
@@ -57,4 +63,9 @@ resources:
         op: "GET /listings/{id}/bids"
         pagination: page
       publish: Listings_Publish  # POST /listings/{id}/publish
+  sales:
+    methods:
+      list:  # GET /sales
+        op: Sales_List
+        pagination: offset_results_2
 skip: []

@@ -30,13 +30,15 @@ const result = await generateFile('openapi.json')
 The crates are not on crates.io. Install the command from a release tag:
 
 ```sh
-cargo install --locked --git https://github.com/localixai/flowapi --tag v0.6.0 flowapi-cli
+cargo install --locked --git https://github.com/localixai/flowapi --tag v0.7.0 flowapi-cli
 flowapi openapi.json -o types.ts
 ```
 
 It prints the same bytes as the npm package. Both read YAML: `.yaml`, `.yml`, or any file that does not open with `{` or `[`. YAML is read as JSON's data model under YAML 1.2's core schema, so `200:` is the key `"200"`. A key that is not a string becomes its JSON text, and anchors are expanded. Anything JSON cannot hold is an error (code `yaml.syntax`) that names the YAML line and column: `.inf` and `.nan`, a mapping as a key, a repeated key, `<<` merge keys, a second document, or aliases that would copy more than a million nodes. The command and the npm package share one YAML reader, `crates/flowapi-yaml`.
 
-`--target rust` prints serde types instead of TypeScript, and `--sdk` adds the request and response functions described in [the SDK](sdk.md).
+`--target rust` prints serde types instead of TypeScript, and `--sdk` adds the request and response functions described in [the SDK](sdk.md). A program that uses only some of the types takes the file in as `#[allow(dead_code)] mod api;`, or the compiler warns of each item it does not use.
+
+A union is an enum. Its reader goes by the value's JSON kind or by the string each member states at one property, and otherwise tries the members in turn, first the one the description's `discriminator` names.
 
 ## As a library
 
@@ -44,8 +46,8 @@ A Rust program takes the crates from the repository at a tag:
 
 ```toml
 [dependencies]
-flowapi = { git = "https://github.com/localixai/flowapi", tag = "v0.6.0" }
-flowapi-ts = { git = "https://github.com/localixai/flowapi", tag = "v0.6.0" }
+flowapi = { git = "https://github.com/localixai/flowapi", tag = "v0.7.0" }
+flowapi-ts = { git = "https://github.com/localixai/flowapi", tag = "v0.7.0" }
 ```
 
 `flowapi` is the core: it reads the documents into a graph of types and does no I/O. `flowapi-ts` and `flowapi-rust` print that graph.

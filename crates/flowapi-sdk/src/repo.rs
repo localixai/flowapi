@@ -162,24 +162,23 @@ pub fn repo_files(
 ) -> Repo {
     let mut check = checked(docs, input.config);
     let issues = std::mem::take(&mut check.issues);
-    let generated = client::print(docs, program, issues, &check);
+    let (generated, service) = client::print(docs, program, issues, &check);
     let mut repo = Repo {
         diagnostics: generated.diagnostics,
         issues: generated.issues,
         ..Repo::default()
     };
     let (Some(ops), false) = (
-        Ops::read(docs).0,
+        check.ops.as_ref(),
         repo.issues.iter().any(|i| i.severity == Severity::Error),
     ) else {
         return repo;
     };
-    let (service, _) = client::service(docs, program, &check);
     let ctx = Ctx {
         config: &check.config,
-        ops: &ops,
+        ops,
         service: &service,
-        calls: calls(&check.config, program, &ops, &check.resolved),
+        calls: calls(&check.config, program, ops, &check.resolved),
     };
     let mut files: Vec<RepoFile> = generated
         .files

@@ -23,11 +23,11 @@ export function npx(env = process.env) {
 }
 
 /**
- * The generate command when none is given: `{out}` is the folder, `{flowapi}` the version.
+ * The judge's generate command: `{out}` is the folder, `{flowapi}` the version.
  * `FLOWAPI_PLUGIN_FLOWAPI` replaces flowapi here as in `bin/flowapi`, so step 0 regenerates with the
  * flowapi the agent used.
  */
-export function defaultGenerate(env = process.env) {
+export function generateCommand(env = process.env) {
   const flowapi = env.FLOWAPI_PLUGIN_FLOWAPI || `${npx(env)} -y @localix-ai/flowapi@{flowapi}`
   return `${flowapi} generate flowapi-sdk.yml --out {out}`
 }

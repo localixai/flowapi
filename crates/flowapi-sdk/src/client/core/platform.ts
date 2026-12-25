@@ -47,6 +47,7 @@ export type Fetch = { call(url: string, init?: FetchInit): Promise<FetchResponse
 /** An abort signal: the platform's `AbortSignal` is one. */
 export type Signal = {
   readonly aborted: boolean;
+  readonly reason?: unknown;
   addEventListener(type: "abort", listener: () => void, options?: { once?: boolean }): void;
   removeEventListener(type: "abort", listener: () => void): void;
 };

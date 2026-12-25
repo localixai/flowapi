@@ -139,9 +139,15 @@ export interface ProtocolTables {
 
 /**
  * What the peer is told of the protocol: the notification that cancels a request, where it has
- * one, its property naming the request, and the code a cancelled request is answered with.
+ * one, its property naming the request, and the code a cancelled request is answered with; and the
+ * notifications each side takes, so that one it does not know is told of.
  */
-export const protocol: ProtocolDescriptor = { cancel: { method: "$/cancel_request", id: "requestId", code: -32800 } };
+export const protocol: ProtocolDescriptor = {
+  cancel: { method: "$/cancel_request", id: "requestId", code: -32800 },
+  notifications: {
+    "client": ["log/line", "$/cancel_request", "_ext/notice"],
+  },
+};
 
 /**
  * A peer of side `client`, the one this module was written for, talking to side `to`, with a handler for every request its side handles:

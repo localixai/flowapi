@@ -9,7 +9,7 @@ not listed here is an error.
 | --- | --- |
 | `version` | The format's version: `1` |
 | `generator.flowapi` | The flowapi version the SDK is generated with (`0.6.0`, or `0.6.x` for any patch) |
-| `spec` | The description: a path relative to the config, or a URL |
+| `spec` | The description: a file's path, relative to the config; a URL is not fetched, download it first |
 | `package.name` | The npm package's name (`@acme/sdk`) |
 | `package.version` | The package's version, `0.1.0` unless given; the release tool raises it |
 | `package.client` | The client class, in PascalCase (`Acme`) |
@@ -29,7 +29,7 @@ not listed here is an error.
 | `security` | The security of every operation with none of its own, over the description's: `[{ Token: [] }, {}]` is a token, optional; `[]` is none, said on purpose |
 | `defaults.retries` | Retries of a failed request (1). A POST, a PATCH or another method that is not idempotent (RFC 9110 9.2.2) is retried only with an idempotency key, or when the server answers `x-should-retry: true`; a 403 never |
 | `defaults.idempotency_key` | The header (`Idempotency-Key`) each call of a method that is not idempotent sends a random key in, the same on its retries, so that those calls are retried too; none unless given. Set it only when the API reads that header |
-| `defaults.timeout` | Seconds a request may take, its body read (60) |
+| `defaults.timeout` | Seconds a request may take, its body read, a stream's up to its headers (60) |
 | `defaults.max_retry_delay` | The longest wait in seconds a server may ask for before a retry; longer is an error, not a sleep |
 | `defaults.pagination` | The scheme of every method named `list` that names none |
 | `pagination.<name>` | A pagination scheme, by a name methods refer to |
@@ -90,6 +90,18 @@ body itself when `items` is not given).
 | `page` | `page`, `per_page`; `start` (first page number) | `items`, `total_pages`, `has_more` |
 | `link` | `limit` | `items`; `next` (a URL in the body) or `header` (`Link` with `rel="next"`) |
 | `single` | none | `items`: one page, read as a list |
+
+Each of `request` is a parameter: a list whose cursor, offset or page number goes in the request's
+body is refused (`config.pagination.body`); give its method `pagination: false`.
+
+Name `total`, `total_pages` or `has_more` where the response has one and the table gives it to the
+scheme: the client reads only the members the config names. Where an `offset`, `page` or
+`last_item_id` list has none of its own, the client takes a page shorter than the `limit` (`per_page`)
+it asked for as the last, and a server that caps the page's size below that ends the list too early.
+
+`offset` has `total` alone. For an `offset` response that says only `has_more`, leave `limit` out of
+the scheme's `request`: callers still send it, and the client reads on until a page is empty, one
+request more than it needs. `config draft` writes it so.
 
 ## Example
 

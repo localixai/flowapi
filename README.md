@@ -31,7 +31,7 @@
   <a href="#measured">Measured</a> ·
   <a href="#documentation">Docs</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
-  <a href="https://flowapi.localix.ai">flowapi.localix.ai</a>
+  <a href="https://localix.ai/flowapi/docs">Docs site</a>
 </p>
 
 <p align="center">
@@ -74,7 +74,7 @@ ones than the two generators measured beside it, and never print broken output
 The crates are not on crates.io. Install the command from a release tag:
 
 ```sh
-cargo install --locked --git https://github.com/localixai/flowapi --tag v0.6.0 flowapi-cli
+cargo install --locked --git https://github.com/localixai/flowapi --tag v0.7.0 flowapi-cli
 flowapi openapi.json -o types.ts
 ```
 
@@ -82,8 +82,8 @@ It prints the same bytes as the npm package. A Rust program takes the crates at 
 
 ```toml
 [dependencies]
-flowapi = { git = "https://github.com/localixai/flowapi", tag = "v0.6.0" }
-flowapi-ts = { git = "https://github.com/localixai/flowapi", tag = "v0.6.0" }
+flowapi = { git = "https://github.com/localixai/flowapi", tag = "v0.7.0" }
+flowapi-ts = { git = "https://github.com/localixai/flowapi", tag = "v0.7.0" }
 ```
 
 </details>
@@ -118,6 +118,8 @@ repository and checks it with a judge. Node 20 or newer must be on `PATH`. More 
 From a description to a package that builds, lints and passes its tests against a mock server:
 
 ```sh
+# A folder of its own: the repository has a README.md, a package.json and more
+mkdir my-sdk && cp openapi.json my-sdk/ && cd my-sdk
 spec=openapi.json
 
 # 1. What the description holds: operations, pagination, auth, in compact JSON
@@ -138,7 +140,7 @@ npm install && scripts/check
 
 - In CI, `generate --check` exits 1 when the repository would differ from what is committed.
 - A generated file changed by hand stops the next `generate`; `src/lib/` and `examples/` are yours.
-- [A whole SDK](https://flowapi.localix.ai/docs/client) covers the config, the client and auth.
+- [A whole SDK](https://localix.ai/flowapi/docs/client) covers the config, the client and auth.
 
 ## How it works
 
@@ -155,7 +157,7 @@ flowchart LR
 The core reads the documents into a graph of types that belongs to no language, then each target
 prints it. Nothing below the command reads a file or opens a socket, so the same code runs as the
 Rust command and, compiled to WebAssembly, as the npm package, with the same output byte for byte.
-The layers and the rules (G1 to G13) are in [AGENTS.md](AGENTS.md).
+The layers are in [LAYOUT.md](LAYOUT.md), the rules (G1 to G13) in [AGENTS.md](AGENTS.md).
 
 ## Measured
 
@@ -196,13 +198,13 @@ decoder takes 86 ns against 15,158 ns for the zod validator of ACP's own SDK, 17
 ([`decode.md`](bench/results/decode.md)). In Rust, the generated peer reads a whole message in 689 ns
 against 1,277 ns for ACP's own Rust types ([`rpc-rust.md`](bench/results/rpc-rust.md)). Both peers
 are held to every statement of JSON-RPC 2.0 they answer for. How each check works, and the random schemas and OAI
-examples past the suite: [Conformance](https://flowapi.localix.ai/docs/conformance).
+examples past the suite: [Conformance](https://localix.ai/flowapi/docs/conformance).
 
 ## Use
 
 The npm package (`npx @localix-ai/flowapi`) and the Rust command (`flowapi`) take the same
 arguments, but for `--target rust`: the package writes TypeScript, and Rust types come from the
-Rust command (`cargo install --locked --git https://github.com/localixai/flowapi --tag v0.6.0
+Rust command (`cargo install --locked --git https://github.com/localixai/flowapi --tag v0.7.0
 flowapi-cli`).
 
 | Command | What it does |
@@ -224,12 +226,12 @@ functions of the npm package: [npm/README.md](npm/README.md).
 
 | Doc | What it covers |
 | --- | --- |
-| [Getting started](https://flowapi.localix.ai/docs/getting-started) | The install, what is printed, which descriptions it reads, YAML and `$ref` |
-| [The SDK](https://flowapi.localix.ai/docs/sdk) | `--sdk` in TypeScript and Rust: parameters, bodies, multipart, responses, what it refuses to write |
-| [A whole SDK](https://flowapi.localix.ai/docs/client) | `flowapi-sdk.yml`, the client's servers, retries and redirects, authentication, `generate` |
-| [JSON-RPC protocols](https://flowapi.localix.ai/docs/json-rpc) | `flowapi rpc`: what it reads, the module, the peer, the decoders |
-| [Conformance](https://flowapi.localix.ai/docs/conformance) | How the types are held to the specification, and the one TypeScript limit |
-| [Speed](https://flowapi.localix.ai/docs/speed) | Every description, time and peak memory in the benchmark |
+| [Getting started](https://localix.ai/flowapi/docs/getting-started) | The install, what is printed, which descriptions it reads, YAML and `$ref` |
+| [The SDK](https://localix.ai/flowapi/docs/sdk) | `--sdk` in TypeScript and Rust: parameters, bodies, multipart, responses, what it refuses to write |
+| [A whole SDK](https://localix.ai/flowapi/docs/client) | `flowapi-sdk.yml`, the client's servers, retries and redirects, authentication, `generate` |
+| [JSON-RPC protocols](https://localix.ai/flowapi/docs/json-rpc) | `flowapi rpc`: what it reads, the module, the peer, the decoders |
+| [Conformance](https://localix.ai/flowapi/docs/conformance) | How the types are held to the specification, and the one TypeScript limit |
+| [Speed](https://localix.ai/flowapi/docs/speed) | Every description, time and peak memory in the benchmark |
 | [npm package](npm/README.md) | The API, the three WebAssembly modules, bundlers |
 | [Agent plugin](plugins/flowapi/README.md) | The skills, `/flowapi:sdk` and its judge, the guard hook |
 | [Changelog](CHANGELOG.md) | What changed in each release |
@@ -251,7 +253,7 @@ time, the decoders `flowapi rpc` writes accept exactly what the schema accepts.
 
 No: `--sdk` writes and reads requests, and the base URL and credentials are yours to add.
 `flowapi generate` writes a client that reads `servers`, `securitySchemes` and `security` and sends
-the credentials itself: see [A whole SDK](https://flowapi.localix.ai/docs/client).
+the credentials itself: see [A whole SDK](https://localix.ai/flowapi/docs/client).
 
 </details>
 
@@ -261,7 +263,7 @@ the credentials itself: see [A whole SDK](https://flowapi.localix.ai/docs/client
 Swagger 2.0, OpenAPI 3.0, 3.1 and 3.2, and JSON Schema 2020-12 (drafts 4 to 2019-09 by their
 `$schema`), as JSON or YAML, with `$ref` across files. A JSON-RPC protocol is a JSON Schema
 2020-12 document in ACP's convention. Details in
-[Getting started](https://flowapi.localix.ai/docs/getting-started#which-descriptions).
+[Getting started](https://localix.ai/flowapi/docs/getting-started#which-descriptions).
 
 </details>
 
@@ -275,8 +277,8 @@ problem: privately, as [SECURITY.md](SECURITY.md) says, never in a public issue.
 
 ## Contributing
 
-Start with [AGENTS.md](AGENTS.md): the layers, the rules (G1 to G13) and the checks, each with its
-id. [CONTRIBUTING.md](CONTRIBUTING.md) has how to build it, test it and send a change.
+Start with [AGENTS.md](AGENTS.md): the rules (G1 to G13), each with its id, and the checks.
+[LAYOUT.md](LAYOUT.md) has the layers, [CONTRIBUTING.md](CONTRIBUTING.md) what a change has to keep.
 
 ## License
 

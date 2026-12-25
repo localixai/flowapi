@@ -11,4 +11,9 @@
   "sdk":{"type":"string","enum":["cat","dog"]},
   "GetPetInput":{"type":"object","properties":{"id":{"type":"integer"}}},
   "GetPetResponse":{"type":"string"},
-  "Request":{"type":"object","properties":{"title":{"type":"string"}}}}}}
+  "Request":{"type":"object","properties":{"title":{"type":"string"}}},
+  "Default":{"type":"string"},"From":{"type":"string"},"Into":{"type":"string"},
+  "Eq":{"type":"string"},"Ord":{"type":"string"},"PartialOrd":{"type":"string"},
+  "Told":{"oneOf":[{"$ref":"#/components/schemas/Cat"},{"$ref":"#/components/schemas/Dog"}]},
+  "Cat":{"type":"object","required":["kind"],"properties":{"kind":{"type":"string","enum":["cat"]},"lives":{"type":"integer"}}},
+  "Dog":{"type":"object","required":["kind"],"properties":{"kind":{"type":"string","enum":["dog"]}}}}}}

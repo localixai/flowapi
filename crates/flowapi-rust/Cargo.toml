@@ -13,7 +13,12 @@ publish = false
 
 # The generated code needs serde (with `derive`) and serde_json; this crate itself needs neither.
 [dependencies]
-flowapi = { path = "../flowapi" }
+flowapi = { path = "../flowapi", features = ["discriminator"] }
+
+[dev-dependencies]
+# What the printed files need: `tests/built.rs` builds the kept ones.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 
 [lints]
 workspace = true

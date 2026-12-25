@@ -271,7 +271,7 @@ fn class(c: &Config, client: &str, options: &str, top: &[usize], out: &mut Strin
     out.push_str(concat!(
         "\n  /** The base URL calls go to, unless an operation has servers of its own. */\n",
         "  get baseURL(): string | null {\n    return this.#core.baseURL;\n  }\n",
-        "\n  /** Milliseconds an attempt may take, its body read; `null` for no limit. */\n",
+        "\n  /** Milliseconds an attempt may take, its body read (a stream's, up to its headers); `null` for no limit. */\n",
         "  get timeout(): number | null {\n    return this.#core.timeout;\n  }\n",
         "\n  /** How many times a failed attempt is tried again. */\n",
         "  get maxRetries(): number {\n    return this.#core.maxRetries;\n  }\n",

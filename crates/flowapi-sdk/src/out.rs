@@ -48,9 +48,17 @@ pub(crate) fn yaml_str(s: &str) -> String {
     if plain { s.to_owned() } else { json_str(s) }
 }
 
+/// A text on one line: each run of whitespace and control characters is a space.
+pub(crate) fn one_line(s: &str) -> String {
+    s.split(|c: char| c.is_whitespace() || c.is_control())
+        .filter(|w| !w.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// A text cut to `max` characters, `…` at the end when it was longer, on one line.
 pub(crate) fn short(s: &str, max: usize) -> String {
-    let one: String = s.split_whitespace().collect::<Vec<_>>().join(" ");
+    let one = one_line(s);
     if one.chars().count() <= max {
         return one;
     }

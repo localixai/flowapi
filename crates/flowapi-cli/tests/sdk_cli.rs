@@ -176,7 +176,8 @@ fn wrong_use_is_explained() {
             &["config", "schema", "--json"][..],
             "unknown flag `--json` for `config schema`",
         ),
-        (&["summary"][..], "a description to summarize"),
+        (&["summary"][..], "name a description to summarize"),
+        (&[][..], "flowapi: name a description to read"),
     ] {
         let out = flowapi(args, None);
         assert_eq!(out.status.code(), Some(2), "{args:?}");
@@ -187,6 +188,33 @@ fn wrong_use_is_explained() {
         );
     }
     let help = text(&flowapi(&["--help"], None).stdout);
+    // The reason, the usage of the command at hand as the help has it, and where the rest is.
+    let config = "Usage: flowapi config draft <description> [-o <flowapi-sdk.yml>]\n       flowapi config schema\n       flowapi config check <flowapi-sdk.yml> [--spec <description>] [--json]";
+    for (args, usage) in [
+        (
+            &["api.yaml", "--sdkk"][..],
+            "Usage: flowapi <description> [-o <types.ts>] [--target ts|rust] [--sdk] [--quiet]",
+        ),
+        (
+            &["config", "check", "x.yml", "--jsonn"][..],
+            "Usage: flowapi config check <flowapi-sdk.yml> [--spec <description>] [--json]",
+        ),
+        (&["config", "make"][..], config),
+        (&["config"][..], config),
+        (
+            &["generate", "--dry"][..],
+            "Usage: flowapi generate <flowapi-sdk.yml> --out <dir> [--check]",
+        ),
+    ] {
+        let said = text(&flowapi(args, None).stderr);
+        let (reason, rest) = said.split_once("\n\n").unwrap_or_default();
+        assert!(reason.starts_with("flowapi: "), "{said}");
+        assert_eq!(rest, format!("{usage}\n`flowapi --help` says the rest\n"));
+        let own = usage.trim_start_matches("Usage: ").lines().map(str::trim);
+        for line in own {
+            assert!(help.contains(line), "{line}");
+        }
+    }
     assert!(
         help.contains("flowapi config check <flowapi-sdk.yml>"),
         "{help}"

@@ -86,7 +86,7 @@ or the decoders do not check yet, is left out and counted.
     cd conformance/props-decode && cargo run --release     # `-- <seed> [schemas]`: another sample
 
 They write `results/suite-decode.md` and `results/props-decode.md` and exit 1 on any failure.
-`scripts/check` does not run them yet; a change to the decoders runs both.
+`scripts/check` runs both (`--only o3d`, `--only o5d`).
 
 ## O8: the SDK, run
 

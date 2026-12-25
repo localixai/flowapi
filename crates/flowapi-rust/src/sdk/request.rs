@@ -9,7 +9,8 @@
 use super::param::{access, call, parts, path};
 use super::{Field, Op, bare, field, fields, is_json, type_of};
 use crate::emit::Emitter;
-use crate::ident::{Taken, literal, pascal};
+use crate::ident::{Taken, cased, literal, pascal};
+use crate::text::one_line;
 use flowapi::spec::Location;
 use std::fmt::Write;
 
@@ -64,9 +65,10 @@ pub(super) fn write(e: &mut Emitter<'_, '_>, out: &mut String, op: &Op<'_>) {
     if has_input {
         let _ = writeln!(
             out,
-            "\n/// The input of `{}_request`.\n#[derive(Serialize, Deserialize, Debug, Clone, \
+            "\n/// The input of `{}_request`.\n{}#[derive(Serialize, Deserialize, Debug, Clone, \
              PartialEq)]\npub struct {input} {{",
-            op.base
+            op.base,
+            cased([input.as_str()])
         );
         if let Some(f) = params {
             let ty = type_of(e, op.item, f.ty);
@@ -92,9 +94,10 @@ pub(super) fn write(e: &mut Emitter<'_, '_>, out: &mut String, op: &Op<'_>) {
             .unwrap_or_default();
         let _ = writeln!(
             out,
-            "\n/// The body of `{}_request`, by media type.\n#[derive(Serialize, Deserialize, \
+            "\n/// The body of `{}_request`, by media type.\n{}#[derive(Serialize, Deserialize, \
              Debug, Clone, PartialEq)]\npub enum {body_enum} {{",
-            op.base
+            op.base,
+            cased([body_enum.as_str()])
         );
         let mut variants = Taken::default();
         for m in &b.content {
@@ -262,8 +265,8 @@ fn signature(out: &mut String, op: &Op<'_>, takes: bool, input: &str) -> String 
     };
     let _ = write!(
         out,
-        "\n/// `{method} {}`: the request",
-        o.path.replace('`', "'")
+        "\n/// `{}`: the request",
+        one_line(&format!("{method} {}", o.path)).replace('`', "'")
     );
     if takes {
         let _ = write!(

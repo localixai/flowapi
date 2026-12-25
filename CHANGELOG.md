@@ -1,6 +1,128 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 — 2026-12-25
+
+### Changed
+
+- The TypeScript SDK throws `APIConnectionTimeoutError` for a call whose `signal` is a deadline that
+  passed (`AbortSignal.timeout`, alone or in `AbortSignal.any`), and does not try it again. It was
+  `APIUserAbortError`: code that catches that one for its own deadline has to catch the timeout. A
+  stream cut by such a deadline throws it too, where it ended as if it were whole. An abort for any
+  other reason is as it was: `APIUserAbortError` for a call, a quiet end for a stream. `Stream.of`
+  takes the signal where it took a function.
+- Rust: a union whose members only a `discriminator` tells apart is read by it. The string at
+  `propertyName` picks the member, by `mapping`, else by the schema's name, else 3.2's
+  `defaultMapping`; a value that member does not take is still read as another, as the schema allows.
+  `{"petType": "dog"}` was read as the first member whose fields fit, so a `match` on the enum could
+  take a dog for a cat: the same answers may now come as another variant. A union whose members state
+  their strings themselves was told apart already.
+- Names in every alphabet: a schema named `Питомец`, `宠物` or `Café` gives a type of that name, in
+  TypeScript and in Rust, and Rust's fields and variants keep their letters too (`имя`, not `field`).
+  Letters outside ASCII were dropped or made `_`: `_______`, `Caf`, `field2`. For such a description
+  the types, the operations' functions and Rust's fields are named anew, code that uses them has to
+  follow, and a name numbered beside them may take another number. A name of ASCII letters is as it
+  was. What an identifier cannot hold still parts words; an accent written apart from its letter is
+  dropped, and a wide Latin letter is the plain one.
+- The TypeScript JSON-RPC peer tells `onIssue` of two things it kept to itself: a request whose handler
+  failed (`kind: 'request'`, with its `id`, `method` and the `error` thrown; the other side is answered
+  with an internal error, as before) and a notification the protocol does not name (`kind: 'unknown'`,
+  with its `method`), as the Rust peer does. `PeerIssue` has these two members more, so a `switch` that
+  must name each kind has to name them. `protocol` holds each side's `notifications`.
+- A mistyped flag or a missing argument is answered with the reason and the usage line of the command at
+  hand, in the command and in the npm package; the whole help, 49 lines, came after the reason. The exit
+  code is 2, as before.
+- The plugin's skills no longer let an agent run any shell command or install any npm package without
+  asking: the judge has no `--generate "<command>"`, and only `npm install --no-audit --no-fund` and
+  `npm pack --dry-run`, with no package named, run unasked. `FLOWAPI_PLUGIN_FLOWAPI` in the
+  environment still names another flowapi.
+
+### Fixed
+
+- TypeScript decoders check a string held to the canonical padded base64 `pattern` with a loop
+  in one pass, not the regular expression. On a string of millions of characters (a file of
+  3.5 MB or more) the expression ran out of stack in V8 and answered false in JavaScriptCore, so
+  a valid value was refused. The loop gives the pattern's answer on every string (test D15).
+- The TypeScript SDK holds a description to HTTP's own grammar where its text became code. An `http`
+  scheme that is not a token (RFC 9110) could end a string in the generated `tests/auth.test.mjs`,
+  and a 3.2 method in `additionalOperations` the doc comment of a client's method: each is left out,
+  with a warning (`security.scheme.token`, `operation.token`), and what is printed is escaped. The
+  config's `auth.<name>.scheme` is a token too (`config.auth.scheme`). A line break in a path stays
+  in the comment `config draft` names the route in.
+- `flowapi rpc`: a side's name that holds `*/` no longer ends the comments of `protocol.ts` it is
+  named in.
+- Rust: a line break in a path, a method or a JSON-RPC side's name stays in the `///` comment that
+  names it; what followed it was printed as an item.
+- Rust: a code block in a description is never a doctest of the crate that holds the types. Only an
+  unmarked fence was marked `text`; now each one is (its language is dropped, as rustdoc runs
+  `text,rust`), whatever its length, its character and the quote or list item it stands in, and
+  no line is code by its indent. A fence after a comment or a `<pre>` of several lines is plain text;
+  one after a task's box (`- [ ]`) goes to a line of its own, and the box is text.
+- `flowapi generate` (the command and the npm package) no longer writes through a symbolic link found
+  at a temporary name (`.<name>.flowapi-new`): what is there is removed and the file made new.
+- The TypeScript SDK reads a stream to its end however long it lasts: `timeout` covers it up to its
+  headers. A stream was cut at `timeout` (60 s by default) with "the stream broke off".
+- The TypeScript SDK reads an `offset` or `page` list to its end when the server gives fewer items a
+  page than `limit` asks for: the member the config names decides (`total` for `offset`, `total_pages`
+  or `has_more` for `page`), and a short page ends the list only where the config names none or the
+  answer lacks it. Items were lost in silence. An `offset` scheme has no `has_more`: where the answer
+  says only that, leave `limit` out of the scheme's `request` and the list is read to an empty page.
+  `config draft` does so; it wrote the `limit`, and a list the server caps lost items in silence.
+- The TypeScript SDK follows a `cursor` list whose next token is an integer, which `config check`
+  accepts: the list ended after its first page. `0` ends the list, as an empty string does.
+- With `allowCrossOriginRedirects`, the TypeScript SDK no longer sends the credentials to the origin a
+  list's page was redirected to: a `next` link there was followed as if it were the API's own. A list
+  follows links on the origin it was asked at and refuses any other.
+- The TypeScript SDK's `APIUserAbortError` has the signal's `reason` as its `cause`.
+- `config check` and `generate` refuse a pagination scheme whose cursor, offset or page number is a
+  member of the request's body (`config.pagination.body`). It passed, and the client, which pages by
+  parameters, read the first page twice and stopped.
+- The TypeScript JSON-RPC peer answers a request whose result or error data JSON cannot write (a
+  BigInt, a cycle) with an internal error (-32603), and the rest of its batch goes out. The other side
+  waited in vain, and Node ended the process on the unhandled rejection. So it did when a subscriber,
+  a decoder of the host's or its progress convention threw. A decoder's throw is answered -32603 at a
+  request and rejects the call at a result; the others go to `onIssue`, a frame that could not be
+  handed over as `kind: 'frame'`, and what `onIssue` itself throws is dropped. Every subscriber gets a
+  frame, whichever of them throws. A request that cannot be written or handed over rejects and no
+  longer stays in `pending`; one that another subscriber took is cancelled too, as at a timeout.
+- The TypeScript JSON-RPC peer answers a request whose result JSON leaves out (a function, a symbol, a
+  `toJSON` that gives nothing) with an internal error too. Its answer had neither `result` nor `error`.
+- A subscriber of the TypeScript JSON-RPC peer that throws at a frame that waited for it loses none of
+  the frames behind it, and `subscribe` returns its undo. The throw rejects the request whose frame it
+  was; for a reply, a cancel or a notification it goes to `onIssue`.
+- The TypeScript JSON-RPC peer answers a request without the `params` its method requires with "invalid
+  params" (-32602), as the Rust peer does, and such a notification goes to `onIssue`. The handler was
+  called with `undefined`, and its first read was answered as an internal error.
+- `timeoutMs: Infinity` of the TypeScript JSON-RPC peer waits without end, over the peer's default too:
+  the request was given up at once. NaN, a negative number and a time over 2^31-1 ms, which no timer of
+  the platform holds, are a `RangeError`, for the default when the peer is made.
+- TypeScript decoders check `uniqueItems` over strings, numbers, booleans and `null` in one pass. Every
+  pair was compared, so a message of a megabyte, 100,000 strings, held the thread for seconds. Objects
+  and arrays are still compared in pairs.
+- A description split over files is read from any folder: `flowapi ../specs/api.yaml`, a config's `spec:
+  ../specs/api.yaml` and a `$ref: ../common/x.yaml` from the current folder ended with "`$ref` names
+  nothing", though the files were there.
+- The description is one document however its path is spelled: with `./api.yaml` or `specs/../api.yaml`, a
+  file that refers back to `api.yaml` gave its schemas a second time, as other types. With a doubled
+  slash (`specs//api.yaml`, as `$DIR/api.yaml` is when `DIR` ends in one) every `$ref` to another file
+  ended with "`$ref` names nothing".
+- A description split over thousands of files is read in time that grows with their number, not its
+  square.
+- npm: the command and `./node` read the file a `$ref` names with an escape (`my%20pet.yaml` is `my
+  pet.yaml`) or by an absolute path, as the Rust command does. The reference was said to name nothing.
+- A large JSON description with many findings prints them at once: each one's line was counted from the
+  start of the file.
+- `flowapi generate` that stops at a file it did not write, such as the README of the project it was
+  run in, says to name another folder with `--out`. Its advice was to delete the file.
+- The plugin: `/flowapi:sdk` and `/flowapi:update` given a URL download the description first. They
+  offered to keep the URL, which no command reads.
+- Rust: the file no longer gives its user's build two warnings: serde's traits are imported only
+  where a type uses them, and an item whose name the description does not write in camel case
+  (`foo_bar`) says `#[allow(non_camel_case_types, …)]`, which names clippy's `allow_attributes` and
+  `allow_attributes_without_reason` too. An `#[expect(non_camel_case_types)]` on the module can go: it
+  is no longer met.
+- Rust: a schema named `Default`, `From`, `Into`, `Eq`, `Ord` or `PartialOrd` (in a JSON-RPC module
+  `Sized` or `FnMut` too) is declared as `Default2`, with a warning. Beside an integer or a union read
+  by a property the file did not compile; code that names such a type in a file that did has to rename it.
 
 ## 0.6.0 — 2026-12-23
 

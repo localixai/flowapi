@@ -455,5 +455,252 @@ export function tests(m, runtime) {
         globalThis.MessageChannel = Channel
       }
     }],
+    ['P38 what a handler answers that JSON cannot write is an internal error, and the rest of its batch goes out', async () => {
+      const cycle = {}
+      cycle.self = cycle
+      const { p, out } = lone(m, {
+        handlers: {
+          'math/add': async () => ({ sum: 1n }),
+          'math/stats': async () => cycle,
+          'math/old': async () => { throw new m.RpcError(-32001, 'over the limit', { max: 1n }) },
+          '_ext/echo': async (x) => ({ text: x.text }),
+        },
+      })
+      p.receive('{"jsonrpc":"2.0","id":1,"method":"math/add","params":{"a":1,"b":2}}')
+      p.receive('{"jsonrpc":"2.0","id":2,"method":"math/stats"}')
+      p.receive('{"jsonrpc":"2.0","id":3,"method":"math/old","params":{"numbers":[1]}}')
+      p.receive('[{"jsonrpc":"2.0","id":4,"method":"math/add","params":{"a":1,"b":2}},{"jsonrpc":"2.0","id":5,"method":"_ext/echo","params":{"text":"t"}}]')
+      await settle()
+      const frames = out()
+      assert.deepEqual(frames.filter((f) => !Array.isArray(f)).map((f) => [f.id, f.error?.code]).sort(), [[1, -32603], [2, -32603], [3, -32603]])
+      const batch = frames.find(Array.isArray)
+      assert.deepEqual([batch[0].id, batch[0].error.code], [4, -32603])
+      assert.match(batch[0].error.message, /^Internal error: the answer cannot be written as JSON: /)
+      assert.deepEqual(batch[1], { jsonrpc: '2.0', id: 5, result: { text: 't' } })
+    }],
+    ['P39 a request that cannot be written rejects and leaves nothing waiting', async () => {
+      const timers = fakeTimers()
+      const progress = { method: 'log/line', token: () => undefined, attach: () => { throw new Error('no token') } }
+      const { p, out } = lone(m, { timers, timeoutMs: 50, progress })
+      await assert.rejects(p.request('ui/confirm', { question: 1n }), TypeError)
+      await assert.rejects(p.request('ui/confirm', { question: '?' }, { onProgress: () => {} }), /no token/)
+      assert.deepEqual([p.pending, timers.armed, out()], [0, 0, []])
+    }],
+    ['P40 a subscriber that throws: the others get the frame; the peer\'s own frame is an issue, a caller\'s is thrown to it', async () => {
+      const issues = []
+      const { p } = lone(m, { onIssue: (i) => issues.push(i), handlers: serverHandlers() })
+      const got = []
+      p.subscribe(() => { throw new Error('closing') })
+      p.subscribe((f) => got.push(f))
+      p.receive('{"jsonrpc":"2.0","id":1,"method":"math/add","params":{"a":1,"b":2}}')
+      p.receive('{nope')
+      await settle()
+      assert.deepEqual(got.map((f) => JSON.parse(f)).map((f) => [f.id, f.result ?? f.error.code]).sort(), [[null, -32700], [1, { sum: 3 }]])
+      assert.deepEqual(issues.map((i) => [i.kind, i.message]), [['frame', 'closing'], ['frame', 'closing']])
+      assert.deepEqual(issues.map((i) => i.frame), got)
+      await assert.rejects(p.request('ui/confirm', { question: '?' }), /closing/)
+      assert.equal(p.pending, 0)
+      assert.throws(() => p.notify('log/line', { text: 'x' }), /closing/)
+      assert.deepEqual(issues.slice(2).map((i) => JSON.parse(i.frame).method), ['$/cancel_request'], 'neither the request nor the notification is an issue')
+    }],
+    ['P41 a throw of the host\'s progress convention or of `onProgress` is an issue, and its batch is answered', async () => {
+      const issues = []
+      const token = (x) => { if (x.of === 'bad') throw new Error('no such token'); return x.of }
+      const { p, out } = lone(m, { decoders: false, onIssue: (i) => issues.push(i), handlers: serverHandlers(), progress: { method: 'log/line', token } })
+      p.request('ui/confirm', { question: '?' }, { onProgress: () => { throw new Error('no bar') } }).catch(() => {})
+      const [{ id }] = out()
+      const told = (of) => ({ jsonrpc: '2.0', method: 'log/line', params: { of } })
+      p.receiveValue([told('bad'), told(id), { jsonrpc: '2.0', id: 1, method: 'math/add', params: { a: 1, b: 2 } }])
+      await settle()
+      assert.deepEqual(issues.map((i) => [i.kind, i.method, i.error.message]), [['notification', 'log/line', 'no such token'], ['notification', 'log/line', 'no bar']])
+      assert.deepEqual(out(), [[{ jsonrpc: '2.0', id: 1, result: { sum: 3 } }]])
+    }],
+    ['P42 a decoder that throws: a request is answered with an internal error, a notification is an issue, a result rejects', async () => {
+      const issues = []
+      const broken = () => { throw new Error('a broken decoder') }
+      const decoders = { server: { requests: { '_ext/echo': { params: broken } }, notifications: { 'math/reset': broken } }, client: { requests: { 'ui/confirm': { result: broken } } } }
+      const { p, out } = lone(m, { decoders, onIssue: (i) => issues.push(i), handlers: serverHandlers(), notifications: { 'math/reset': () => {} } })
+      p.receive('{"jsonrpc":"2.0","id":1,"method":"_ext/echo","params":{"text":"t"}}')
+      p.receive('{"jsonrpc":"2.0","method":"math/reset","params":{"to":0}}')
+      await settle()
+      assert.deepEqual(out().map((f) => [f.id, f.error.code, f.error.message]), [[1, -32603, 'a broken decoder']])
+      assert.deepEqual(issues.map((i) => [i.kind, i.method, i.error.message]), [['request', '_ext/echo', 'a broken decoder'], ['notification', 'math/reset', 'a broken decoder']])
+      const call = p.request('ui/confirm', { question: '?' })
+      p.receive(JSON.stringify({ jsonrpc: '2.0', id: out()[0].id, result: { yes: true } }))
+      await assert.rejects(call, /a broken decoder/)
+    }],
+    ['P43 required params left out, or `null`: a request is answered "invalid params", a notification is an issue, no handler is called', async () => {
+      const issues = []
+      const called = []
+      const handlers = serverHandlers({ 'math/add': async (x) => (called.push(x), { sum: 0 }) })
+      const { p, out } = lone(m, { onIssue: (i) => issues.push(i), handlers, notifications: { 'math/reset': (x) => void called.push(x) } })
+      p.receive('{"jsonrpc":"2.0","id":1,"method":"math/add"}')
+      p.receive('{"jsonrpc":"2.0","id":2,"method":"math/add","params":null}')
+      p.receive('{"jsonrpc":"2.0","method":"math/reset"}')
+      p.receive('{"jsonrpc":"2.0","id":3,"method":"math/stats"}')
+      await settle()
+      const [first, second, third] = out().sort((x, y) => x.id - y.id)
+      assert.deepEqual([first.error?.code, second.error?.code], [-32602, -32602])
+      assert.deepEqual(third.result, { calls: -1 }, 'params that may be left out reach the handler as `undefined`')
+      assert.deepEqual(called, [])
+      assert.deepEqual(issues.map((i) => [i.kind, i.method, i.error.path]), [['notification', 'math/reset', '']])
+    }],
+    ['P44 `timeoutMs: Infinity` waits without end, over a default too; a time no timer holds is a RangeError', async () => {
+      const timers = fakeTimers()
+      const { p, out } = lone(m, { timers, timeoutMs: 50 })
+      const call = p.request('ui/confirm', { question: '?' }, { timeoutMs: Infinity })
+      assert.equal(timers.armed, 0)
+      p.receive(JSON.stringify({ jsonrpc: '2.0', id: out()[0].id, result: { yes: true } }))
+      assert.deepEqual(await call, { yes: true })
+      for (const timeoutMs of [NaN, -1, -Infinity, 2 ** 31]) {
+        await assert.rejects(Promise.race([p.request('ui/confirm', { question: '?' }, { timeoutMs }), settle()]), RangeError, String(timeoutMs))
+        assert.throws(() => lone(m, { timeoutMs }), RangeError)
+      }
+      assert.deepEqual([p.pending, timers.armed, out()], [0, 0, []])
+      const longest = lone(m, { timers, timeoutMs: Infinity })
+      longest.p.request('ui/confirm', { question: '?' }).catch(() => {})
+      assert.equal(timers.armed, 0)
+      longest.p.request('ui/confirm', { question: '?' }, { timeoutMs: 2 ** 31 - 1 }).catch(() => {})
+      assert.equal(timers.armed, 1)
+    }],
+    ['P45 a subscriber that throws at frames that waited for it: each is told of, those after it are sent, and the undo is returned', async () => {
+      const issues = []
+      const timers = fakeTimers()
+      const { p } = lone(m, { timers, timeoutMs: 50, onIssue: (i) => issues.push(i), handlers: serverHandlers() })
+      const first = p.request('ui/confirm', { question: '1' })
+      p.notify('log/line', { text: 'x' })
+      p.receive('{"jsonrpc":"2.0","id":1,"method":"math/add","params":{"a":1,"b":2}}')
+      await settle()
+      const last = p.request('ui/confirm', { question: '2' })
+      const seen = []
+      const undo = p.subscribe((f) => {
+        seen.push(f)
+        if (seen.length < 4) throw new Error('closing')
+      })
+      await assert.rejects(Promise.race([first, settle()]), /closing/)
+      assert.deepEqual([seen.length, p.pending, timers.armed], [4, 1, 1])
+      assert.deepEqual(issues, seen.slice(1, 3).map((frame) => ({ kind: 'frame', frame, message: 'closing' })))
+      p.receive(JSON.stringify({ jsonrpc: '2.0', id: JSON.parse(seen[3]).id, result: { yes: true } }))
+      assert.deepEqual(await last, { yes: true })
+      undo()
+      p.notify('log/line', { text: 'y' })
+      assert.deepEqual([seen.length, p.drain().length], [4, 1])
+    }],
+    ['P46 what `onIssue` throws ends nothing: what is behind the issue is still answered, and no rejection is left unhandled', async () => {
+      const unhandled = []
+      const note = (e) => void unhandled.push(e.message)
+      process.on('unhandledRejection', note)
+      try {
+        const { p } = lone(m, {
+          onIssue: () => { throw new Error('a broken log') },
+          handlers: serverHandlers(),
+          notifications: { 'math/reset': () => { throw new Error('boom') } },
+        })
+        const add = (id) => ({ jsonrpc: '2.0', id, method: 'math/add', params: { a: 1, b: id } })
+        const reset = { jsonrpc: '2.0', method: 'math/reset', params: { to: 0 } }
+        p.receiveValue([reset, add(1)])
+        p.receiveValue([{ ...reset, params: { to: 'zero' } }, { jsonrpc: '2.0', id: 99, result: {} }, add(2)])
+        await settle()
+        assert.deepEqual(p.drain().map((f) => JSON.parse(f)), [1, 2].map((id) => [{ jsonrpc: '2.0', id, result: { sum: 1 + id } }]))
+        p.subscribe(() => { throw new Error('closing') })
+        p.receiveValue(add(3))
+        await settle()
+        assert.deepEqual(unhandled, [])
+      } finally {
+        await settle()
+        process.off('unhandledRejection', note)
+      }
+    }],
+    ['P47 a result JSON leaves out (a function, a symbol, a `toJSON` that gives nothing) is an internal error; one that is `undefined` is `null`', async () => {
+      const { p, out } = lone(m, {
+        handlers: {
+          'math/add': async () => () => 3,
+          'math/old': async () => Symbol('sum'),
+          'math/stats': async () => ({ toJSON: () => undefined }),
+          '_ext/echo': async () => undefined,
+        },
+      })
+      p.receiveValue({ jsonrpc: '2.0', id: 1, method: 'math/add', params: { a: 1, b: 2 } })
+      p.receiveValue({ jsonrpc: '2.0', id: 2, method: 'math/old', params: { numbers: [1] } })
+      p.receiveValue({ jsonrpc: '2.0', id: 3, method: 'math/stats' })
+      p.receiveValue({ jsonrpc: '2.0', id: 4, method: '_ext/echo', params: { text: 't' } })
+      await settle()
+      const message = 'Internal error: the answer cannot be written as JSON: it leaves the result out'
+      const refused = [1, 2, 3].map((id) => ({ jsonrpc: '2.0', id, error: { code: -32603, message } }))
+      assert.deepEqual(out().sort((x, y) => x.id - y.id), [...refused, { jsonrpc: '2.0', id: 4, result: null }])
+    }],
+    ['P48 a request one subscriber threw at and another took is given up on: it rejects, the other side is told, its late answer is no issue', async () => {
+      const issues = []
+      const timers = fakeTimers()
+      const { p } = lone(m, { timers, timeoutMs: 50, onIssue: (i) => issues.push(i) })
+      const [handed, taken] = [[], []]
+      p.subscribe((f) => {
+        const { method } = JSON.parse(f)
+        handed.push(method)
+        if (method === 'ui/confirm') throw new Error('a broken log')
+      })
+      const undo = p.subscribe((f) => taken.push(JSON.parse(f)))
+      await assert.rejects(p.request('ui/confirm', { question: '?' }), /a broken log/)
+      const [{ id }] = taken
+      assert.deepEqual(taken.slice(1), [{ jsonrpc: '2.0', method: '$/cancel_request', params: { requestId: id } }])
+      p.receiveValue({ jsonrpc: '2.0', id, result: { yes: true } })
+      assert.deepEqual([issues, p.pending, timers.armed], [[], 0, 0])
+      // One that no subscriber took never went out: there is nothing to cancel.
+      undo()
+      await assert.rejects(p.request('ui/confirm', { question: '?' }), /a broken log/)
+      assert.deepEqual([handed, issues], [['ui/confirm', '$/cancel_request', 'ui/confirm'], []])
+    }],
+    ['P49 a request answered while it is handed over stays answered: the next subscriber\'s throw cancels nothing', async () => {
+      const { p } = lone(m)
+      const taken = []
+      p.subscribe((f) => {
+        const { id, method } = JSON.parse(f)
+        taken.push(method)
+        p.receiveValue({ jsonrpc: '2.0', id, result: { yes: true } })
+      })
+      p.subscribe(() => { throw new Error('a broken log') })
+      assert.deepEqual(await p.request('ui/confirm', { question: '?' }), { yes: true })
+      assert.deepEqual(taken, ['ui/confirm'])
+    }],
+    ['P50 a handler that fails is told on its own side too, with what it threw; an RpcError and a cancel are answers, no issue', async () => {
+      const issues = []
+      const bug = new TypeError('no such column')
+      const failing = {
+        'math/add': async () => { throw bug },
+        'math/stats': async () => 1n,
+        'math/old': async () => { throw new m.RpcError(-32001, 'over the limit', { max: 9 }) },
+        '_ext/echo': (_, ctx) => new Promise((_, reject) => ctx.signal.addEventListener('abort', () => reject(new Error('stopped')))),
+      }
+      const { p, out } = lone(m, { onIssue: (i) => issues.push(i), handlers: failing })
+      p.receive('{"jsonrpc":"2.0","id":1,"method":"math/add","params":{"a":1,"b":2}}')
+      p.receive('{"jsonrpc":"2.0","id":"s","method":"math/stats"}')
+      p.receive('{"jsonrpc":"2.0","id":3,"method":"math/old","params":{"numbers":[1]}}')
+      p.receive('{"jsonrpc":"2.0","id":4,"method":"_ext/echo","params":{"text":"t"}}')
+      p.receive('{"jsonrpc":"2.0","method":"$/cancel_request","params":{"requestId":4}}')
+      await settle()
+      assert.deepEqual(new Map(out().map((f) => [f.id, f.error.code])), new Map([[1, -32603], ['s', -32603], [3, -32001], [4, -32800]]))
+      assert.deepEqual(issues.map((i) => [i.kind, i.id, i.method]), [['request', 1, 'math/add'], ['request', 's', 'math/stats']])
+      assert.equal(issues[0].error, bug)
+      assert.match(issues[1].error.message, /BigInt/)
+    }],
+    ['P51 a notification the protocol does not name is an issue, whatever the decoders; one it names with no handler, one the host handles and its progress are not', async () => {
+      for (const decoders of [undefined, false, { server: {} }]) {
+        const issues = []
+        const got = []
+        const { p, out } = lone(m, {
+          ...(decoders === undefined ? {} : { decoders }),
+          onIssue: (i) => issues.push(i),
+          notifications: { 'host/own': (x) => void got.push(x) },
+          progress: { method: 'host/progress', token: () => undefined },
+        })
+        const tell = (method) => p.receiveValue({ jsonrpc: '2.0', method, params: { to: 0 } })
+        for (const method of ['math/reset', 'host/own', 'host/progress', 'math/later', 'constructor']) tell(method)
+        // The client's own, which this side sends and does not take.
+        tell('log/line')
+        await settle()
+        assert.deepEqual(issues, ['math/later', 'constructor', 'log/line'].map((method) => ({ kind: 'unknown', method })))
+        assert.deepEqual([got, out()], [[{ to: 0 }], []])
+      }
+    }],
   ]
 }

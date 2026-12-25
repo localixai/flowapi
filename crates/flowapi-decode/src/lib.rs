@@ -42,6 +42,7 @@ mod side;
 mod tolerance;
 
 use compile::Compiled;
+use flowapi::names::letters;
 use flowapi::schema::Resource;
 use flowapi::{Diagnostics, Documents};
 use flowapi_rpc::{Message, Params, Protocol, TypeRef, Typed};
@@ -227,13 +228,15 @@ fn module(
     (Some(out), diags)
 }
 
-/// A name as a TypeScript identifier: what is not a letter, digit, `_` or `$` dropped.
+/// A name as a TypeScript identifier: what is not a letter or a digit of some alphabet, `_` or
+/// `$` dropped.
 fn identifier(name: &str) -> String {
     let mut out: String = name
         .chars()
-        .filter(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '$')
+        .filter(|&c| letters::continues(c) || c == '_' || c == '$')
         .collect();
-    if out.chars().next().is_none_or(|c| c.is_ascii_digit()) {
+    let starts = |c: char| letters::starts(c) || c == '_' || c == '$';
+    if !out.starts_with(starts) {
         out.insert(0, '_');
     }
     out

@@ -45,25 +45,14 @@ pub(super) fn strings(name: &str, variants: &[(String, &str)], out: &mut String)
 
 /// A union whose members are tried in turn: the value is kept, and each member reads it. A variant
 /// that is `null` holds nothing.
-pub(super) fn tried(name: &str, variants: &[(String, bool)], out: &mut String) {
-    let mut body = String::from("        let value = serde_json::Value::read(held)?;\n");
-    for (variant, null) in variants {
-        let _ = if *null {
-            writeln!(
-                body,
-                "        if value.is_null() {{\n            return Ok(Self::{variant});\n        }}"
-            )
-        } else {
-            writeln!(
-                body,
-                "        if let Ok(v) = read(&value) {{\n            return Ok(Self::{variant}(v));\n        }}"
-            )
-        };
-    }
-    let _ = writeln!(
-        body,
-        "        Err(serde::de::Error::custom(\"it is of no member of {name}\"))"
-    );
+pub(super) fn tried(
+    name: &str,
+    variants: &[(String, bool)],
+    said: Option<&super::tried::Named<'_>>,
+    out: &mut String,
+) {
+    let body = super::tried::body(name, variants, said, "read");
+    let body = format!("        let value = serde_json::Value::read(held)?;\n{body}");
     print(name, &body, out);
 }
 

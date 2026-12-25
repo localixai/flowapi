@@ -261,7 +261,7 @@ pub(super) fn read(
         let shared = items
             .iter()
             .find_map(|&(doc, item)| r.params(doc, item, diags));
-        for (method, (doc, op)) in r.methods(&items) {
+        for (method, (doc, op)) in r.methods(&items, diags) {
             let mut params = shared.clone().unwrap_or_default();
             for p in r.params(doc, op, diags).unwrap_or_default() {
                 params.retain(|q| !(q.name == p.name && q.location == p.location));

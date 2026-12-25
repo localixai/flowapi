@@ -4,6 +4,7 @@
 
 use crate::reader::{self, Error, Marks};
 use std::borrow::Cow;
+use std::cell::OnceCell;
 
 /// The code of the diagnostic a host reports for a YAML text JSON cannot hold, beside the core's
 /// `json.syntax`.
@@ -15,6 +16,48 @@ pub struct Text<'t> {
     json: Cow<'t, str>,
     /// For a YAML document, the YAML place of each JSON node.
     marks: Option<Marks>,
+    /// Places of the JSON text to count from, found on the first question: a run with no
+    /// diagnostic pays nothing, one with thousands reads the text once.
+    stops: OnceCell<Vec<Stop>>,
+}
+
+/// A byte offset with its line and column.
+#[derive(Clone, Copy, Debug)]
+struct Stop {
+    offset: usize,
+    line: usize,
+    column: usize,
+}
+
+/// The bytes after which a line is given another stop: a JSON text may be one line of megabytes.
+const STRIDE: usize = 4096;
+
+/// Every line's start, and a stop each `STRIDE` bytes in a longer line, in the text's order.
+fn stops(text: &str) -> Vec<Stop> {
+    let mut last = Stop {
+        offset: 0,
+        line: 1,
+        column: 1,
+    };
+    let mut out = vec![last];
+    let (mut line, mut column) = (1, 1);
+    for (at, c) in text.char_indices() {
+        if c == '\n' {
+            (line, column) = (line + 1, 1);
+        } else {
+            column += 1;
+        }
+        let offset = at + c.len_utf8();
+        if c == '\n' || offset - last.offset >= STRIDE {
+            last = Stop {
+                offset,
+                line,
+                column,
+            };
+            out.push(last);
+        }
+    }
+    out
 }
 
 impl<'t> Text<'t> {
@@ -29,12 +72,14 @@ impl<'t> Text<'t> {
             return Ok(Self {
                 json: text,
                 marks: None,
+                stops: OnceCell::new(),
             });
         }
         let json = reader::to_json(&text)?;
         Ok(Self {
             json: Cow::Owned(json.text),
             marks: Some(json.marks),
+            stops: OnceCell::new(),
         })
     }
 
@@ -51,10 +96,15 @@ impl<'t> Text<'t> {
         if let Some((line, column)) = self.marks.as_ref().and_then(|m| m.place(offset)) {
             return (line as usize, column as usize);
         }
-        let before = self.json.get(..offset as usize).unwrap_or("");
-        let line = before.matches('\n').count() + 1;
-        let column = before.rsplit('\n').next().map_or(0, |l| l.chars().count()) + 1;
-        (line, column)
+        let offset = offset as usize;
+        let stops = self.stops.get_or_init(|| stops(&self.json));
+        let next = stops.partition_point(|s| s.offset <= offset);
+        next.checked_sub(1)
+            .and_then(|i| stops.get(i))
+            .and_then(|s| Some((s, self.json.get(s.offset..offset)?)))
+            .map_or((1, 1), |(s, rest)| {
+                (s.line, s.column + rest.chars().count())
+            })
     }
 }
 

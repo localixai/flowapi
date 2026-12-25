@@ -1,2 +1,18 @@
 warning[rpc.rust.tolerance]: `x-deserialize-skip-invalid-items` is on a property that is not an array of one kind of item alone: its items are read strictly
-  at odd.json:28:23
+  at odd.json:48:23
+warning[names.collision]: `Default` names another type too, once made an identifier: declared as `Default2`
+  at odd.json:25:16
+warning[names.collision]: `From` names another type too, once made an identifier: declared as `From2`
+  at odd.json:26:13
+warning[names.collision]: `Into` names another type too, once made an identifier: declared as `Into2`
+  at odd.json:27:13
+warning[names.collision]: `Eq` names another type too, once made an identifier: declared as `Eq2`
+  at odd.json:28:11
+warning[names.collision]: `Ord` names another type too, once made an identifier: declared as `Ord2`
+  at odd.json:29:12
+warning[names.collision]: `PartialOrd` names another type too, once made an identifier: declared as `PartialOrd2`
+  at odd.json:30:19
+warning[names.collision]: `Sized` names another type too, once made an identifier: declared as `Sized2`
+  at odd.json:31:14
+warning[names.collision]: `FnMut` names another type too, once made an identifier: declared as `FnMut2`
+  at odd.json:32:14

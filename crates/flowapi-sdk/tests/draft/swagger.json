@@ -50,6 +50,16 @@
         "parameters": [{ "name": "page", "in": "query", "type": "integer" }],
         "responses": { "200": { "description": "Bids", "schema": { "type": "object", "properties": { "items": { "type": "array", "items": { "type": "object" } }, "total_pages": { "type": "integer" } } } } }
       }
+    },
+    "/sales": {
+      "get": {
+        "operationId": "Sales_List",
+        "parameters": [
+          { "name": "skip", "in": "query", "type": "integer" },
+          { "name": "pageSize", "in": "query", "type": "integer" }
+        ],
+        "responses": { "200": { "description": "Sales", "schema": { "type": "object", "properties": { "results": { "type": "array", "items": { "type": "object" } }, "has_more": { "type": "boolean" } } } } }
+      }
     }
   }
 }

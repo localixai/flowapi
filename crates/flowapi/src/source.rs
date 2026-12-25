@@ -11,6 +11,8 @@ pub use pointer::{node_pointer, resolve_pointer};
 use crate::diag::{Diagnostic, Loc, Severity};
 use crate::id::{DocId, NodeId};
 use crate::json::{self, Tree};
+use crate::uri;
+use std::collections::HashMap;
 
 /// What a document is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -37,13 +39,16 @@ pub struct Document<'t> {
 #[derive(Debug, Default)]
 pub struct Documents<'t> {
     docs: Vec<Document<'t>>,
+    /// Each document by its URI's one name ([`uri::name`]), the first added under it; looked up,
+    /// never walked (G4).
+    names: HashMap<String, DocId>,
 }
 
 impl<'t> Documents<'t> {
     /// An empty set.
     #[must_use]
     pub fn new() -> Self {
-        Self { docs: Vec::new() }
+        Self::default()
     }
 
     /// Reads a document and adds it under `uri`.
@@ -68,11 +73,11 @@ impl<'t> Documents<'t> {
             message,
             at: Loc { doc, offset: 0 },
         })?;
-        self.docs.push(Document {
-            uri: uri.into(),
-            tree,
-            kind,
-        });
+        let uri = uri.into();
+        self.names
+            .entry(uri::name(&uri).into_owned())
+            .or_insert(doc);
+        self.docs.push(Document { uri, tree, kind });
         Ok(doc)
     }
 
@@ -90,14 +95,10 @@ impl<'t> Documents<'t> {
             .filter_map(|(i, d)| Some((DocId::new(i)?, d)))
     }
 
-    /// The document added under `uri`, compared without its fragment.
+    /// The document added under `uri`, in any spelling of it ([`uri::name`]).
     #[must_use]
     pub fn find(&self, uri: &str) -> Option<DocId> {
-        // Compared percent-decoded: `a%20b.json` in a reference names the document `a b.json`.
-        let resource = crate::uri::decoded(crate::uri::split_fragment(uri).0);
-        self.iter()
-            .find(|(_, d)| crate::uri::decoded(crate::uri::split_fragment(&d.uri).0) == resource)
-            .map(|(id, _)| id)
+        self.names.get(uri::name(uri).as_ref()).copied()
     }
 
     /// Where a node is, for a diagnostic.

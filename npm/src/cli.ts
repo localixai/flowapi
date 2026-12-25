@@ -92,8 +92,24 @@ function parse(args: readonly string[]): Command {
     else if (input !== undefined) throw new Usage('one description at a time')
     else input = arg
   }
-  if (input === undefined) throw new Usage('a description to read')
+  if (input === undefined) throw new Usage('name a description to read')
   return { input, output, quiet, sdk }
+}
+
+/**
+ * The help's usage lines of the command `args` begin with, as the Rust command picks them
+ * (crates/flowapi-cli/src/usage.rs): by its first two words, else its first, else the first line.
+ */
+function usage(args: readonly string[]): string {
+  const block = HELP.slice(HELP.indexOf('Usage: ') + 'Usage: '.length).split('\n\n', 1)[0] as string
+  const lines = block.split('\n').map((line) => line.trimStart())
+  for (const n of [2, 1]) {
+    if (args.length < n) continue
+    const begun = `flowapi ${args.slice(0, n).join(' ')} `
+    const own = lines.filter((line) => `${line} `.startsWith(begun))
+    if (own.length > 0) return own.join('\n       ')
+  }
+  return lines[0] as string
 }
 
 async function main(args: readonly string[]): Promise<number> {
@@ -102,7 +118,7 @@ async function main(args: readonly string[]): Promise<number> {
     command = parse(args)
   } catch (error) {
     if (!(error instanceof Usage)) throw error
-    process.stderr.write(`flowapi: ${error.message}\n\n${HELP}\n`)
+    process.stderr.write(`flowapi: ${error.message}\n\nUsage: ${usage(args)}\n\`flowapi --help\` says the rest\n`)
     return 2
   }
   if (command === 'help') {

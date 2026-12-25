@@ -61,6 +61,8 @@ for (const name of readdirSync(cases).filter((n) => !n.includes('.')).sort()) {
   }
   console.log(`${name}: type-checked and compiled in ${((Date.now() - started) / 1000).toFixed(1)} s`)
   built[name] = await import(pathToFileURL(join(dir, 'js', 'index.js')).href)
+  // The runtime itself, the same in every case, for what a package does not export.
+  built.core ??= await import(pathToFileURL(join(dir, 'js', 'core', 'index.js')).href)
 }
 
 let passed = 0

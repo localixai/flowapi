@@ -143,6 +143,259 @@ impl<'de> Deserialize<'de> for E {
 }
 
 #[derive(Serialize, Debug, Clone, PartialEq)]
+pub struct Traits {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub default: Option<Default2>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub from: Option<From2>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub into: Option<Into2>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub eq: Option<Eq2>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ord: Option<Ord2>,
+    #[serde(rename = "partialOrd", skip_serializing_if = "Option::is_none")]
+    pub partial_ord: Option<PartialOrd2>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sized: Option<Sized2>,
+    #[serde(rename = "fnMut", skip_serializing_if = "Option::is_none")]
+    pub fn_mut: Option<FnMut2>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub told: Option<Told>,
+    /// Every other property.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, serde_json::Value>,
+}
+
+impl Traits {
+    /// With its required properties, the others absent.
+    pub fn new() -> Self {
+        Self { default: None, from: None, into: None, eq: None, ord: None, partial_ord: None, sized: None, fn_mut: None, told: None, extra: BTreeMap::new() }
+    }
+}
+
+impl Read for Traits {
+    fn read(held: Held<'_>) -> Result<Self, serde_json::Error> {
+        const NAMES: &[&str] = &["default", "from", "into", "eq", "ord", "partialOrd", "sized", "fnMut", "told"];
+        let Held::Object(entries) = held else {
+            return Err(held.refused("an object of Traits"));
+        };
+        let mut v0 = None;
+        let mut v1 = None;
+        let mut v2 = None;
+        let mut v3 = None;
+        let mut v4 = None;
+        let mut v5 = None;
+        let mut v6 = None;
+        let mut v7 = None;
+        let mut v8 = None;
+        let mut extra = BTreeMap::new();
+        while let Some(name) = entries.name(NAMES)? {
+            match name {
+                Ok(0) => v0 = value(entries)?,
+                Ok(1) => v1 = value(entries)?,
+                Ok(2) => v2 = value(entries)?,
+                Ok(3) => v3 = value(entries)?,
+                Ok(4) => v4 = value(entries)?,
+                Ok(5) => v5 = value(entries)?,
+                Ok(6) => v6 = value(entries)?,
+                Ok(7) => v7 = value(entries)?,
+                Ok(8) => v8 = value(entries)?,
+                Err(name) => {
+                    extra.insert(name, value(entries)?);
+                }
+                Ok(_) => entries.value(&mut skip)?,
+            }
+        }
+        Ok(Self { default: v0, from: v1, into: v2, eq: v3, ord: v4, partial_ord: v5, sized: v6, fn_mut: v7, told: v8, extra })
+    }
+}
+
+impl<'de> Deserialize<'de> for Traits {
+    fn deserialize<__D: serde::Deserializer<'de>>(d: __D) -> Result<Self, __D::Error> {
+        read(d)
+    }
+}
+
+pub type Default2 = String;
+
+pub type From2 = String;
+
+pub type Into2 = String;
+
+pub type Eq2 = String;
+
+pub type Ord2 = String;
+
+pub type PartialOrd2 = String;
+
+pub type Sized2 = String;
+
+pub type FnMut2 = String;
+
+/// Not checked by this type: oneOf.
+#[derive(Serialize, Debug, Clone, PartialEq)]
+#[serde(untagged)]
+pub enum Told {
+    Cat(Cat),
+    Dog(Dog),
+}
+
+impl Read for Told {
+    fn read(held: Held<'_>) -> Result<Self, serde_json::Error> {
+        match held {
+            Held::Object(entries) => {
+                const TAGS: &[&str] = &["cat", "dog"];
+                let (tag, map) = Tagged::read("kind", TAGS, entries)?;
+                match tag {
+                    Ok(0) => map.with("kind", "cat").map(Self::Cat),
+                    Ok(1) => map.with("kind", "dog").map(Self::Dog),
+                    Ok(_) => Err(serde::de::Error::custom("no such tag")),
+                    Err(tag) => Err(serde::de::Error::unknown_variant(&tag, TAGS)),
+                }
+            }
+            other => Err(other.refused("a value of Told")),
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for Told {
+    fn deserialize<__D: serde::Deserializer<'de>>(d: __D) -> Result<Self, __D::Error> {
+        read(d)
+    }
+}
+
+#[derive(Serialize, Debug, Clone, PartialEq)]
+pub struct Cat {
+    pub kind: CatKind,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lives: Option<Integer>,
+    /// Every other property.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, serde_json::Value>,
+}
+
+impl Cat {
+    /// With its required properties, the others absent.
+    pub fn new(kind: CatKind) -> Self {
+        Self { kind, lives: None, extra: BTreeMap::new() }
+    }
+}
+
+impl Read for Cat {
+    fn read(held: Held<'_>) -> Result<Self, serde_json::Error> {
+        const NAMES: &[&str] = &["kind", "lives"];
+        let Held::Object(entries) = held else {
+            return Err(held.refused("an object of Cat"));
+        };
+        let mut v0 = None;
+        let mut v1 = None;
+        let mut extra = BTreeMap::new();
+        while let Some(name) = entries.name(NAMES)? {
+            match name {
+                Ok(0) => v0 = Some(value(entries)?),
+                Ok(1) => v1 = value(entries)?,
+                Err(name) => {
+                    extra.insert(name, value(entries)?);
+                }
+                Ok(_) => entries.value(&mut skip)?,
+            }
+        }
+        Ok(Self { kind: required(v0, "kind")?, lives: v1, extra })
+    }
+}
+
+impl<'de> Deserialize<'de> for Cat {
+    fn deserialize<__D: serde::Deserializer<'de>>(d: __D) -> Result<Self, __D::Error> {
+        read(d)
+    }
+}
+
+#[derive(Serialize, Debug, Clone, PartialEq)]
+pub enum CatKind {
+    #[serde(rename = "cat")]
+    Cat,
+}
+
+impl Read for CatKind {
+    fn read(held: Held<'_>) -> Result<Self, serde_json::Error> {
+        const NAMES: &[&str] = &["cat"];
+        Ok(match held.place(NAMES, "CatKind")? {
+            _ => Self::Cat,
+        })
+    }
+}
+
+impl<'de> Deserialize<'de> for CatKind {
+    fn deserialize<__D: serde::Deserializer<'de>>(d: __D) -> Result<Self, __D::Error> {
+        read(d)
+    }
+}
+
+#[derive(Serialize, Debug, Clone, PartialEq)]
+pub struct Dog {
+    pub kind: DogKind,
+    /// Every other property.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, serde_json::Value>,
+}
+
+impl Dog {
+    /// With its required properties, the others absent.
+    pub fn new(kind: DogKind) -> Self {
+        Self { kind, extra: BTreeMap::new() }
+    }
+}
+
+impl Read for Dog {
+    fn read(held: Held<'_>) -> Result<Self, serde_json::Error> {
+        const NAMES: &[&str] = &["kind"];
+        let Held::Object(entries) = held else {
+            return Err(held.refused("an object of Dog"));
+        };
+        let mut v0 = None;
+        let mut extra = BTreeMap::new();
+        while let Some(name) = entries.name(NAMES)? {
+            match name {
+                Ok(0) => v0 = Some(value(entries)?),
+                Err(name) => {
+                    extra.insert(name, value(entries)?);
+                }
+                Ok(_) => entries.value(&mut skip)?,
+            }
+        }
+        Ok(Self { kind: required(v0, "kind")?, extra })
+    }
+}
+
+impl<'de> Deserialize<'de> for Dog {
+    fn deserialize<__D: serde::Deserializer<'de>>(d: __D) -> Result<Self, __D::Error> {
+        read(d)
+    }
+}
+
+#[derive(Serialize, Debug, Clone, PartialEq)]
+pub enum DogKind {
+    #[serde(rename = "dog")]
+    Dog,
+}
+
+impl Read for DogKind {
+    fn read(held: Held<'_>) -> Result<Self, serde_json::Error> {
+        const NAMES: &[&str] = &["dog"];
+        Ok(match held.place(NAMES, "DogKind")? {
+            _ => Self::Dog,
+        })
+    }
+}
+
+impl<'de> Deserialize<'de> for DogKind {
+    fn deserialize<__D: serde::Deserializer<'de>>(d: __D) -> Result<Self, __D::Error> {
+        read(d)
+    }
+}
+
+#[derive(Serialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
 pub enum Reader {
     String(String),
@@ -629,6 +882,89 @@ tuples! {
     A B C D E F G H I J K L M N;
     A B C D E F G H I J K L M N O;
     A B C D E F G H I J K L M N O P;
+}
+
+/// The entries of an object whose tag was read first: those before it, then the rest as they come.
+/// An object written with its tag first is read in one pass, nothing kept.
+struct Tagged<'a> {
+    /// The tag, given again as the first entry to a type that has a field for it.
+    tag: Option<(&'static str, String)>,
+    before: std::vec::IntoIter<(String, serde_json::Value)>,
+    value: Option<serde_json::Value>,
+    rest: &'a mut dyn HeldEntries,
+}
+
+impl<'a> Tagged<'a> {
+    /// Reads up to the string at `key`, and gives its place among `tags`, or itself when it is none
+    /// of them, with the entries left.
+    fn read(
+        key: &'static str,
+        tags: &[&str],
+        rest: &'a mut dyn HeldEntries,
+    ) -> Result<(Result<usize, String>, Self), serde_json::Error> {
+        let mut before = Vec::new();
+        while let Some(name) = rest.name(&[key])? {
+            if let Err(other) = name {
+                before.push((other, value(rest)?));
+                continue;
+            }
+            let mut tag = Ok(0);
+            rest.value(&mut |held| {
+                tag = match held {
+                    Held::Text(text) => Among(tags).place(text),
+                    Held::Owned(text) => Among(tags).place(&text),
+                    other => return Err(other.refused("a string")),
+                };
+                Ok(())
+            })?;
+            let entries = Self {
+                tag: None,
+                before: before.into_iter(),
+                value: None,
+                rest,
+            };
+            return Ok((tag, entries));
+        }
+        Err(serde::de::Error::missing_field(key))
+    }
+
+    /// Reads a member that has no field for the tag.
+    fn without<T: Read>(mut self) -> Result<T, serde_json::Error> {
+        T::read(Held::Object(&mut self))
+    }
+
+    /// Reads a member that has a field for the tag.
+    fn with<T: Read>(
+        mut self,
+        key: &'static str,
+        tag: impl Into<String>,
+    ) -> Result<T, serde_json::Error> {
+        self.tag = Some((key, tag.into()));
+        self.without()
+    }
+}
+
+impl HeldEntries for Tagged<'_> {
+    fn name(&mut self, names: &[&str]) -> Result<Option<Result<usize, String>>, serde_json::Error> {
+        if let Some((key, _)) = &self.tag {
+            return Ok(Some(Among(names).place(key)));
+        }
+        if let Some((name, value)) = self.before.next() {
+            self.value = Some(value);
+            return Ok(Some(Among(names).place(&name)));
+        }
+        self.rest.name(names)
+    }
+
+    fn value(&mut self, to: HeldTo<'_>) -> Result<(), serde_json::Error> {
+        if let Some((_, tag)) = self.tag.take() {
+            return to(Held::Owned(tag));
+        }
+        match self.value.take() {
+            Some(value) => serde::Deserializer::deserialize_any(value, Hand(to)),
+            None => self.rest.value(to),
+        }
+    }
 }
 
 /// A value of `T`, or `None` when it is of another type. It is an error only when the text itself

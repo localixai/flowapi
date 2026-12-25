@@ -22,9 +22,9 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { both, buildRust, github, js, root, run, rust, type Run } from './commands.ts'
+import { both, BUILD_MS, buildRust, github, js, root, run, rust, type Run } from './commands.ts'
 
-beforeAll(buildRust)
+beforeAll(buildRust, BUILD_MS)
 
 const client = join(root, 'crates', 'flowapi-sdk', 'tests', 'client')
 
@@ -163,7 +163,9 @@ describe('generate keeps the Rust command\'s rules', () => {
       mkdirSync(join(dir, 'sdk'))
       writeFileSync(join(dir, 'sdk', 'package.json'), '{}\n')
     })
-    expect(pair.generate().stderr).toContain('package.json is in the way')
+    const refused = pair.generate().stderr
+    expect(refused).toContain('package.json is in the way')
+    expect(refused).toContain('name another folder with --out')
     pair.edit((dir) => rmSync(join(dir, 'sdk', 'package.json')))
     pair.generate()
     pair.edit((dir) => {
@@ -232,6 +234,22 @@ describe('generate keeps the Rust command\'s rules', () => {
     expect(linked.generate().stderr).toContain('is a symbolic link')
   })
 
+  test('a link at a temporary name is not written through, nor does a leftover stop a run', () => {
+    const pair = new Pair(fixture('shop'))
+    pair.edit((dir) => {
+      writeFileSync(join(dir, 'outside'), 'keep me\n')
+      mkdirSync(join(dir, 'sdk', 'src'), { recursive: true })
+      symlinkSync(join(dir, 'outside'), join(dir, 'sdk', 'src', '.api.ts.flowapi-new'))
+      symlinkSync(join(dir, 'nowhere'), join(dir, 'sdk', '.README.md.flowapi-new'))
+      writeFileSync(join(dir, 'sdk', '.api.md.flowapi-new'), 'cut sh')
+    })
+    expect(pair.generate().status).toBe(0)
+    const left = tree(pair.dirs.js)
+    expect(left['outside']).toBe(Buffer.from('keep me\n').toString('base64'))
+    expect(left['nowhere']).toBeUndefined()
+    expect(left['sdk/src/api.ts']).not.toBe('a symbolic link')
+  })
+
   test('a missing description, a config with errors, one naming no spec or a URL', () => {
     const pair = new Pair(fixture('shop'))
     pair.edit((dir) => replace(config(dir), 'client: Shop', 'client: shop'))
@@ -251,7 +269,7 @@ describe('generate keeps the Rust command\'s rules', () => {
     expect(expected.stderr).toStartWith('flowapi: cannot read spec.json: ')
   })
 
-  test('a bad command line: the same first line and exit code', () => {
+  test('a bad command line: the same answer and exit code', () => {
     for (const args of [
       ['generate'],
       ['generate', 'a.yml'],
@@ -260,8 +278,7 @@ describe('generate keeps the Rust command\'s rules', () => {
       ['generate', 'a.yml', '--out', 'x', '--json'],
     ]) {
       const { rust: expected, js: actual } = both(args)
-      const first = (r: Run) => ({ status: r.status, line: r.stderr.split('\n')[0] })
-      expect({ args, ...first(actual) }).toEqual({ args, ...first(expected) })
+      expect({ args, ...actual }).toEqual({ args, ...expected })
       expect(expected.status).toBe(2)
     }
   })

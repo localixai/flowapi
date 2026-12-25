@@ -87,6 +87,58 @@ fn a_document_is_read_against_the_path_it_was_given_by() {
     assert!(err.contains("at ./dir/bad.json:1:"), "{err}");
 }
 
+#[test]
+fn a_description_outside_the_current_folder_reads_its_files() {
+    let api = r#"{"openapi":"3.1.0","info":{"title":"t","version":"1"},"paths":{},
+      "components":{"schemas":{"Pet":{"$ref":"pet.json"},"Owner":{"$ref":"../common/owner.json"}}}}"#;
+    let dir = files(
+        "climbs",
+        &[
+            ("sdk/.keep", ""),
+            ("specs/api.json", api),
+            ("specs/pet.json", r#"{"type":"string"}"#),
+            ("common/owner.json", r#"{"type":"number"}"#),
+        ],
+    );
+    let expected = stdout(&flowapi(&dir, "specs/api.json"));
+    assert!(expected.contains("export type Pet = string;"), "{expected}");
+    let above = stdout(&flowapi(&dir.join("sdk"), "../specs/api.json"));
+    assert_eq!(above, expected);
+    // As a shell variable that ends in a slash writes it.
+    let doubled = stdout(&flowapi(&dir, "specs//api.json"));
+    assert_eq!(doubled, expected);
+    // From the description's own folder, only the reference climbs.
+    let beside = stdout(&flowapi(&dir.join("specs"), "api.json"));
+    assert_eq!(beside, expected);
+}
+
+/// The description is one document under any spelling of its path: a file that refers back to it
+/// reaches the schemas it names, not a second copy.
+#[test]
+fn a_reference_back_to_the_description_is_the_description() {
+    let api = r#"{"openapi":"3.1.0","info":{"title":"t","version":"1"},"paths":{},
+      "components":{"schemas":{"Pet":{"$anchor":"pet","type":"object","properties":{"name":{"type":"string"}}},
+      "Owner":{"$ref":"models/owner.json"}}}}"#;
+    let owner = r##"{"type":"object","properties":{
+      "pet":{"$ref":"../api.json#/components/schemas/Pet"},"other":{"$ref":"../api.json#pet"}}}"##;
+    let dir = files("back", &[("api.json", api), ("models/owner.json", owner)]);
+    let expected = stdout(&flowapi(&dir, "api.json"));
+    assert!(
+        expected.contains("pet?: Pet;") && expected.contains("other?: Pet;"),
+        "{expected}"
+    );
+    for spelling in [
+        "./api.json",
+        "models/../api.json",
+        ".//api.json",
+        "models/..//api.json",
+    ] {
+        assert_eq!(stdout(&flowapi(&dir, spelling)), expected, "{spelling}");
+    }
+    let absolute = dir.join("api.json").to_string_lossy().into_owned();
+    assert_eq!(stdout(&flowapi(&dir, &format!("/{absolute}"))), expected);
+}
+
 const CORE: &str = r#""https://json-schema.org/draft/2020-12/vocab/core":true"#;
 const APPLICATOR: &str = r#""https://json-schema.org/draft/2020-12/vocab/applicator":true"#;
 const VALIDATION: &str = r#""https://json-schema.org/draft/2020-12/vocab/validation":true"#;

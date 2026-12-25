@@ -41,9 +41,31 @@ pub struct Dog {
 }
 
 /// Not checked by this type: oneOf.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[derive(Serialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
 pub enum AnyPet {
     Cat(Cat),
     Dog(Dog),
+}
+
+impl<'de> Deserialize<'de> for AnyPet {
+    fn deserialize<__D: serde::Deserializer<'de>>(deserializer: __D) -> Result<Self, __D::Error> {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        let named: Result<Self, serde_json::Error> = match value.get("petType").and_then(serde_json::Value::as_str) {
+            Some("Cat") => Deserialize::deserialize(&value).map(Self::Cat),
+            Some("Dog") => Deserialize::deserialize(&value).map(Self::Dog),
+            _ => Err(serde::de::Error::custom("it is of no member of AnyPet")),
+        };
+        let error = match named {
+            Ok(v) => return Ok(v),
+            Err(error) => error,
+        };
+        if let Ok(v) = Deserialize::deserialize(&value) {
+            return Ok(Self::Cat(v));
+        }
+        if let Ok(v) = Deserialize::deserialize(&value) {
+            return Ok(Self::Dog(v));
+        }
+        Err(serde::de::Error::custom(error))
+    }
 }

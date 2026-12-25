@@ -70,9 +70,10 @@ fn expected(s: &Scheme) -> Option<String> {
         auth if has_token_flow(auth) => format!(
             "assert.equal(r.headers.authorization, 'Bearer {MOCK_TOKEN}')\n  assert.ok(server.requests.some((q) => q.route === 'token'), 'the token was requested of the mock')"
         ),
-        Auth::Http { scheme, .. } if scheme != "bearer" => {
-            format!("assert.equal(r.headers.authorization, '{scheme} {CREDENTIAL}')")
-        }
+        Auth::Http { scheme, .. } if scheme != "bearer" => format!(
+            "assert.equal(r.headers.authorization, {})",
+            json_str(&format!("{scheme} {CREDENTIAL}"))
+        ),
         Auth::MutualTls => return None,
         Auth::Http { .. } | Auth::OAuth2 { .. } | Auth::OpenIdConnect { .. } => {
             format!("assert.equal(r.headers.authorization, 'Bearer {CREDENTIAL}')")

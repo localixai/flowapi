@@ -1,0 +1,20 @@
+{"openapi":"3.2.0","info":{"title":"t","version":"1"},"paths":{},
+ "components":{"schemas":{
+  "Pet":{"description":"Of a like shape each: only the discriminator tells them apart.",
+   "oneOf":[{"$ref":"#/components/schemas/Cat"},{"$ref":"#/components/schemas/Dog"},{"$ref":"#/components/schemas/Lizard"}],
+   "discriminator":{"propertyName":"petType","mapping":{"dog":"#/components/schemas/Dog","puppy":"Dog","cat":"#/components/schemas/Cat","Cat":"Dog","gone":"#/components/schemas/Gone","bird":"#/components/schemas/Bird"}}},
+  "Cat":{"type":"object","required":["petType"],"properties":{"petType":{"type":"string"},"name":{"type":"string"}}},
+  "Dog":{"type":"object","required":["petType"],"properties":{"petType":{"type":"string"},"name":{"type":"string"},"barks":{"type":"boolean"}}},
+  "Lizard":{"type":"object","required":["petType"],"properties":{"petType":{"type":"string"},"name":{"type":"string"}}},
+  "Bird":{"type":"object","required":["petType"],"properties":{"petType":{"type":"string"}}},
+  "MaybePet":{"anyOf":[
+    {"oneOf":[{"$ref":"#/components/schemas/Cat"},{"$ref":"#/components/schemas/Dog"}],"discriminator":{"propertyName":"petType"}},
+    {"type":"null"}]},
+  "Kennel":{"type":"object","required":["guest"],"properties":{
+    "guest":{"anyOf":[{"$ref":"#/components/schemas/Cat"},{"$ref":"#/components/schemas/Dog"}],
+     "discriminator":{"propertyName":"petType","mapping":{"cat":"Cat"},"defaultMapping":"Dog"}}}},
+  "Boarder":{"type":"object","required":["petType","tag"],"properties":{"petType":{"type":"string"},"tag":{"type":"integer"}},
+   "oneOf":[{"$ref":"#/components/schemas/Cat"},{"$ref":"#/components/schemas/Dog"}],"discriminator":{"propertyName":"petType"}},
+  "Unnamed":{"oneOf":[{"type":"object","properties":{"a":{"type":"string"}}},{"type":"object","properties":{"b":{"type":"string"}}}],
+   "discriminator":{"propertyName":"petType"}}
+ }}}

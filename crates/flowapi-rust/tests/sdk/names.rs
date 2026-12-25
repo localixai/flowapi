@@ -31,6 +31,80 @@ pub struct Request {
     pub extra: BTreeMap<String, serde_json::Value>,
 }
 
+pub type Default2 = String;
+
+pub type From2 = String;
+
+pub type Into2 = String;
+
+pub type Eq2 = String;
+
+pub type Ord2 = String;
+
+pub type PartialOrd2 = String;
+
+/// Not checked by this type: oneOf.
+#[derive(Serialize, Debug, Clone, PartialEq)]
+#[serde(untagged)]
+pub enum Told {
+    Cat(Cat),
+    Dog(Dog),
+}
+
+impl<'de> Deserialize<'de> for Told {
+    fn deserialize<__D: serde::Deserializer<'de>>(deserializer: __D) -> Result<Self, __D::Error> {
+        struct __Reader;
+        impl<'de> serde::de::Visitor<'de> for __Reader {
+            type Value = Told;
+            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("a value of Told")
+            }
+            fn visit_map<__A: serde::de::MapAccess<'de>>(self, map: __A) -> Result<Told, __A::Error> {
+                const TAGS: &[&str] = &["cat", "dog"];
+                let (tag, map) = Tagged::read("kind", TAGS, map)?;
+                match tag {
+                    Ok(0) => map.with("kind", "cat").map(Told::Cat),
+                    Ok(1) => map.with("kind", "dog").map(Told::Dog),
+                    Ok(_) => Err(serde::de::Error::custom("no such tag")),
+                    Err(tag) => Err(serde::de::Error::unknown_variant(&tag, TAGS)),
+                }
+            }
+        }
+        deserializer.deserialize_any(__Reader)
+    }
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Cat {
+    pub kind: CatKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lives: Option<Integer>,
+    /// Every other property.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, serde_json::Value>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub enum CatKind {
+    #[serde(rename = "cat")]
+    Cat,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Dog {
+    pub kind: DogKind,
+    /// Every other property.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, serde_json::Value>,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub enum DogKind {
+    #[serde(rename = "dog")]
+    Dog,
+}
+
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct getPet {
@@ -38,6 +112,7 @@ pub struct getPet {
     pub responses: getPetResponses,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct getPetParameters {
@@ -46,12 +121,14 @@ pub struct getPetParameters {
     pub query: Option<getPetParametersQuery>,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct getPetParametersPath {
     pub id: Integer,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct getPetParametersQuery {
@@ -61,6 +138,7 @@ pub struct getPetParametersQuery {
     pub r#type2: Option<String>,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct getPetResponses {
@@ -71,12 +149,14 @@ pub struct getPetResponses {
     pub default: getPetResponsesDefault,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct getPetResponses200 {
     pub content: getPetResponses200Content,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct getPetResponses200Content {
@@ -84,12 +164,14 @@ pub struct getPetResponses200Content {
     pub application_json: GetPetInput,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct getPetResponses4XX {
     pub content: getPetResponses4XXContent,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct getPetResponses4XXContent {
@@ -99,17 +181,20 @@ pub struct getPetResponses4XXContent {
     pub text_plain: String,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct getPetResponsesDefault {
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct get_pet {
     pub responses: get_petResponses,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct get_petResponses {
@@ -117,6 +202,7 @@ pub struct get_petResponses {
     pub _204: get_petResponses204,
 }
 
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct get_petResponses204 {
@@ -141,6 +227,134 @@ pub struct PathsPetsId {
 #[serde(deny_unknown_fields)]
 pub struct PathsPets {
     pub get: get_pet,
+}
+
+/// The entries of an object whose `key` was read first: those before it, then the rest as they
+/// come. An object written with its tag first is read in one pass, nothing kept.
+struct Tagged<A> {
+    /// The tag, given again as the first entry to a type that has a field for it.
+    tag: Option<(&'static str, std::borrow::Cow<'static, str>)>,
+    before: std::vec::IntoIter<(String, serde_json::Value)>,
+    value: Option<serde_json::Value>,
+    rest: A,
+}
+
+/// Whether a key is the tag's.
+struct IsTag(&'static str);
+
+impl<'de> serde::de::DeserializeSeed<'de> for IsTag {
+    /// `None` for the tag's key, any other as it is.
+    type Value = Option<String>;
+    fn deserialize<D: serde::Deserializer<'de>>(self, d: D) -> Result<Self::Value, D::Error> {
+        d.deserialize_str(self)
+    }
+}
+
+impl serde::de::Visitor<'_> for IsTag {
+    type Value = Option<String>;
+    fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("a key")
+    }
+    fn visit_str<E>(self, key: &str) -> Result<Self::Value, E> {
+        Ok((key != self.0).then(|| key.to_owned()))
+    }
+}
+
+/// The place of a string among the tags; the string itself when it is none of them.
+struct TagAmong(&'static [&'static str]);
+
+impl<'de> serde::de::DeserializeSeed<'de> for TagAmong {
+    type Value = Result<usize, String>;
+    fn deserialize<D: serde::Deserializer<'de>>(self, d: D) -> Result<Self::Value, D::Error> {
+        d.deserialize_str(self)
+    }
+}
+
+impl serde::de::Visitor<'_> for TagAmong {
+    type Value = Result<usize, String>;
+    fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("a string")
+    }
+    fn visit_str<E>(self, tag: &str) -> Result<Self::Value, E> {
+        Ok((self.0.iter().position(|t| *t == tag)).ok_or_else(|| tag.to_owned()))
+    }
+}
+
+impl<'de, A: serde::de::MapAccess<'de>> Tagged<A> {
+    /// Reads up to the string at `key`, and gives its place among `tags`, or itself when it is
+    /// none of them, with the entries left.
+    fn read(
+        key: &'static str,
+        tags: &'static [&'static str],
+        mut rest: A,
+    ) -> Result<(Result<usize, String>, Self), A::Error> {
+        let mut before = Vec::new();
+        loop {
+            match rest.next_key_seed(IsTag(key))? {
+                None => return Err(serde::de::Error::missing_field(key)),
+                Some(Some(other)) => before.push((other, rest.next_value()?)),
+                Some(None) => {
+                    let tag = rest.next_value_seed(TagAmong(tags))?;
+                    let entries = Self {
+                        tag: None,
+                        before: before.into_iter(),
+                        value: None,
+                        rest,
+                    };
+                    return Ok((tag, entries));
+                }
+            }
+        }
+    }
+
+    /// Reads a member that has no field for the tag.
+    fn without<T: Deserialize<'de>>(self) -> Result<T, A::Error> {
+        T::deserialize(serde::de::value::MapAccessDeserializer::new(self))
+    }
+}
+
+impl<'de, A: serde::de::MapAccess<'de>> serde::de::MapAccess<'de> for Tagged<A> {
+    type Error = A::Error;
+
+    fn next_key_seed<K: serde::de::DeserializeSeed<'de>>(
+        &mut self,
+        seed: K,
+    ) -> Result<Option<K::Value>, A::Error> {
+        use serde::de::value::StrDeserializer;
+        if let Some((key, _)) = &self.tag {
+            return seed.deserialize(StrDeserializer::new(key)).map(Some);
+        }
+        if let Some((key, value)) = self.before.next() {
+            self.value = Some(value);
+            return seed.deserialize(StrDeserializer::new(&key)).map(Some);
+        }
+        self.rest.next_key_seed(seed)
+    }
+
+    fn next_value_seed<V: serde::de::DeserializeSeed<'de>>(
+        &mut self,
+        seed: V,
+    ) -> Result<V::Value, A::Error> {
+        if let Some((_, tag)) = self.tag.take() {
+            return seed.deserialize(serde::de::value::CowStrDeserializer::new(tag));
+        }
+        match self.value.take() {
+            Some(value) => seed.deserialize(value).map_err(serde::de::Error::custom),
+            None => self.rest.next_value_seed(seed),
+        }
+    }
+}
+
+impl<'de, A: serde::de::MapAccess<'de>> Tagged<A> {
+    /// Reads a member that has a field for the tag.
+    fn with<T: Deserialize<'de>>(
+        mut self,
+        key: &'static str,
+        tag: impl Into<std::borrow::Cow<'static, str>>,
+    ) -> Result<T, A::Error> {
+        self.tag = Some((key, tag.into()));
+        self.without()
+    }
 }
 
 /// A JSON integer: any number with no fraction, `1.0` and `1e20` among them. Exact from
@@ -1720,6 +1934,7 @@ impl ser::SerializeMap for Walk {
 }
 
 /// The input of `get_pet_request`.
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct getPetInput {
     pub parameters: getPetParameters,
@@ -1753,6 +1968,7 @@ pub fn get_pet_request(input: &getPetInput) -> Result<sdk::Request, sdk::Request
 }
 
 /// The responses of `get_pet_request`, by status and media type. It serializes as its body: a range or `default` as the status and the body.
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
 pub enum getPetResponse {
@@ -1811,6 +2027,7 @@ pub fn get_pet2_request() -> Result<sdk::Request, sdk::RequestError> {
 }
 
 /// The responses of `get_pet2_request`, by status and media type. It serializes as its body: a range or `default` as the status and the body.
+#[allow(non_camel_case_types, clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 #[derive(Serialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
 pub enum get_petResponse {
@@ -1839,3 +2056,9 @@ pub fn get_pet2_response(status: u16, headers: &[(String, String)], body: &[u8])
         _ => Err(sdk::Error::new(status, ct, body, sdk::ErrorKind::Status)),
     }
 }
+// warning[names.collision]: `Default` names another type too, once made an identifier: declared as `Default2`
+// warning[names.collision]: `From` names another type too, once made an identifier: declared as `From2`
+// warning[names.collision]: `Into` names another type too, once made an identifier: declared as `Into2`
+// warning[names.collision]: `Eq` names another type too, once made an identifier: declared as `Eq2`
+// warning[names.collision]: `Ord` names another type too, once made an identifier: declared as `Ord2`
+// warning[names.collision]: `PartialOrd` names another type too, once made an identifier: declared as `PartialOrd2`

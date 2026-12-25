@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { head, run, shellQuote } from './run.mjs'
 import { compareTrees } from './tree.mjs'
-import { ATTW, FLOWAPI_VERSION, PUBLINT, defaultGenerate, npx } from './tools.mjs'
+import { ATTW, FLOWAPI_VERSION, PUBLINT, generateCommand, npx } from './tools.mjs'
 
 export const STEPS = [
   { id: 0, name: 'determinism', check: determinism },
@@ -21,16 +21,16 @@ export const STEPS = [
 ]
 
 /**
- * Runs the steps `ids` on the repository `dir`. Options: `keepGoing`, `generate` (the command
- * template), `timeoutMs` per command, `env`. Resolves to the report.
+ * Runs the steps `ids` on the repository `dir`. Options: `keepGoing`, `timeoutMs` per
+ * command, `env`. Resolves to the report.
  */
 export async function judge(
   dir,
-  { ids, keepGoing = false, generate, timeoutMs, env = process.env } = {},
+  { ids, keepGoing = false, timeoutMs, env = process.env } = {},
 ) {
   const ctx = {
     dir,
-    generate: generate ?? defaultGenerate(env),
+    generate: generateCommand(env),
     timeoutMs,
     env: { ...env, CI: env.CI ?? '1' },
   }

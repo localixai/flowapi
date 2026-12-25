@@ -2,11 +2,12 @@
 
 # @localix-ai/flowapi
 
-TypeScript types from OpenAPI 3.0, 3.1 and 3.2 and JSON Schema that follow the specification:
-every value a schema accepts, its type accepts. It also writes a JSON-RPC protocol as a typed
+TypeScript types from Swagger 2.0, OpenAPI 3.0 to 3.2 and JSON Schema that follow the
+specification: every value a schema accepts, its type accepts. With `--sdk`, a request and a
+response function per operation come after them. It also writes a JSON-RPC protocol as a typed
 TypeScript module for a client or a server of it ([below](https://github.com/localixai/flowapi/blob/main/npm/README.md#a-json-rpc-protocol)). This is
 flowapi's Rust generator compiled to
-WebAssembly (about 208 KB gzipped), so it runs in Node 20+, Bun, Deno and browsers and has no
+WebAssembly (about 222 KB gzipped), so it runs in Node 20+, Bun, Deno and browsers and has no
 runtime dependency. Its output is the `flowapi` command's, byte for byte. What it promises, how
 that is checked and how fast it is: [the main README](https://github.com/localixai/flowapi#readme).
 
@@ -20,6 +21,9 @@ import { generateFile } from '@localix-ai/flowapi/node'
 
 // The description's text, or [{ uri, text }, ...] with the documents its $refs reach.
 const { files, diagnostics } = await generate(text, { output: 'types.ts' })
+
+// The types, and each operation's request and response functions (the command's --sdk).
+const api = await generate(text, { output: 'api.ts', sdk: true })
 
 // From disk, with every file a relative $ref names (Node, Bun, Deno), JSON or YAML.
 const result = await generateFile('openapi.yaml')
@@ -39,8 +43,8 @@ YAML is read as the `flowapi` command reads it, by the same code: `.yaml` and `.
 under any other name a text that does not open with `{` or `[`. A document's `uri` says which, so
 give a YAML description as `{ uri: 'openapi.yaml', text }`: bare text is read as JSON, and
 `references(text, uri)` takes the URI too. A diagnostic in a YAML document names its YAML line and
-column, and a YAML text that JSON cannot hold is an error with the code `yaml.syntax`. The main
-README says how YAML maps to JSON.
+column, and a YAML text that JSON cannot hold is an error with the code `yaml.syntax`.
+[Getting started](https://localix.ai/flowapi/docs/getting-started) says how YAML maps to JSON.
 
 ## A config for a whole SDK
 
@@ -87,7 +91,7 @@ const schema = await configSchema()
 every file of the repository, its new lock and the paths to look at, and `repoPlan(...)`, given
 what is at each of them, the changes to make, the conflicts and what the command prints.
 
-They are a second module, `flowapi-sdk.wasm` (about 413 KiB gzipped), compiled the first time
+They are a second module, `flowapi-sdk.wasm` (about 493 KB gzipped), compiled the first time
 one of them is called; the types' `generate` never loads it. `loadSdk(source)` loads it as `load` loads the first
 (serve `@localix-ai/flowapi/flowapi-sdk.wasm` with a bundler that does not copy it) and gives them
 synchronous, with `configSpec(config)`: the `spec` a config names, for the host to read before
@@ -119,9 +123,8 @@ codes, `Known<Name>` and `isKnown<Name>` for each open union, `createPeer` typed
 decodes what arrives by default, with decoders that accept exactly what each type's JSON Schema
 accepts, and hands it to code in the wire's order; `receiveValue(message)` takes a message
 already parsed (a webview's `postMessage`). With `as`, a side's name (`--as client`), the module
-is for that side alone: decoders only for what it receives, and only its peer. The main README's
-[JSON-RPC section](https://github.com/localixai/flowapi#a-json-rpc-protocol-for-either-side)
-has the rest.
+is for that side alone: decoders only for what it receives, and only its peer.
+[JSON-RPC protocols](https://localix.ai/flowapi/docs/json-rpc) has the rest.
 
 `rpc` is a third module, `flowapi-rpc.wasm`, compiled the first time it is called;
 `loadRpc(source)` loads it as `loadSdk` loads the second (serve

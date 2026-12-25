@@ -29,6 +29,9 @@ export function both(args: readonly string[], cwd = root): { rust: Run; js: Run 
   return { rust: run(rust, args, cwd), js: run('node', [js, ...args], cwd) }
 }
 
+/** How long a stale command may take to build, beside other work on the machine. */
+export const BUILD_MS = 600_000
+
 /** The Rust command, built (cargo does nothing when it is fresh). */
 export function buildRust(): void {
   const built = run('cargo', ['build', '--locked', '--release', '-p', 'flowapi-cli'], root)

@@ -209,6 +209,61 @@ fn what_is_no_config() {
     );
 }
 
+/// The client pages by parameters: a cursor, an offset or a page number that is a member of the
+/// request's body is refused, not sent in the query. A page's size there is let through: it is
+/// the caller's to give and no request is made from it.
+#[test]
+fn a_page_asked_for_in_the_body_is_refused() {
+    let mut docs = Documents::new();
+    docs.add(
+        "s.json",
+        r#"{"openapi":"3.1.0","info":{"title":"S","version":"1"},"paths":{"/search":{"post":{
+            "operationId":"search",
+            "parameters":[{"name":"after","in":"query","schema":{"type":"string"}}],
+            "requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{
+                "start_cursor":{"type":"string"},"from":{"type":"integer"},"size":{"type":"integer"}}}}}},
+            "responses":{"200":{"description":"a page","content":{"application/json":{"schema":{
+                "type":"object","properties":{"items":{"type":"array"},"next":{"type":"string"}}}}}}}
+        }}}}"#,
+    )
+    .expect("JSON");
+    let codes = |scheme: &str| {
+        let config = format!(
+            r#"{{"version":1,"spec":"s.json","package":{{"name":"s","client":"S"}},
+                "environments":{{"production":"https://s.example"}},"pagination":{{"p":{scheme}}},
+                "resources":{{"found":{{"methods":{{"list":{{"op":"search","pagination":"p"}}}}}}}}}}"#
+        );
+        flowapi_sdk::check(&docs, &config)
+            .into_iter()
+            .filter(|i| i.code.starts_with("config.pagination."))
+            .map(|i| (i.code, i.message))
+            .collect::<Vec<_>>()
+    };
+    for (scheme, name) in [
+        (
+            r#"{"type":"cursor","request":{"cursor":"start_cursor"},"response":{"items":"items","next":"next"}}"#,
+            "start_cursor",
+        ),
+        (
+            r#"{"type":"offset","request":{"offset":"from"},"response":{"items":"items"}}"#,
+            "from",
+        ),
+        (
+            r#"{"type":"page","request":{"page":"from"},"response":{"items":"items"}}"#,
+            "from",
+        ),
+    ] {
+        let found = codes(scheme);
+        let said = format!("`{name}` is a member of the request's body");
+        assert!(
+            matches!(found.as_slice(), [("config.pagination.body", m)] if m.contains(&said)),
+            "{scheme}: {found:?}"
+        );
+    }
+    let sized = r#"{"type":"cursor","request":{"cursor":"after","limit":"size"},"response":{"items":"items","next":"next"}}"#;
+    assert_eq!(codes(sized), []);
+}
+
 /// The JSON for an agent: the issue's YAML place, its pointer, and `ok` false on an error.
 #[test]
 fn issues_as_json() {

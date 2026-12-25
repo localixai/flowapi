@@ -1,9 +1,9 @@
 //! How a caller proves who it is. The schemes are 3.x's `components.securitySchemes` (Reference
 //! Objects followed) or 2.0's `securityDefinitions`, lifted into the 3.x model (`basic` is HTTP
 //! basic; 2.0's OAuth flows take their 3.x names). A scheme that cannot be used as written (no
-//! `type`, or one unknown; an API key with no `in` or `name`; HTTP with no `scheme`; OAuth 2.0
-//! with no flows; OpenID Connect with no URL) is left out, with a warning. `security` is a list
-//! of alternatives, each naming the schemes it needs together; an operation's replaces the
+//! `type`, or one unknown; an API key with no `in` or `name`; HTTP with no `scheme`, or one that is
+//! not a token; OAuth 2.0 with no flows; OpenID Connect with no URL) is left out, with a warning.
+//! `security` is a list of alternatives, each naming the schemes it needs together; an operation's replaces the
 //! description's, `[]` meaning none. A name no scheme is declared under is a warning, and kept: a
 //! client cannot meet that alternative, and says so where it is asked to. The flows are read in
 //! `security/flows.rs`, the requirements in `security/requirements.rs`. A scheme's
@@ -12,6 +12,7 @@
 mod flows;
 mod requirements;
 
+use crate::config::is_token;
 use crate::doc::{At, Doc, ROOT, oas};
 use crate::model::{Auth, KeyLocation, Requirement, Scheme};
 use flowapi::spec::Operation;
@@ -99,7 +100,7 @@ impl Doc<'_, '_> {
                 format: None,
             },
             "http" if v != Version::V20 => Auth::Http {
-                scheme: self.need(name, at, "scheme", diags)?.to_ascii_lowercase(),
+                scheme: self.http_scheme(name, at, diags)?,
                 format: self.str(at, "bearerFormat"),
             },
             "oauth2" => {
@@ -128,6 +129,21 @@ impl Doc<'_, '_> {
             }
         };
         Some(auth)
+    }
+
+    /// An `http` scheme's `scheme`, in lower case; `None`, with a warning, when it is not a token:
+    /// it opens the `Authorization` header, which any other text could end.
+    fn http_scheme(&self, name: &str, at: At, diags: &mut Diagnostics) -> Option<String> {
+        let scheme = self.need(name, at, "scheme", diags)?;
+        if is_token(&scheme) {
+            return Some(scheme.to_ascii_lowercase());
+        }
+        let message = format!(
+            "security scheme `{name}` has a `scheme` {scheme:?} that is not a token (RFC 9110, \
+             11.1): left out"
+        );
+        self.warn(diags, "security.scheme.token", at, message);
+        None
     }
 
     /// A string field a scheme requires; `None`, with a warning, when it has none.

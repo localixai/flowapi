@@ -140,7 +140,7 @@ pub(crate) fn parse(args: impl Iterator<Item = String>) -> Result<Command, Strin
             }
         }
     }
-    let input = input.ok_or("a description to read")?;
+    let input = input.ok_or("name a description to read")?;
     Ok(Command::Generate(Generate {
         input,
         output,
@@ -171,7 +171,7 @@ fn summary(mut args: impl Iterator<Item = String>) -> Result<Command, String> {
             }
         }
     }
-    let input = input.ok_or("a description to summarize")?;
+    let input = input.ok_or("name a description to summarize")?;
     Ok(Command::Sdk(Sdk::Summary { input, filter }))
 }
 

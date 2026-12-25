@@ -23,6 +23,12 @@ pub use lenient::{Instead, Lenient};
 pub mod text {
     pub use crate::ident::{Taken as Names, literal, pascal, snake};
 
+    /// `text` on one line, as a name is printed in a comment: no line break in it ends the comment.
+    #[must_use]
+    pub fn one_line(text: &str) -> String {
+        text.replace(char::is_control, " ")
+    }
+
     /// `text` as a doc comment, each line indented by `indent`; nothing for an empty one.
     pub fn doc(out: &mut String, indent: &str, text: &str) {
         crate::doc::write(out, indent, &crate::doc::prose(std::iter::once(text)));
@@ -107,8 +113,10 @@ impl Rust {
 /// The names no item may take, and those the SDK adds: its runtime's module.
 macro_rules! reserved {
     ($($name:literal,)*) => {
-        /// Names no item may take: Rust's keywords, its primitive types, the prelude's types
-        /// and variants the output uses, the crates it names, and the output's own helpers.
+        /// Names no item may take: Rust's keywords, its primitive types, the prelude's types,
+        /// variants and traits the output uses (written with their paths, the traits would fail a
+        /// build that denies `unused_qualifications`), the crates it names, and the output's own
+        /// helpers.
         pub(crate) const RESERVED: &[&str] = &[$($name,)*];
         /// With the SDK: its runtime's module, `sdk`, too.
         pub(crate) const RESERVED_SDK: &[&str] = &[$($name,)* "sdk"];
@@ -116,6 +124,7 @@ macro_rules! reserved {
         pub(crate) const RESERVED_READER: &[&str] = &[
             $($name,)*
             "Read", "Held", "HeldTo", "HeldItems", "HeldEntries", "Hand", "Handed", "Among",
+            "Sized", "FnMut",
         ];
     };
 }
@@ -147,6 +156,12 @@ reserved! {
     "Box",
     "Vec",
     "String",
+    "Default",
+    "From",
+    "Into",
+    "Eq",
+    "Ord",
+    "PartialOrd",
     "BTreeMap",
     "Serialize",
     "Deserialize",

@@ -222,9 +222,21 @@ fn strings(c: &Checks, x: &str, consts: &mut Consts, out: &mut Vec<Test>) {
         });
     }
     for p in &c.patterns {
+        // A regular expression repeating a group runs out of stack (V8) or answers false
+        // (JavaScriptCore) on a string of millions of characters; base64, the one such pattern
+        // that carries whole files, is checked by a loop with the same answer.
+        let test = if p == BASE64 {
+            format!("!base64({x})")
+        } else {
+            format!("!{}.test({x})", consts.pattern(p))
+        };
         out.push(Test {
-            cond: format!("{guard}!{}.test({x})", consts.pattern(p)),
+            cond: format!("{guard}{test}"),
             message: format!("expected a string matching /{p}/"),
         });
     }
 }
+
+/// Canonical padded base64 (RFC 4648 section 4, unused bits zero), as schemas write it.
+const BASE64: &str =
+    "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/][AQgw]==|[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=)?$";

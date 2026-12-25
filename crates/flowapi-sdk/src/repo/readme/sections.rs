@@ -121,7 +121,7 @@ pub(super) fn errors(ctx: &Ctx<'_>, headline: Option<&Call>, out: &mut String) {
     for (status, class) in STATUSES {
         let _ = writeln!(out, "| {status} | `{class}` |");
     }
-    out.push_str("\nA request that gets no answer throws `APIConnectionError`: `APIConnectionTimeoutError` when an attempt took longer than its `timeout`, `APIUserAbortError` when its `signal` aborted it. These, and every other error the client throws itself, are `SdkError`s. A parameter the description does not allow throws `FlowapiRequestError` before anything is sent.\n");
+    out.push_str("\nA request that gets no answer throws `APIConnectionError`: `APIConnectionTimeoutError` when an attempt took longer than its `timeout` or the deadline of the call's `signal` (`AbortSignal.timeout`) passed, `APIUserAbortError` when the `signal` aborted it for another reason. These, and every other error the client throws itself, are `SdkError`s. A parameter the description does not allow throws `FlowapiRequestError` before anything is sent.\n");
     if let Some(call) = headline {
         let _ = writeln!(
             out,
@@ -215,7 +215,7 @@ pub(super) fn paging(ctx: &Ctx<'_>, out: &mut String) {
     if let Some(call) = ctx.calls.iter().find(|k| k.kind == Kind::Stream) {
         let _ = writeln!(
             out,
-            "\n## Streaming\n\nA streamed method gives its events as they come, read once; `abort()` stops the stream and closes its connection.\n\n```ts\nconst stream = await client.{}({})\nfor await (const event of stream) console.log(event)\n```",
+            "\n## Streaming\n\nA streamed method gives its events as they come, read once; `abort()` stops the stream and closes its connection, and an abort of the call's `signal` ends it with no error; a deadline passed (`AbortSignal.timeout`) throws `APIConnectionTimeoutError`. `timeout` covers it up to its headers: once it began, it may last any time.\n\n```ts\nconst stream = await client.{}({})\nfor await (const event of stream) console.log(event)\n```",
             call.access,
             input(ctx, call)
         );

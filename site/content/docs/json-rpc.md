@@ -1,6 +1,6 @@
 # JSON-RPC protocols
 
-`flowapi rpc` writes a JSON-RPC protocol in the ACP convention as a TypeScript or a Rust module for a client or a server: the types, each side's methods, a peer with no I/O and decoders that accept exactly what each schema accepts.
+`flowapi rpc` writes a JSON-RPC protocol in the ACP convention as a TypeScript or a Rust module for a client or a server: the types, each side's methods and a peer with no I/O. The TypeScript module's decoders accept exactly what each schema accepts; the Rust types leave a `pattern` or a `minimum` unchecked.
 
 ## What it reads
 
@@ -58,19 +58,23 @@ const answer = await client.request('session/prompt', { sessionId, prompt: [{ ty
 
 The peer reads no socket and starts no process. Frames go in through `receive` (JSON text, a message or a batch) or `receiveValue` (a message already parsed, such as a webview's `postMessage`) and come out through `subscribe` or `drain`. `createPartialPeer` takes any of the handlers and answers the other requests "method not found". The peer uses the platform's timers unless given others (`timers`).
 
+A handler that throws an `RpcError` answers with it. Anything else it throws is answered with -32603 and the error's message, which the other side reads, so keep paths and secrets out of it; the error itself goes to `onIssue` with the request's `id` and `method`. So is a result that JSON cannot write, such as a function or one with a BigInt. A notification the protocol does not name goes to `onIssue` as `unknown`: the other side may be newer than the module. One it names, with no handler, is passed over in silence.
+
+What a subscriber throws rejects the request or is thrown by the `notify` whose frame it was; when the frame is an answer, or a notification that waited for a subscriber, it goes to `onIssue`. A request that another subscriber took is also cancelled, as at a timeout. What `onIssue` throws is dropped.
+
 ### Order
 
 What arrives reaches your code in the order it came over the wire. When a response settles a request, the next message waits for a turn of the event loop (`turn`; the platform's `setImmediate`, `MessageChannel` or `setTimeout` when not given), so the code awaiting that request runs first, however many `await`s deep. A `session/update` cannot reach its handler before the `session/new` answer that came ahead of it. Code that waits on I/O or a timer in between is not waited for, and handlers that await run side by side.
 
 ### Cancellation and stopping
 
-A request takes a `signal`, a `timeoutMs` and an `onProgress`. Cancellation is the protocol's own, read from the document. In ACP, aborting the signal sends `$/cancel_request`, a `$/cancel_request` from the other side aborts the handler's `signal`, and a handler that gives up is answered with -32800. A protocol that names no cancellation code takes one from the host (`cancelled`); where the protocol names one, `createPeer` refuses another at compile time. A protocol without progress notifications (ACP has none) takes the host's convention (`progress`).
+A request takes a `signal`, a `timeoutMs` and an `onProgress`. `timeoutMs: Infinity` waits without end, over the peer's default too, and a time the platform's timers cannot hold (over 2^31-1 ms) is a `RangeError`. Cancellation is the protocol's own, read from the document. In ACP, aborting the signal sends `$/cancel_request`, a `$/cancel_request` from the other side aborts the handler's `signal`, and a handler that gives up is answered with -32800. A protocol that names no cancellation code takes one from the host (`cancelled`); where the protocol names one, `createPeer` refuses another at compile time. A protocol without progress notifications (ACP has none) takes the host's convention (`progress`).
 
 Call `end()` when the transport closes: what already arrived is still delivered in order, then the requests in flight are rejected and the handlers still working aborted. `close()` stops the peer at once. Either way, it sends nothing more.
 
 ## The decoders
 
-`createPeer` decodes everything that arrives before a handler or a caller sees it: a request's params, a notification's params, and the result of each request the peer sent. Params that do not fit are answered with -32602 and the JSON Pointer where they failed. A result that does not fit rejects its request with a `PeerError`, and a notification that does not fit goes to `onIssue`. Pass `decoders: false` to hand code the values as they arrived, or other decoders in their place.
+`createPeer` decodes everything that arrives before a handler or a caller sees it: a request's params, a notification's params, and the result of each request the peer sent. Params that do not fit, or that the method requires and the request leaves out, are answered with -32602 and the JSON Pointer where they failed. A result that does not fit rejects its request with a `PeerError`, and a notification that does not fit goes to `onIssue`. Pass `decoders: false` to hand code the values as they arrived, or other decoders in their place.
 
 A decoder accepts exactly what its JSON Schema 2020-12 accepts, every asserting keyword included (`unevaluatedProperties`, `unevaluatedItems` and `$dynamicRef` among them). It refuses everything else with a JSON Pointer and a reason. `format` is an annotation, as 2020-12 reads it. A `pattern` is checked when the module is written. One that is not an ECMAScript regular expression under the `u` flag is an error, and so is one that Node.js 20, the oldest engine the decoders target, would not compile: a modifier group such as `(?i:…)`, which ECMAScript 2025 added, or a script that Unicode 16 or 17 added. That way a module never throws where it loads.
 
@@ -102,7 +106,7 @@ A program that speaks a few methods of a large protocol names them, each with an
 flowapi rpc schema.json --target rust --only initialize --only session/prompt --only session/update -o src/acp
 ```
 
-The module then has those methods and the types they reach, under the names they have in the whole. To its peer any other method is one this side does not have: a request of it is answered so, and a notification is an `Issue`. In a program that uses eight of the 175 methods of ACP with an extension, built for size, the whole module took 0.85 MB and those eight 0.59 MB.
+The module then has those methods and the types they reach, under the names they have in the whole. To its peer any other method is one this side does not have: a request of it is answered so, and a notification is an `Issue`. A program built with only the methods it uses is smaller than one with the whole module.
 
 A build script can write the folder too, with the crates `flowapi`, `flowapi-rpc` and `flowapi-rpc-rust` (`generate`, or `generate_only` with the methods), and the module is taken in from there:
 

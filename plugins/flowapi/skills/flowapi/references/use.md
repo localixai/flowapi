@@ -38,7 +38,9 @@ flowapi openapi.json -o types.ts
 
 It prints the same bytes as the npm package. Both read YAML: `.yaml`, `.yml`, or any file that does not open with `{` or `[`. YAML is read as JSON's data model under YAML 1.2's core schema, so `200:` is the key `"200"`. A key that is not a string becomes its JSON text, and anchors are expanded. Anything JSON cannot hold is an error (code `yaml.syntax`) that names the YAML line and column: `.inf` and `.nan`, a mapping as a key, a repeated key, `<<` merge keys, a second document, or aliases that would copy more than a million nodes. The command and the npm package share one YAML reader, `crates/flowapi-yaml`.
 
-`--target rust` prints serde types instead of TypeScript, and `--sdk` adds the request and response functions described in [the SDK](https://github.com/localixai/flowapi/blob/main/site/content/docs/sdk.md).
+`--target rust` prints serde types instead of TypeScript, and `--sdk` adds the request and response functions described in [the SDK](https://github.com/localixai/flowapi/blob/main/site/content/docs/sdk.md). A program that uses only some of the types takes the file in as `#[allow(dead_code)] mod api;`, or the compiler warns of each item it does not use.
+
+A union is an enum. Its reader goes by the value's JSON kind or by the string each member states at one property, and otherwise tries the members in turn, first the one the description's `discriminator` names.
 
 ## As a library
 
@@ -99,6 +101,8 @@ If a schema lets an object hold other properties, its type has an index signatur
 # The SDK
 
 With `--sdk`, flowapi prints two functions per operation after the types: one writes the request and sends nothing, the other reads the answer you got back. This page covers how parameters and bodies are written, how a response is read, what a request is refused for, and the Rust version.
+
+With npm, write `npx @localix-ai/flowapi` for `flowapi` in the commands below; the [Rust command](https://github.com/localixai/flowapi/blob/main/site/content/docs/getting-started.md#the-rust-command) is `flowapi` itself.
 
 ## TypeScript
 
@@ -199,6 +203,8 @@ A response is matched by its status (the exact code, then `2XX`, then `default`)
 - any other type is a `Uint8Array`;
 - a media range is any of those its range allows.
 
+In TypeScript the JSON is read by `JSON.parse`, which rounds an integer past 2^53 to the nearest `number`. The [Rust SDK](https://github.com/localixai/flowapi/blob/main/site/content/docs/sdk.md#rust) keeps integers of up to 64 bits exact.
+
 Bytes given for JSON or text are read as UTF-8. A string given for a binary type is encoded as UTF-8, so give bytes: a string decoded from them has lost what was not UTF-8. What the description does not name, and a JSON or text body that is not UTF-8 or not JSON, comes back as `response: null` with the body as given. `flowapiReadsBytes(contentType)` says which bodies are read as bytes, for a client that reads the others with `text()`.
 
 ## What it refuses to write
@@ -236,6 +242,8 @@ A header name that is not a token is left out of the operation, with a warning.
 flowapi openapi.json --target rust --sdk -o src/api.rs
 ```
 
+`--target rust` is the [Rust command's](https://github.com/localixai/flowapi/blob/main/site/content/docs/getting-started.md#the-rust-command): the npm package prints TypeScript alone.
+
 For each operation there is an input struct, `<op>_request(&input)`, which returns an `sdk::Request` (method, path, query, headers, and the body's content type and bytes) or an `sdk::RequestError` with the same `reason` codes (`Reason::code()`), and `<op>_response(status, headers, body)`, which returns an enum of the operation's responses or an `sdk::Error` that keeps the answer.
 
 ```rust
@@ -268,6 +276,8 @@ Writing a request, measured against openapi-fetch's serializers: [bench/results/
 # A whole SDK
 
 From a description and a short config, `flowapi-sdk.yml`, flowapi writes a TypeScript SDK's whole repository: the client, its runtime, a mock server, tests, a README and CI. This page covers the config, what the client does on every call, authentication, and how `generate` writes and rewrites the repository.
+
+With npm, write `npx @localix-ai/flowapi` for `flowapi` in the commands below; the [Rust command](https://github.com/localixai/flowapi/blob/main/site/content/docs/getting-started.md#the-rust-command) is `flowapi` itself.
 
 ## The config
 
@@ -350,8 +360,8 @@ A GET or HEAD with content, and an OPTIONS with content but no `Content-Type`, a
 
 ### The rest of a call
 
-- Each attempt is timed out with its body read.
-- Its listener is removed from the caller's `AbortSignal`.
+- Each attempt is timed out with its body read; a stream's timer stops at its headers.
+- Its listener is removed from the caller's `AbortSignal`. A deadline there (`AbortSignal.timeout`) is a timeout error, on a stream too; any other abort is `APIUserAbortError` on a call and ends a stream quietly.
 - Credentials are masked in its logs.
 - Lists are read by each pagination scheme, with a guard against a server that loops.
 - Server-sent events and JSON lines are read whatever the chunks.
@@ -449,7 +459,7 @@ The README's heading is `readme.title`, else the description's `info.title` with
 
 # JSON-RPC protocols
 
-`flowapi rpc` writes a JSON-RPC protocol in the ACP convention as a TypeScript or a Rust module for a client or a server: the types, each side's methods, a peer with no I/O and decoders that accept exactly what each schema accepts.
+`flowapi rpc` writes a JSON-RPC protocol in the ACP convention as a TypeScript or a Rust module for a client or a server: the types, each side's methods and a peer with no I/O. The TypeScript module's decoders accept exactly what each schema accepts; the Rust types leave a `pattern` or a `minimum` unchecked.
 
 ## What it reads
 
@@ -507,19 +517,23 @@ const answer = await client.request('session/prompt', { sessionId, prompt: [{ ty
 
 The peer reads no socket and starts no process. Frames go in through `receive` (JSON text, a message or a batch) or `receiveValue` (a message already parsed, such as a webview's `postMessage`) and come out through `subscribe` or `drain`. `createPartialPeer` takes any of the handlers and answers the other requests "method not found". The peer uses the platform's timers unless given others (`timers`).
 
+A handler that throws an `RpcError` answers with it. Anything else it throws is answered with -32603 and the error's message, which the other side reads, so keep paths and secrets out of it; the error itself goes to `onIssue` with the request's `id` and `method`. So is a result that JSON cannot write, such as a function or one with a BigInt. A notification the protocol does not name goes to `onIssue` as `unknown`: the other side may be newer than the module. One it names, with no handler, is passed over in silence.
+
+What a subscriber throws rejects the request or is thrown by the `notify` whose frame it was; when the frame is an answer, or a notification that waited for a subscriber, it goes to `onIssue`. A request that another subscriber took is also cancelled, as at a timeout. What `onIssue` throws is dropped.
+
 ### Order
 
 What arrives reaches your code in the order it came over the wire. When a response settles a request, the next message waits for a turn of the event loop (`turn`; the platform's `setImmediate`, `MessageChannel` or `setTimeout` when not given), so the code awaiting that request runs first, however many `await`s deep. A `session/update` cannot reach its handler before the `session/new` answer that came ahead of it. Code that waits on I/O or a timer in between is not waited for, and handlers that await run side by side.
 
 ### Cancellation and stopping
 
-A request takes a `signal`, a `timeoutMs` and an `onProgress`. Cancellation is the protocol's own, read from the document. In ACP, aborting the signal sends `$/cancel_request`, a `$/cancel_request` from the other side aborts the handler's `signal`, and a handler that gives up is answered with -32800. A protocol that names no cancellation code takes one from the host (`cancelled`); where the protocol names one, `createPeer` refuses another at compile time. A protocol without progress notifications (ACP has none) takes the host's convention (`progress`).
+A request takes a `signal`, a `timeoutMs` and an `onProgress`. `timeoutMs: Infinity` waits without end, over the peer's default too, and a time the platform's timers cannot hold (over 2^31-1 ms) is a `RangeError`. Cancellation is the protocol's own, read from the document. In ACP, aborting the signal sends `$/cancel_request`, a `$/cancel_request` from the other side aborts the handler's `signal`, and a handler that gives up is answered with -32800. A protocol that names no cancellation code takes one from the host (`cancelled`); where the protocol names one, `createPeer` refuses another at compile time. A protocol without progress notifications (ACP has none) takes the host's convention (`progress`).
 
 Call `end()` when the transport closes: what already arrived is still delivered in order, then the requests in flight are rejected and the handlers still working aborted. `close()` stops the peer at once. Either way, it sends nothing more.
 
 ## The decoders
 
-`createPeer` decodes everything that arrives before a handler or a caller sees it: a request's params, a notification's params, and the result of each request the peer sent. Params that do not fit are answered with -32602 and the JSON Pointer where they failed. A result that does not fit rejects its request with a `PeerError`, and a notification that does not fit goes to `onIssue`. Pass `decoders: false` to hand code the values as they arrived, or other decoders in their place.
+`createPeer` decodes everything that arrives before a handler or a caller sees it: a request's params, a notification's params, and the result of each request the peer sent. Params that do not fit, or that the method requires and the request leaves out, are answered with -32602 and the JSON Pointer where they failed. A result that does not fit rejects its request with a `PeerError`, and a notification that does not fit goes to `onIssue`. Pass `decoders: false` to hand code the values as they arrived, or other decoders in their place.
 
 A decoder accepts exactly what its JSON Schema 2020-12 accepts, every asserting keyword included (`unevaluatedProperties`, `unevaluatedItems` and `$dynamicRef` among them). It refuses everything else with a JSON Pointer and a reason. `format` is an annotation, as 2020-12 reads it. A `pattern` is checked when the module is written. One that is not an ECMAScript regular expression under the `u` flag is an error, and so is one that Node.js 20, the oldest engine the decoders target, would not compile: a modifier group such as `(?i:…)`, which ECMAScript 2025 added, or a script that Unicode 16 or 17 added. That way a module never throws where it loads.
 
@@ -551,7 +565,7 @@ A program that speaks a few methods of a large protocol names them, each with an
 flowapi rpc schema.json --target rust --only initialize --only session/prompt --only session/update -o src/acp
 ```
 
-The module then has those methods and the types they reach, under the names they have in the whole. To its peer any other method is one this side does not have: a request of it is answered so, and a notification is an `Issue`. In a program that uses eight of the 175 methods of ACP with an extension, built for size, the whole module took 0.85 MB and those eight 0.59 MB.
+The module then has those methods and the types they reach, under the names they have in the whole. To its peer any other method is one this side does not have: a request of it is answered so, and a notification is an `Issue`. A program built with only the methods it uses is smaller than one with the whole module.
 
 A build script can write the folder too, with the crates `flowapi`, `flowapi-rpc` and `flowapi-rpc-rust` (`generate`, or `generate_only` with the methods), and the module is taken in from there:
 

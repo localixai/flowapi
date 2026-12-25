@@ -1,7 +1,7 @@
 ---
 description: Prepare an SDK made with the flowapi plugin for its first release - check the package, the judge, the license and the release files - without publishing anything.
 argument-hint: "[sdk folder]"
-allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/flowapi:*) Bash(node ${CLAUDE_PLUGIN_ROOT}/bin/judge.mjs:*) Bash(npm install:*) Bash(npm pack:*)
+allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/bin/flowapi:*) Bash(node ${CLAUDE_PLUGIN_ROOT}/bin/judge.mjs:*) Bash(npm install --no-audit --no-fund) Bash(npm pack --dry-run)
 ---
 
 # Prepare a release

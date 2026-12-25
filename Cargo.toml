@@ -13,12 +13,12 @@ members = ["crates/flowapi", "crates/flowapi-ts", "crates/flowapi-cli", "crates/
 exclude = ["bench", "conformance"]
 
 [workspace.package]
-version = "0.6.0"
+version = "0.7.0"
 edition = "2024"
 rust-version = "1.89"
 license = "MIT"
 repository = "https://github.com/localixai/flowapi"
-homepage = "https://flowapi.localix.ai"
+homepage = "https://localix.ai/flowapi/docs"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

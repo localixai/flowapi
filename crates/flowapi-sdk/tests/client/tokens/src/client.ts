@@ -57,7 +57,7 @@ export class Tokens {
     return this.#core.baseURL;
   }
 
-  /** Milliseconds an attempt may take, its body read; `null` for no limit. */
+  /** Milliseconds an attempt may take, its body read (a stream's, up to its headers); `null` for no limit. */
   get timeout(): number | null {
     return this.#core.timeout;
   }

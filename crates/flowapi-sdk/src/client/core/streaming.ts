@@ -8,8 +8,8 @@
 // ends without its blank line is still given. An event longer than `maxEventSize` characters is
 // refused rather than held without end.
 
-import { APIConnectionError, SdkError } from "./errors.js";
-import { type BodyReader, type FetchResponse, platform } from "./platform.js";
+import { APIConnectionError, APIUserAbortError, SdkError, endedBy } from "./errors.js";
+import { type BodyReader, type FetchResponse, type Signal, platform } from "./platform.js";
 
 /** An event of a stream: its `event` field (`undefined` for none: a "message"), its data (the
  * `data` lines joined by `\n`), the last `id` the stream set and the last `retry` it asked for. */
@@ -149,9 +149,9 @@ export class Stream<T> implements AsyncIterable<T> {
   }
 
   /** A response's stream: events for `text/event-stream`, else JSON lines. `done` is called when
-   * the stream ends, however it ends (its abort listener is removed then); `aborted` says whether
-   * the caller's signal ended it, which is no error. */
-  static of<T>(response: FetchResponse, options: StreamOptions, abort: () => void, done: () => void, aborted: () => boolean = () => false): Stream<T> {
+   * the stream ends, however it ends (its abort listener is removed then); `signal` is the
+   * caller's: its abort ends the stream with no error, its deadline with a timeout. */
+  static of<T>(response: FetchResponse, options: StreamOptions, abort: () => void, done: () => void, signal?: Signal): Stream<T> {
     const type = (response.headers.get("content-type") ?? "").split(";")[0]?.trim().toLowerCase();
     const sse = type === "text/event-stream";
     async function* items(): AsyncGenerator<T> {
@@ -167,10 +167,12 @@ export class Stream<T> implements AsyncIterable<T> {
           try {
             chunk = await reader.read();
           } catch (error) {
-            // The caller's abort ends the stream as a `break` does; anything else broke it.
-            finished = aborted();
+            if (signal?.aborted !== true) throw new APIConnectionError("the stream broke off", { cause: error });
+            // The caller's abort ends the stream as a `break` does; a deadline cut it short.
+            const ended = endedBy(signal);
+            finished = ended instanceof APIUserAbortError;
             if (finished) return;
-            throw new APIConnectionError("the stream broke off", { cause: error });
+            throw ended;
           }
           const { done: end, value } = chunk;
           const got = sse ? (end ? sseDecoder.flush() : sseDecoder.feed(value ?? new Uint8Array())) : end ? lines.flush() : lines.feed(value ?? new Uint8Array());

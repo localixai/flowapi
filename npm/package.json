@@ -1,7 +1,7 @@
 {
   "name": "@localix-ai/flowapi",
-  "version": "0.6.0",
-  "description": "TypeScript types from OpenAPI 3.0, 3.1, 3.2 and JSON Schema that follow the specification: every value a schema accepts, its type accepts. Also a JSON-RPC protocol as a typed TypeScript module for a client or a server, with decoders that accept exactly what its schemas accept. The Rust generator compiled to WebAssembly, for Node, Bun, Deno and browsers, with no runtime dependency.",
+  "version": "0.7.0",
+  "description": "TypeScript types from Swagger 2.0, OpenAPI 3.0 to 3.2 and JSON Schema that follow the specification: every value a schema accepts, its type accepts. Also a JSON-RPC protocol as a typed TypeScript module for a client or a server, with decoders that accept exactly what its schemas accept. The Rust generator compiled to WebAssembly, for Node, Bun, Deno and browsers, with no runtime dependency.",
   "keywords": [
     "api",
     "codegen",
@@ -17,7 +17,7 @@
     "webassembly",
     "zero-dependency"
   ],
-  "homepage": "https://flowapi.localix.ai",
+  "homepage": "https://localix.ai/flowapi/docs",
   "bugs": {
     "url": "https://github.com/localixai/flowapi/issues"
   },

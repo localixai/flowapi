@@ -37,7 +37,7 @@ const CARDS: Card[] = [
         {
           grid: [
             [['dim', 'JSON Schema Test Suite'], ['dim', 'valid in'], ['dim', 'invalid out'], ['dim', 'broken']],
-            [['hi', 'flowapi 0.1.0'], ['hi', '100.0%'], ['hi', '69.0%'], ['hi', '0']],
+            [['hi', 'flowapi 0.5.0'], ['hi', '100.0%'], ['hi', '69.0%'], ['hi', '0']],
             ['openapi-typescript 7.13', '90.6%', '51.4%', '56'],
             ['@hey-api/openapi-ts 0.99', '94.6%', '42.2%', '7'],
           ],
@@ -183,7 +183,7 @@ const landing: LandingContent = {
     title: 'Generate your types',
     aside: 'Free · MIT license',
     steps: [
-      { title: 'Run it', text: '`npx @localix-ai/flowapi openapi.json -o types.ts`, JSON or YAML. The Rust command is the same: `cargo install --locked --git https://github.com/localixai/flowapi --tag v0.6.0 flowapi-cli`.' },
+      { title: 'Run it', text: '`npx @localix-ai/flowapi openapi.json -o types.ts`, JSON or YAML. The Rust command is the same: `cargo install --locked --git https://github.com/localixai/flowapi --tag v0.7.0 flowapi-cli`.' },
       { title: 'Import the types', text: 'Each component schema is a type of its own name, each operation one with its parameters and responses, and `Paths` maps every path to them.' },
       { title: 'Add the SDK if you want it', text: '`--sdk` prints the request and response functions after the types. `flowapi generate flowapi-sdk.yml --out sdk` writes a whole client package: resources, retries, errors, pagination, tests. `--target rust` prints serde types instead. For a JSON-RPC protocol, `flowapi rpc` writes the module for either side.' },
     ],

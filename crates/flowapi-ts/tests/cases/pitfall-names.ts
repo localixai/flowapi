@@ -14,7 +14,7 @@ export type T1Thing = "digit";
 
 export type Dollar = "dollar";
 
-export type Caf = "accent";
+export type Café = "accent";
 
 export type _ = "emoji";
 
@@ -32,7 +32,7 @@ export type Uses = {
   e: foo_bar3;
   f: T1Thing;
   g: Dollar;
-  h: Caf;
+  h: Café;
   i: _;
   j: Result1SystemString;
   k: ABC;

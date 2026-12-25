@@ -1,5 +1,80 @@
 # @localix-ai/flowapi
 
+## Unreleased
+
+### Minor Changes
+
+- The SDK's client throws `APIConnectionTimeoutError` when the call's `signal` is a deadline that passed
+  (`AbortSignal.timeout`), and a stream cut by one throws it too. It was `APIUserAbortError`, and the
+  stream ended as if it were whole. Any other abort is as it was.
+- Names keep the letters of every alphabet: a schema named `Питомец` or `Café` gives a type of that
+  name, not `_______` or `Caf`. Code that uses such a type has to follow the new name.
+- `rpc`'s peer tells `onIssue` of a handler that failed (`kind: 'request'`) and of a notification the
+  protocol does not name (`kind: 'unknown'`): two more members of `PeerIssue`.
+- A mistyped flag is answered with the reason and the command's usage line, not the whole help.
+
+### Patch Changes
+
+What is fixed in generated code reaches an SDK or a protocol's module when it is generated again.
+
+- The SDK's client reads a stream to its end however long it lasts: `timeout` covers it up to its
+  headers. It reads an `offset` or `page` list to its end when the server gives fewer items a page
+  than asked, and follows an integer `cursor`. With `allowCrossOriginRedirects` it no longer sends
+  the credentials to the origin a list's page was redirected to.
+- `config check` and `generate` refuse a pagination scheme that pages by a member of the request's
+  body (`config.pagination.body`), which the client cannot send.
+- `config draft` leaves `limit` out of an `offset` scheme whose answer says only `has_more`: with it,
+  a list whose pages the server caps ended early.
+- `rpc`'s peer answers a request whose result JSON cannot write with an internal error, and one
+  without the `params` its method requires with "invalid params". A subscriber, a decoder, a
+  progress convention or an `onIssue` of the host's that throws no longer ends the process or loses
+  other frames, and a request that one subscriber threw at and another took is cancelled.
+  `timeoutMs: Infinity` waits without end; NaN, a negative number and a time over 2^31-1 ms are a
+  `RangeError`.
+- `rpc`'s decoders check a base64 `pattern` and `uniqueItems` over plain values in one pass: a valid
+  string of millions of characters was refused, and a long array held the thread.
+- Text of a description no longer becomes code: an `http` scheme or a 3.2 method that is not an HTTP
+  token is left out with a warning, and a JSON-RPC side's name cannot end a comment.
+- A description split over files is read by a path that climbs with `..`, is one document however
+  its path is spelled, and may name a file with an escape (`my%20pet.yaml`) or by an absolute path.
+- `flowapi generate` does not write through a symbolic link at a temporary name, and, stopped by a
+  file it did not write, says to name another folder with `--out` instead of deleting the file.
+
+## 0.6.0
+
+### Minor Changes
+
+- The peer `rpc` writes takes a request whose `id` is `null` and answers it with `null`, as JSON-RPC
+  2.0 allows: a handler's `ctx.id` is `string | number | null`. Code that stores it as an `RpcId` has
+  to allow `null`. `params: null` reaches a handler as no params.
+- A protocol that names a method `rpc.…`, or an error code JSON-RPC keeps to itself, is told so
+  (`rpc.reserved`, a warning).
+
+### Patch Changes
+
+- The peer answers "Invalid Request" to a message with neither `method`, `result` nor `error`, and to
+  one whose `params` are a string, a number or a boolean. An answer with both a `result` and an
+  `error`, or of another version, rejects its request with a `decode` failure.
+
+## 0.5.0
+
+### Minor Changes
+
+- A JSON Schema whose root holds only definitions (`$defs`, or draft-07's `definitions`) gives a type
+  per definition, by its key. MCP's `schema.json` is one. It gave a single `Root` that accepts any
+  value.
+- A type flowapi makes itself (an `allOf` merged, a union of a pattern's and the other properties'
+  values) is named after where it is first used, as `ViewSortByItem`, no longer `Merged`, `Merged2`…
+  Code that names the old types has to rename them. An object's `additionalProperties` type used in
+  one place is written in that place.
+
+### Patch Changes
+
+- The peers `rpc` writes share one `MessageChannel` where the platform has no `setImmediate`. Each
+  made its own, and stayed in memory after `close`.
+- The command answers `--target rust` by naming the Rust command that has it, instead of "unknown
+  flag".
+
 ## 0.4.0
 
 ### Minor Changes

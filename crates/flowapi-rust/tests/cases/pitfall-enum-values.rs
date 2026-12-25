@@ -29,11 +29,11 @@ pub enum OddStrings {
     #[serde(rename = "trail ")]
     Trail,
     #[serde(rename = "赤")]
-    Empty4,
+    赤,
     #[serde(rename = "😀")]
-    Empty5,
+    Empty4,
     #[serde(rename = "\0")]
-    Empty6,
+    Empty5,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]

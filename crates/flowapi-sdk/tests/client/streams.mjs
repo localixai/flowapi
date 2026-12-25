@@ -3,8 +3,9 @@
 // line, P16 and P17 the same events whatever the chunks (CR, CRLF and LF, a character cut, a byte
 // order mark), P19 the fields as WHATWG reads them, P20 `id` kept and `retry` read, P21 a sentinel
 // matched exactly, P23 an event of a name nobody knows, P25 an event over the size allowed, P26 a
-// `break` and the caller's abort, P27 a stream read twice, P39 JSON lines, R5 a stream not retried.
-import { assert, chunked, counted, rejection, stub } from './stub.mjs'
+// `break` and the caller's abort, P27 a stream read twice, P39 JSON lines, R5 a stream not retried,
+// R11 a stream longer than the timeout.
+import { assert, chunked, counted, rejection, stub, timed } from './stub.mjs'
 
 const enc = (s) => new TextEncoder().encode(s)
 const SSE = { 'content-type': 'text/event-stream; charset=utf-8' }
@@ -92,6 +93,51 @@ export function tests(built) {
       assert.deepEqual(got, ['a'])
       assert.equal(s.listeners(), 0)
     }],
+    ['P26: a deadline of the caller\'s signal while a chunk is awaited is a timeout: half an answer is not a whole one', async () => {
+      const s = counted()
+      const deadline = new DOMException('The operation was aborted due to timeout', 'TimeoutError')
+      const fetch = stub((_, init) => new Response(new ReadableStream({
+        start(c) {
+          c.enqueue(enc('data: a\n\n'))
+          init.signal.addEventListener('abort', () => c.error(new DOMException('aborted', 'AbortError')))
+        },
+      }), { status: 200, headers: SSE }))
+      const got = []
+      const e = await rejection((async () => {
+        for await (const e of await shop(built, fetch).events.stream({}, { signal: s.signal })) {
+          got.push(e.data)
+          setImmediate(() => s.controller.abort(deadline))
+        }
+      })())
+      assert.deepEqual([got, e.name, e.cause, fetch.calls.length, s.listeners()], [['a'], 'APIConnectionTimeoutError', deadline, 1, 0])
+    }],
+    ['R11: the timeout stops at the headers: a stream longer than it is read to its end, and is still the caller\'s to abort', () => timed(async (c) => {
+      // An event every 20 s, under the shop's timeout of 30 s; the body fails when the attempt aborts.
+      const events = (last) => stub((_, init) => new Response(new ReadableStream({
+        start(body) {
+          const fail = () => body.error(new DOMException('aborted', 'AbortError'))
+          init.signal.addEventListener('abort', fail)
+          const send = (n) => setTimeout(() => {
+            if (init.signal.aborted) return
+            body.enqueue(enc(`data: ${n}\n\n`))
+            if (n === last) body.close()
+            else send(n + 1)
+          }, 20_000)
+          send(1)
+        },
+      }), { status: 200, headers: SSE }))
+      const got = await all(await shop(built, events(5)).events.stream())
+      assert.deepEqual(got.map((e) => e.data), ['1', '2', '3', '4', '5'])
+      assert.ok(c.now() >= 100_000, String(c.now()))
+      const s = counted()
+      const endless = events(Infinity)
+      const read = []
+      for await (const e of await shop(built, endless).events.stream({}, { signal: s.signal })) {
+        read.push(e.data)
+        if (read.length === 3) s.controller.abort()
+      }
+      assert.deepEqual([read, endless.calls[0].init.signal.aborted, s.listeners()], [['1', '2', '3'], true, 0])
+    })],
     ['R5: a stream that breaks off is an APIConnectionError, and is not tried again', async () => {
       const fetch = stub(() => {
         let n = 0

@@ -22,7 +22,7 @@ The same measurement, with each schema wrapped as an OpenAPI 3.1 component and e
 
 | Generator | Valid accepted | Invalid rejected | Failed to generate | Invalid TypeScript |
 | --- | ---: | ---: | ---: | ---: |
-| flowapi 0.1.0 | **100.0%** | **69.0%** | 0 | 0 |
+| flowapi 0.5.0 | **100.0%** | **69.0%** | 0 | 0 |
 | openapi-typescript 7.13.0 | 90.6% | 51.4% | 7 | 49 |
 | @hey-api/openapi-ts 0.99.0 | 94.6% | 42.2% | 7 | 0 |
 

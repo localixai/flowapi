@@ -5,9 +5,10 @@
 // last item's id (`last_item_id`), an offset grown by the items read (`offset`), a page number
 // (`page`), a URL from the body or the `Link` header (`link`), or no next page (`single`). The next
 // request is the previous input with that one parameter changed, never the input itself. A list
-// stops when the scheme says it ends, when a page repeats one asked for already (a server that
-// loops: warned about), and is refused past `maxPages`, as a link to another origin is when it is
-// asked for.
+// stops when the scheme says it ends (a page shorter than the size asked for says so only where the
+// answer itself tells no more: a server may give less than it is asked for) or when a page repeats
+// one asked for already (a server that loops: warned about), and is refused past `maxPages`, as a
+// link off the origin its page was asked at is when it is asked for.
 
 import { type Outcome, ApiCall, type Start } from "./call.js";
 import { SdkError } from "./errors.js";
@@ -67,7 +68,8 @@ function withParam(input: unknown, place: Place, value: unknown): { input: unkno
   return { input: { ...base, [place[0]]: copy } };
 }
 
-/** Fewer items than the page's size the input asked for: the last page. */
+/** Fewer items than the page's size the input asked for: the last page, as far as can be guessed
+ * from an answer that says nothing itself. */
 function short(input: unknown, place: Place | undefined, count: number): boolean {
   const size = param(input, place);
   return typeof size === "number" && count < size;
@@ -83,8 +85,11 @@ export function linkNext(header: string | null): string | null {
   return null;
 }
 
-/** The next page a page leads to, by its scheme; pure. */
-export function nextPage(paging: Paging, input: unknown, body: unknown, header: (name: string) => string | null, url: string): Next {
+/** The next page a page leads to, by its scheme; pure. `url` is where the answer came from, which a
+ * link is resolved against; `asked` where it was asked for, whose origin a link is kept to: after a
+ * redirect to another origin the two differ, and the credentials are the first one's. Each page is
+ * so asked at the origin of the page before, back to the list's first. */
+export function nextPage(paging: Paging, input: unknown, body: unknown, header: (name: string) => string | null, url: string, asked: string): Next {
   const items = itemsOf(paging, body);
   switch (paging.type) {
     case "single":
@@ -92,7 +97,8 @@ export function nextPage(paging: Paging, input: unknown, body: unknown, header: 
     case "cursor": {
       if (paging.hasMore !== undefined && at(body, paging.hasMore) === false) return null;
       const token = at(body, paging.next);
-      return typeof token === "string" && token !== "" ? withParam(input, paging.cursor, token) : null;
+      // An empty string and 0 are how a server says there is no next page.
+      return (typeof token === "string" && token !== "") || (typeof token === "number" && token !== 0) ? withParam(input, paging.cursor, token) : null;
     }
     case "last_item_id": {
       if (items.length === 0 || (paging.hasMore !== undefined && at(body, paging.hasMore) === false)) return null;
@@ -105,15 +111,16 @@ export function nextPage(paging: Paging, input: unknown, body: unknown, header: 
       const from = param(input, paging.offset);
       const next = (typeof from === "number" ? from : 0) + items.length;
       const total = paging.total === undefined ? undefined : at(body, paging.total);
-      if (items.length === 0 || short(input, paging.limit, items.length) || (typeof total === "number" && next >= total)) return null;
+      if (items.length === 0 || (typeof total === "number" ? next >= total : short(input, paging.limit, items.length))) return null;
       return withParam(input, paging.offset, next);
     }
     case "page": {
       const now = param(input, paging.page);
       const page = typeof now === "number" ? now : paging.start;
       const pages = paging.totalPages === undefined ? undefined : at(body, paging.totalPages);
-      if (items.length === 0 || short(input, paging.perPage, items.length)) return null;
-      if ((paging.hasMore !== undefined && at(body, paging.hasMore) === false) || (typeof pages === "number" && page + 1 - paging.start >= pages)) return null;
+      const more = paging.hasMore === undefined ? undefined : at(body, paging.hasMore);
+      if (items.length === 0 || more === false || (typeof pages === "number" && page + 1 - paging.start >= pages)) return null;
+      if (typeof more !== "boolean" && typeof pages !== "number" && short(input, paging.perPage, items.length)) return null;
       return withParam(input, paging.page, page + 1);
     }
     case "link": {
@@ -121,7 +128,7 @@ export function nextPage(paging: Paging, input: unknown, body: unknown, header: 
       if (typeof link !== "string" || link === "") return null;
       const next = resolveURL(link, url);
       if (next === null) return null;
-      if (originOf(next) !== originOf(url)) return { refused: `the next page is on another origin, not followed: ${next}` };
+      if (originOf(next) !== originOf(asked)) return { refused: `the next page is on another origin, not followed: ${next}` };
       return { url: next };
     }
   }
@@ -202,8 +209,8 @@ export class PagePromise<Item> extends ApiCall<Page<Item>> implements AsyncItera
 }
 
 /** The page an outcome makes. */
-export function pageOf<Item>(paging: Paging, input: unknown, sent: Outcome<unknown> & { url: string; headers: Record<string, string> }, chain: Chain, fetch: (next: Follow, chain: Chain) => PagePromise<Item>): Outcome<Page<Item>> {
-  const next = nextPage(paging, input, sent.data, (name) => sent.headers[name] ?? null, sent.url);
+export function pageOf<Item>(paging: Paging, input: unknown, sent: Outcome<unknown> & { url: string; asked: string; headers: Record<string, string> }, chain: Chain, fetch: (next: Follow, chain: Chain) => PagePromise<Item>): Outcome<Page<Item>> {
+  const next = nextPage(paging, input, sent.data, (name) => sent.headers[name] ?? null, sent.url, sent.asked);
   chain.pages++;
   const page = new Page<Item>(itemsOf(paging, sent.data) as Item[], sent.data, sent.response, next, chain, fetch);
   return { data: page, response: sent.response, requestId: sent.requestId };

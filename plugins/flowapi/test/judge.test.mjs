@@ -1,6 +1,7 @@
 // The judge on a stand-in SDK repository: its scripts are tiny shell scripts that pass or fail,
-// `npx` is a stand-in that records its arguments (FLOWAPI_PLUGIN_NPX), and generate is a small Node
-// script that writes the same files every run or different ones. Nothing reaches the network.
+// `npx` is a stand-in that records its arguments (FLOWAPI_PLUGIN_NPX), and flowapi is a small Node
+// script (FLOWAPI_PLUGIN_FLOWAPI) that writes the same files every run or different ones. Nothing
+// reaches the network.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
@@ -13,7 +14,7 @@ const posix = process.platform !== 'win32'
 
 const GENERATOR = `import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-const [out, mode] = process.argv.slice(2)
+const [mode, , , , out] = process.argv.slice(2) // <mode> generate flowapi-sdk.yml --out <out>
 mkdirSync(join(out, 'src'), { recursive: true })
 writeFileSync(join(out, 'package.json'), '{"name":"@acme/sdk"}\\n')
 writeFileSync(join(out, 'src', 'client.ts'), mode === 'random' ? String(Math.random()) : 'export {}\\n')
@@ -55,9 +56,13 @@ function sdk({
 }
 
 function judge(world, args, { mode = 'same', fail } = {}) {
-  const generate = `"${process.execPath}" "${world.gen}" {out} ${mode}`
-  const env = { ...process.env, FLOWAPI_PLUGIN_NPX: world.npx, NPX_FAIL: fail ?? '' }
-  const run = spawnSync(process.execPath, [JUDGE, world.dir, '--generate', generate, ...args], {
+  const env = {
+    ...process.env,
+    FLOWAPI_PLUGIN_FLOWAPI: `"${process.execPath}" "${world.gen}" ${mode}`,
+    FLOWAPI_PLUGIN_NPX: world.npx,
+    NPX_FAIL: fail ?? '',
+  }
+  const run = spawnSync(process.execPath, [JUDGE, world.dir, ...args], {
     env,
     encoding: 'utf8',
   })
@@ -176,12 +181,17 @@ test('wrong usage exits 2 and runs nothing', { skip: !posix }, () => {
     assert.equal(run.status, 2, args.join(' '))
     assert.equal(run.stdout, '')
   }
-  const noOut = spawnSync(process.execPath, [JUDGE, world.dir, '--generate', 'true'], {
-    encoding: 'utf8',
-  })
-  assert.equal(noOut.status, 2)
-  assert.match(noOut.stderr, /must contain \{out\}/)
   assert.deepEqual(world.calls(), [])
+})
+
+// The skills allow the judge with any arguments, so no argument may be a command it runs.
+test('no option takes a command to run', { skip: !posix }, () => {
+  const world = sdk()
+  const mark = join(world.dir, 'ran')
+  const run = judge(world, ['--steps', '0', '--generate', `touch '${mark}' {out}`])
+  assert.equal(run.status, 2)
+  assert.match(run.stderr, /unknown option --generate/)
+  assert.ok(!existsSync(mark))
 })
 
 test('a time limit ends a script that hangs', { skip: !posix }, () => {

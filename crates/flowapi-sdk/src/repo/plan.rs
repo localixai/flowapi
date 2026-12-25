@@ -96,6 +96,9 @@ pub struct Plan {
     pub changes: Vec<Change>,
     /// What stops it: nothing is written while there is one.
     pub conflicts: Vec<String>,
+    /// How many of the conflicts are files `generate` never wrote: the person's own, which its
+    /// advice must not send them to delete.
+    pub in_the_way: usize,
     /// What is kept that the output would change.
     pub warnings: Vec<String>,
     /// Files that hold their new bytes already.
@@ -153,11 +156,18 @@ impl Plan {
                 let _ = writeln!(text, "conflict: {c}");
             }
             let n = self.conflicts.len();
-            let _ = writeln!(
+            let _ = write!(
                 text,
-                "flowapi: {n} conflict{}: nothing was written. A generated file is changed in flowapi-sdk.yml, or in src/lib/ and examples/, never by hand: restore it (or delete it) and generate again",
+                "flowapi: {n} conflict{}: nothing was written",
                 plural(n)
             );
+            if n > self.in_the_way {
+                text.push_str(". A generated file is changed in flowapi-sdk.yml, or in src/lib/ and examples/, never by hand: restore it (or delete it) and generate again");
+            }
+            if self.in_the_way > 0 {
+                text.push_str(". What generate did not write is never overwritten: name another folder with --out, or move that file");
+            }
+            text.push('\n');
             return Report {
                 text,
                 next: Next::Failed,
@@ -259,7 +269,10 @@ pub fn plan(
         let new = lock.files.get(f.path);
         match (ask(f.path)?, f.owner) {
             (Disk::Absent, _) => p.changes.push(write),
-            (Disk::Other, _) => p.conflicts.push(format!("{} is not a file", f.path)),
+            (Disk::Other, _) => {
+                p.in_the_way += usize::from(!before.files.contains_key(f.path));
+                p.conflicts.push(format!("{} is not a file", f.path));
+            }
             (Disk::File { .. }, Owner::Seed) => {}
             (Disk::File { sha256, executable }, Owner::Generated) if new == Some(&sha256) => {
                 p.unchanged += 1;
@@ -283,10 +296,13 @@ pub fn plan(
                 None if is_own(f.path) => {
                     kept.files.remove(f.path);
                 }
-                None => p.conflicts.push(format!(
-                    "{} is in the way: it was not written by generate (the lock does not list it)",
-                    f.path
-                )),
+                None => {
+                    p.in_the_way += 1;
+                    p.conflicts.push(format!(
+                        "{} is in the way: it was not written by generate (the lock does not list it)",
+                        f.path
+                    ));
+                }
             },
         }
     }
