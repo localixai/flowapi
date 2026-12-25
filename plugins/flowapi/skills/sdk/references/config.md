@@ -8,7 +8,7 @@ not listed here is an error.
 | Key | Meaning |
 | --- | --- |
 | `version` | The format's version: `1` |
-| `generator.flowapi` | The flowapi version the SDK is generated with (`0.6.0`, or `0.6.x` for any patch) |
+| `generator.flowapi` | The flowapi version the SDK is generated with (`0.7.0`, or `0.6.x` for any patch) |
 | `spec` | The description: a file's path, relative to the config; a URL is not fetched, download it first |
 | `package.name` | The npm package's name (`@acme/sdk`) |
 | `package.version` | The package's version, `0.1.0` unless given; the release tool raises it |
@@ -107,7 +107,7 @@ request more than it needs. `config draft` writes it so.
 
 ```yaml
 version: 1
-generator: { flowapi: "0.6.0" }
+generator: { flowapi: "0.7.0" }
 spec: openapi.json
 package:
   name: "@acme/sdk"

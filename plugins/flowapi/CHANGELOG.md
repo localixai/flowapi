@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 — 2026-12-25
 
+- `bin/flowapi` runs flowapi 0.7.0.
 - The skills no longer let an agent run any shell command or install any npm package without asking.
   The judge's `--generate "<command>"` is gone (`FLOWAPI_PLUGIN_FLOWAPI` in the environment still
   names another flowapi), and only `npm install --no-audit --no-fund` and `npm pack --dry-run`, with no

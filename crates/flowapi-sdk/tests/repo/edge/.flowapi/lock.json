@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "flowapi": "0.6.0",
+  "flowapi": "0.7.0",
   "spec_sha256": "a5ece88b1d94c286cd27baacd318e67414f3a28e5d5ed6ff5754fc3ff8512e09",
   "config_sha256": "65906f1f03639d29a69e8bca3a2ac16ee0be467f35ae87cf83ed6866407aefa1",
   "configured_endpoints": 2,
   "files": {
     ".github/workflows/ci.yml": "319d85a3444b69e1e1b131745159c0b6f90c817a1b79995cb4e1a6f319d7f907",
     ".gitignore": "e36fab51e2c0e068b3d45372618aad54844c6df08f80714b20d8dc4855363e0a",
-    "AGENTS.md": "fd147a19f710d65f848b0020710e13bc2abeb7006a8da937daf3f520ef04b6d4",
+    "AGENTS.md": "c9486109dbb4d34565e5e753ec20a98c9991505e2e442c6c0886e83145ec11ef",
     "LICENSE": "30f472de515b8cb8117d19d1062d66e351ce6bbb9ebf886cbf65606fece4aee2",
     "README.md": "67dbe0a1bcfb4a908556e9121671dc3d321bfef4d38236378da28d05d033af74",
     "api.md": "4cbf0ec1bf5cf5d7492cee8a45538b02d773f9be774aa00b1309201483e6644e",
